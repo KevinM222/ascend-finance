@@ -7,6 +7,8 @@ import {IRouterClient} from "@chainlink/contracts-ccip/contracts/interfaces/IRou
 import {MockCCIPRouter} from "@chainlink/contracts-ccip/contracts/test/mocks/MockRouter.sol";
 import {Client} from "@chainlink/contracts-ccip/contracts/libraries/Client.sol";
 import {AscendVault} from "../src/vault/AscendVault.sol";
+import {IAaveV3Pool} from "../src/interfaces/IAaveV3Pool.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {AscendMessenger} from "../src/ccip/AscendMessenger.sol";
 import {PriceFeedConsumer} from "../src/oracle/PriceFeedConsumer.sol";
 import {MockUSDC} from "./mocks/MockUSDC.sol";
@@ -35,8 +37,12 @@ contract AscendMessengerTest is Test {
         router = MockCCIPRouter(address(src));
 
         usdc = new MockUSDC();
-        vaultA = new AscendVault(usdc, "A", "A", PriceFeedConsumer(address(0)), 0);
-        vaultB = new AscendVault(usdc, "B", "B", PriceFeedConsumer(address(0)), 0);
+        vaultA = new AscendVault(
+            usdc, "A", "A", PriceFeedConsumer(address(0)), 0, IAaveV3Pool(address(0)), IERC20(address(0))
+        );
+        vaultB = new AscendVault(
+            usdc, "B", "B", PriceFeedConsumer(address(0)), 0, IAaveV3Pool(address(0)), IERC20(address(0))
+        );
         msgA = new AscendMessenger(address(router), vaultA, selector, admin);
         msgB = new AscendMessenger(address(router), vaultB, selector, admin);
         vm.startPrank(admin);

@@ -29,6 +29,15 @@ library NetworkConfig {
         address ethUsdFeed;
         uint256 ethUsdMaxAge;
         address sequencerUptimeFeed; // none on these testnets
+        // --- Vault lending market (Aave v3). aavePool == 0 => deploy a labelled MOCK market.
+        address vaultAsset; // Base: Aave's test USDC (mintable from Aave's open faucet); Amoy: Circle USDC
+        address aavePool;
+        address aaveAToken;
+        // --- Native-token USD price where no direct feed exists (Amoy): POL/USD = LINK/USD / LINK/POL
+        address linkUsdFeed;
+        uint256 linkUsdMaxAge;
+        address linkNativeFeed;
+        uint256 linkNativeMaxAge;
     }
 
     error UnsupportedChain(uint256 chainId);
@@ -51,7 +60,15 @@ library NetworkConfig {
                 usdcUsdMaxAge: 86_400 + 3_600,
                 ethUsdFeed: 0x4aDC67696bA383F43DD60A9e78F2C97Fbbfc7cb1, // heartbeat 1200s
                 ethUsdMaxAge: 1_200 + 600,
-                sequencerUptimeFeed: address(0)
+                sequencerUptimeFeed: address(0),
+                // Aave v3 Base Sepolia (bgd-labs aave-address-book AaveV3BaseSepolia), verified on-chain
+                vaultAsset: 0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f,
+                aavePool: 0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27,
+                aaveAToken: 0x10F1A9D11CDf50041f3f8cB7191CBE2f31750ACC,
+                linkUsdFeed: address(0), // not needed: ETH/USD exists
+                linkUsdMaxAge: 0,
+                linkNativeFeed: address(0),
+                linkNativeMaxAge: 0
             });
         } else if (chainId == POLYGON_AMOY) {
             c = Config({
@@ -70,7 +87,14 @@ library NetworkConfig {
                 usdcUsdMaxAge: 3_600 + 600,
                 ethUsdFeed: 0xF0d50568e3A7e8259E16663972b11910F89BD8e7, // heartbeat 120s
                 ethUsdMaxAge: 120 + 300,
-                sequencerUptimeFeed: address(0)
+                sequencerUptimeFeed: address(0),
+                vaultAsset: 0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582,
+                aavePool: address(0), // Aave v3 is not deployed on Amoy -> MOCK market
+                aaveAToken: address(0),
+                linkUsdFeed: 0xc2e2848e28B9fE430Ab44F55a8437a33802a219C, // LINK/USD, heartbeat 120s
+                linkUsdMaxAge: 120 + 300,
+                linkNativeFeed: 0x408D97c89c141e60872C0835e18Dd1E670CD8781, // "LINK/MATIC" (=LINK/POL), heartbeat 3600s
+                linkNativeMaxAge: 3_600 + 600
             });
         } else {
             revert UnsupportedChain(chainId);

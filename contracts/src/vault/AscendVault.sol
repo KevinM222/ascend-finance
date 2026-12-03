@@ -5,40 +5,92 @@ import {ERC4626} from "@openzeppelin/contracts/token/ERC20/extensions/ERC4626.so
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {PriceFeedConsumer} from "../oracle/PriceFeedConsumer.sol";
+import {IPriceOracle} from "../oracle/IPriceOracle.sol";
+import {IAaveV3Pool} from "../interfaces/IAaveV3Pool.sol";
 
 /// @title AscendVault
-/// @notice Non-custodial ERC-4626 vault. Users deposit an ERC-20 (e.g. USDC) and receive shares.
+/// @notice Non-custodial ERC-4626 vault that (optionally) supplies its asset (USDC) to an Aave v3
+///         market. Depositors get vault shares; the vault holds Aave aTokens. Any interest is
+///         whatever the underlying market happens to pay — variable, possibly zero, never promised.
 ///
-/// Non-custodial guarantees (enforced by the absence of code paths, not by policy):
-///  - No owner / admin / roles. No upgrade proxy. No pause. No sweep / rescue / arbitrary call.
-///  - Assets only leave the vault through `withdraw` / `redeem`, and only to the share owner
-///    or someone the owner approved via ERC-20 share allowance (standard ERC-4626 semantics).
-///  - Withdrawals never depend on the oracle, CCIP, or any external contract besides the asset.
-///  - The deposit cap is immutable and only limits deposits, never withdrawals.
-///
-/// @dev v0 holds assets idle (no strategy). Any future yield strategy must preserve the
-///      guarantees above (see docs/ARCHITECTURE.md, "Open questions").
+/// Non-custodial guarantees (enforced by the absence of code paths):
+///  - No owner / admin / roles / upgrade / pause / sweep. Market addresses are immutable.
+///  - Assets leave only via `withdraw` / `redeem` / `redeemInKind`, to the share owner or an
+///    address they approved (standard ERC-4626 allowance semantics).
+///  - Withdrawals never depend on the oracle, CCIP, or any Ascend contract.
+///  - If the lending market lacks liquidity (funds borrowed out), `redeemInKind` still lets you
+///    exit immediately by taking your pro-rata share of the vault's aTokens + idle balance.
+///  - The deposit cap is immutable and only limits deposits.
+/// @dev `aavePool == address(0)` → idle mode (assets held in the vault).
 contract AscendVault is ERC4626, ReentrancyGuard {
-    /// @notice Optional oracle used only for informational USD views (never for accounting).
-    PriceFeedConsumer public immutable priceOracle;
-    /// @notice Max total assets accepted (0 = unlimited). Guarded-launch safety on testnet.
-    uint256 public immutable depositCap;
+    using SafeERC20 for IERC20;
 
-    /// @dev Virtual share offset: mitigates the first-depositor inflation/donation attack.
-    uint8 private constant DECIMALS_OFFSET = 6;
+    IPriceOracle public immutable priceOracle; // informational USD views only
+    uint256 public immutable depositCap; // 0 = unlimited
+    IAaveV3Pool public immutable aavePool;
+    IERC20 public immutable aToken;
 
-    constructor(IERC20 asset_, string memory name_, string memory symbol_, PriceFeedConsumer oracle_, uint256 cap_)
-        ERC20(name_, symbol_)
-        ERC4626(asset_)
-    {
+    uint8 private constant DECIMALS_OFFSET = 6; // inflation/donation-attack mitigation
+
+    event RedeemedInKind(
+        address indexed caller,
+        address indexed receiver,
+        address indexed owner,
+        uint256 shares,
+        uint256 aTokens,
+        uint256 idleAssets
+    );
+
+    error InvalidMarket();
+    error ZeroShares();
+
+    constructor(
+        IERC20 asset_,
+        string memory name_,
+        string memory symbol_,
+        IPriceOracle oracle_,
+        uint256 cap_,
+        IAaveV3Pool aavePool_,
+        IERC20 aToken_
+    ) ERC20(name_, symbol_) ERC4626(asset_) {
+        if ((address(aavePool_) == address(0)) != (address(aToken_) == address(0))) {
+            revert InvalidMarket();
+        }
         priceOracle = oracle_;
         depositCap = cap_;
+        aavePool = aavePool_;
+        aToken = aToken_;
     }
 
-    // ---------------------------------------------------------------- limits
+    // ------------------------------------------------------------------ accounting
+
+    function isLendingEnabled() public view returns (bool) {
+        return address(aavePool) != address(0);
+    }
+
+    function idleAssets() public view returns (uint256) {
+        return IERC20(asset()).balanceOf(address(this));
+    }
+
+    function suppliedAssets() public view returns (uint256) {
+        return isLendingEnabled() ? aToken.balanceOf(address(this)) : 0;
+    }
+
+    function totalAssets() public view override returns (uint256) {
+        return idleAssets() + suppliedAssets();
+    }
+
+    /// @notice Underlying the vault can pull out of the market right now.
+    function availableLiquidity() public view returns (uint256) {
+        if (!isLendingEnabled()) return idleAssets();
+        uint256 marketCash = IERC20(asset()).balanceOf(address(aToken));
+        return idleAssets() + Math.min(suppliedAssets(), marketCash);
+    }
+
+    // ------------------------------------------------------------------ limits
 
     function maxDeposit(address) public view override returns (uint256) {
         if (depositCap == 0) return type(uint256).max;
@@ -52,7 +104,15 @@ contract AscendVault is ERC4626, ReentrancyGuard {
         return _convertToShares(maxAssets, Math.Rounding.Floor);
     }
 
-    // ----------------------------------------------------- state-changing (guarded)
+    function maxWithdraw(address owner_) public view override returns (uint256) {
+        return Math.min(super.maxWithdraw(owner_), availableLiquidity());
+    }
+
+    function maxRedeem(address owner_) public view override returns (uint256) {
+        return Math.min(super.maxRedeem(owner_), _convertToShares(availableLiquidity(), Math.Rounding.Floor));
+    }
+
+    // ------------------------------------------------------------------ state-changing
 
     function deposit(uint256 assets, address receiver) public override nonReentrant returns (uint256) {
         return super.deposit(assets, receiver);
@@ -70,14 +130,49 @@ contract AscendVault is ERC4626, ReentrancyGuard {
         return super.redeem(shares, receiver, owner_);
     }
 
-    // ------------------------------------------------------------- views
+    /// @notice Exit hatch that never depends on market liquidity: burns `shares` and sends the
+    ///         caller's pro-rata slice of aTokens and idle underlying.
+    function redeemInKind(uint256 shares, address receiver, address owner_)
+        external
+        nonReentrant
+        returns (uint256 aTokens, uint256 idle)
+    {
+        if (shares == 0) revert ZeroShares();
+        if (msg.sender != owner_) _spendAllowance(owner_, msg.sender, shares);
+        uint256 supplyWithVirtual = totalSupply() + 10 ** DECIMALS_OFFSET;
+        aTokens = isLendingEnabled() ? Math.mulDiv(suppliedAssets(), shares, supplyWithVirtual) : 0;
+        idle = Math.mulDiv(idleAssets(), shares, supplyWithVirtual);
+        _burn(owner_, shares);
+        if (aTokens > 0) aToken.safeTransfer(receiver, aTokens);
+        if (idle > 0) IERC20(asset()).safeTransfer(receiver, idle);
+        emit RedeemedInKind(msg.sender, receiver, owner_, shares, aTokens, idle);
+    }
 
-    /// @notice USD value (18 decimals) of `account`'s position. Reverts if the oracle is unhealthy.
+    function _deposit(address caller, address receiver, uint256 assets, uint256 shares) internal override {
+        super._deposit(caller, receiver, assets, shares);
+        if (isLendingEnabled()) {
+            IERC20(asset()).forceApprove(address(aavePool), assets);
+            aavePool.supply(asset(), assets, address(this), 0);
+        }
+    }
+
+    function _withdraw(address caller, address receiver, address owner_, uint256 assets, uint256 shares)
+        internal
+        override
+    {
+        uint256 idle = idleAssets();
+        if (isLendingEnabled() && idle < assets) {
+            aavePool.withdraw(asset(), assets - idle, address(this));
+        }
+        super._withdraw(caller, receiver, owner_, assets, shares);
+    }
+
+    // ------------------------------------------------------------------ views
+
     function positionUsd(address account) external view returns (uint256) {
         return _usd(convertToAssets(balanceOf(account)));
     }
 
-    /// @notice USD value (18 decimals) of all vault assets. Reverts if the oracle is unhealthy.
     function totalAssetsUsd() external view returns (uint256) {
         return _usd(totalAssets());
     }

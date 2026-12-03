@@ -87,8 +87,9 @@ contract AscendStaking is ReentrancyGuard, Ownable2Step {
     }
 
     function earned(address user, address token) public view returns (uint256) {
-        return rewards[user][token]
-            + (balanceOf[user] * (rewardPerToken(token) - userRewardPerTokenPaid[user][token])) / 1e36;
+        return
+            rewards[user][token] + (balanceOf[user] * (rewardPerToken(token) - userRewardPerTokenPaid[user][token]))
+                / 1e36;
     }
 
     /// @notice Stake that counts for DEX fee-discount tiers.

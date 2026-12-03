@@ -89,8 +89,7 @@ contract AscendDEXTest is Test {
             dex.addLiquidity(address(weth), address(usdc), 10e18, 30_000e6, 10e18, 19_999e6, lp2, deadline);
         assertEq(a, 10e18);
         assertEq(b, 20_000e6);
-        (uint256 outA, uint256 outB) =
-            dex.removeLiquidity(address(weth), address(usdc), shares, 0, 0, lp2, deadline);
+        (uint256 outA, uint256 outB) = dex.removeLiquidity(address(weth), address(usdc), shares, 0, 0, lp2, deadline);
         vm.stopPrank();
         assertApproxEqAbs(outA, 10e18, 1e6);
         assertApproxEqAbs(outB, 20_000e6, 1);

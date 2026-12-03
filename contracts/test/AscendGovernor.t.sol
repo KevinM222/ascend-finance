@@ -66,7 +66,9 @@ contract AscendGovernorTest is Test {
         t[0] = address(asc);
         c[0] = abi.encodeCall(asc.transfer, (voter, 1));
         vm.prank(voter);
-        vm.expectRevert(abi.encodeWithSelector(AscendGovernor.CallNotAllowed.selector, address(asc), asc.transfer.selector));
+        vm.expectRevert(
+            abi.encodeWithSelector(AscendGovernor.CallNotAllowed.selector, address(asc), asc.transfer.selector)
+        );
         gov.propose(t, v, c, "drain");
     }
 

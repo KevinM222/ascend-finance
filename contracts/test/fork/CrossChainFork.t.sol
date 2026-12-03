@@ -33,7 +33,6 @@ contract CrossChainForkTest is Test {
     uint256 amoyFork;
     bool enabled;
 
-
     function setUp() public {
         string memory b = vm.envOr("BASE_SEPOLIA_RPC_URL", string(""));
         string memory a = vm.envOr("POLYGON_AMOY_RPC_URL", string(""));
@@ -47,7 +46,9 @@ contract CrossChainForkTest is Test {
         return RateLimiter.Config({isEnabled: true, capacity: 100_000e18, rate: 1e18});
     }
 
-    function _link(DeployAscend.Deployed memory local, uint64 remoteSel, address remotePool, address remoteToken) internal {
+    function _link(DeployAscend.Deployed memory local, uint64 remoteSel, address remotePool, address remoteToken)
+        internal
+    {
         bytes[] memory pools = new bytes[](1);
         pools[0] = abi.encode(remotePool);
         TokenPool.ChainUpdate[] memory u = new TokenPool.ChainUpdate[](1);
@@ -122,18 +123,19 @@ contract CrossChainForkTest is Test {
         vm.selectFork(baseFork);
         _link(onBase, ca.chainSelector, address(onAmoy.pool), address(onAmoy.asc));
         vm.prank(_offRampFor(cb.ccipRouter, ca.chainSelector));
-        onBase.pool.releaseOrMint(
-            Pool.ReleaseOrMintInV1({
-                originalSender: abi.encode(holder),
-                remoteChainSelector: ca.chainSelector,
-                receiver: alice,
-                amount: amount,
-                localToken: address(onBase.asc),
-                sourcePoolAddress: abi.encode(address(onAmoy.pool)),
-                sourcePoolData: abi.encode(uint8(18)),
-                offchainTokenData: ""
-            })
-        );
+        onBase.pool
+            .releaseOrMint(
+                Pool.ReleaseOrMintInV1({
+                    originalSender: abi.encode(holder),
+                    remoteChainSelector: ca.chainSelector,
+                    receiver: alice,
+                    amount: amount,
+                    localToken: address(onBase.asc),
+                    sourcePoolAddress: abi.encode(address(onAmoy.pool)),
+                    sourcePoolData: abi.encode(uint8(18)),
+                    offchainTokenData: ""
+                })
+            );
         assertEq(onBase.asc.balanceOf(alice), amount, "minted on Base");
     }
 }

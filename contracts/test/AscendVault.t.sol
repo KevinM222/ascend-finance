@@ -6,6 +6,8 @@ import {IERC4626} from "@openzeppelin/contracts/interfaces/IERC4626.sol";
 import {ERC4626} from "@openzeppelin/contracts/token/ERC20/extensions/ERC4626.sol";
 import {MockV3Aggregator} from "@chainlink/local/src/data-feeds/MockV3Aggregator.sol";
 import {AscendVault} from "../src/vault/AscendVault.sol";
+import {IAaveV3Pool} from "../src/interfaces/IAaveV3Pool.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {PriceFeedConsumer} from "../src/oracle/PriceFeedConsumer.sol";
 import {MockUSDC} from "./mocks/MockUSDC.sol";
 
@@ -24,7 +26,8 @@ contract AscendVaultTest is Test {
         usdc = new MockUSDC();
         feed = new MockV3Aggregator(8, 1e8);
         oracle = new PriceFeedConsumer(address(feed), 1 days, address(0), 0);
-        vault = new AscendVault(usdc, "Ascend USDC Vault", "aUSDC", oracle, 0);
+        vault =
+            new AscendVault(usdc, "Ascend USDC Vault", "aUSDC", oracle, 0, IAaveV3Pool(address(0)), IERC20(address(0)));
         for (uint256 i; i < 3; i++) {
             address u = [alice, bob, attacker][i];
             usdc.mint(u, 1_000_000e6);
@@ -97,7 +100,8 @@ contract AscendVaultTest is Test {
     }
 
     function test_DepositCapLimitsDepositsNotWithdrawals() public {
-        AscendVault capped = new AscendVault(usdc, "c", "c", oracle, 1000e6);
+        AscendVault capped =
+            new AscendVault(usdc, "c", "c", oracle, 1000e6, IAaveV3Pool(address(0)), IERC20(address(0)));
         vm.startPrank(alice);
         usdc.approve(address(capped), type(uint256).max);
         capped.deposit(1000e6, alice);
@@ -129,7 +133,12 @@ contract AscendVaultTest is Test {
 
     function test_NoAdminSurface() public {
         // No owner(), no pause(), no sweep/rescue selectors exist on the vault.
-        bytes4[4] memory sels = [bytes4(keccak256("owner()")), bytes4(keccak256("pause()")), bytes4(keccak256("sweep(address)")), bytes4(keccak256("rescue(address,uint256)"))];
+        bytes4[4] memory sels = [
+            bytes4(keccak256("owner()")),
+            bytes4(keccak256("pause()")),
+            bytes4(keccak256("sweep(address)")),
+            bytes4(keccak256("rescue(address,uint256)"))
+        ];
         for (uint256 i; i < sels.length; i++) {
             (bool ok,) = address(vault).call(abi.encodeWithSelector(sels[i]));
             assertFalse(ok);

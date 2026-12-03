@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
-import {AggregatorV3Interface} from
-    "@chainlink/contracts/src/v0.8/shared/interfaces/AggregatorV3Interface.sol";
+import {IPriceOracle} from "./IPriceOracle.sol";
+import {AggregatorV3Interface} from "@chainlink/contracts/src/v0.8/shared/interfaces/AggregatorV3Interface.sol";
 
 /// @title PriceFeedConsumer
 /// @notice Read-only wrapper around a single Chainlink Data Feed with defensive checks:
@@ -12,7 +12,7 @@ import {AggregatorV3Interface} from
 ///         - optional L2 sequencer uptime feed (Base mainnet has one; testnets may not)
 /// @dev    Fully immutable: no owner, no setters. To change a feed, deploy a new consumer.
 ///         Prices are returned normalised to 18 decimals.
-contract PriceFeedConsumer {
+contract PriceFeedConsumer is IPriceOracle {
     AggregatorV3Interface public immutable feed;
     /// @notice Optional Chainlink L2 sequencer uptime feed (address(0) to disable).
     AggregatorV3Interface public immutable sequencerUptimeFeed;

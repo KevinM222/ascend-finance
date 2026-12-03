@@ -8,7 +8,7 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 import {Ownable, Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
-import {PriceFeedConsumer} from "../oracle/PriceFeedConsumer.sol";
+import {IPriceOracle} from "../oracle/IPriceOracle.sol";
 
 interface IAscendStaking {
     function discountBalanceOf(address user) external view returns (uint256);
@@ -66,12 +66,24 @@ contract AscendDEX is ReentrancyGuard, Ownable2Step {
     mapping(bytes32 => Pool) public pools;
     mapping(bytes32 => mapping(address => uint256)) public sharesOf;
     mapping(address => uint256) public protocolFees; // token => accrued, outside reserves
-    mapping(address => PriceFeedConsumer) public priceFeeds; // token => USD feed (optional)
+    mapping(address => IPriceOracle) public priceFeeds; // token => USD feed (optional)
 
     event PoolCreated(bytes32 indexed poolId, address indexed token0, address indexed token1);
-    event LiquidityAdded(bytes32 indexed poolId, address indexed provider, address to, uint256 amountA, uint256 amountB, uint256 shares);
-    event LiquidityRemoved(bytes32 indexed poolId, address indexed provider, address to, uint256 amountA, uint256 amountB, uint256 shares);
-    event Swap(bytes32 indexed poolId, address indexed trader, address tokenIn, uint256 amountIn, uint256 amountOut, uint256 feeBpsApplied, address to);
+    event LiquidityAdded(
+        bytes32 indexed poolId, address indexed provider, address to, uint256 amountA, uint256 amountB, uint256 shares
+    );
+    event LiquidityRemoved(
+        bytes32 indexed poolId, address indexed provider, address to, uint256 amountA, uint256 amountB, uint256 shares
+    );
+    event Swap(
+        bytes32 indexed poolId,
+        address indexed trader,
+        address tokenIn,
+        uint256 amountIn,
+        uint256 amountOut,
+        uint256 feeBpsApplied,
+        address to
+    );
     event FeesDistributed(address indexed token, uint256 amount);
     event FeeParamsSet(uint256 feeBps, uint256 protocolShareBps);
     event TiersSet(uint256 count);
@@ -176,11 +188,14 @@ contract AscendDEX is ReentrancyGuard, Ownable2Step {
         shares = _mintShares(tokenA, tokenB, amountA, amountB, to);
     }
 
-    function _optimalAmounts(address tokenA, address tokenB, uint256 aDesired, uint256 bDesired, uint256 aMin, uint256 bMin)
-        internal
-        view
-        returns (uint256 amountA, uint256 amountB)
-    {
+    function _optimalAmounts(
+        address tokenA,
+        address tokenB,
+        uint256 aDesired,
+        uint256 bDesired,
+        uint256 aMin,
+        uint256 bMin
+    ) internal view returns (uint256 amountA, uint256 amountB) {
         (uint256 rA, uint256 rB) = getReserves(tokenA, tokenB);
         if (pools[poolId(tokenA, tokenB)].totalShares == 0) {
             (amountA, amountB) = (aDesired, bDesired);
@@ -256,12 +271,14 @@ contract AscendDEX is ReentrancyGuard, Ownable2Step {
 
     // ================================================================== swap
 
-    function swapExactIn(address tokenIn, address tokenOut, uint256 amountIn, uint256 minAmountOut, address to, uint256 deadline)
-        external
-        nonReentrant
-        ensure(deadline)
-        returns (uint256 amountOut)
-    {
+    function swapExactIn(
+        address tokenIn,
+        address tokenOut,
+        uint256 amountIn,
+        uint256 minAmountOut,
+        address to,
+        uint256 deadline
+    ) external nonReentrant ensure(deadline) returns (uint256 amountOut) {
         if (to == address(0)) revert ZeroAddress();
         bytes32 id = poolId(tokenIn, tokenOut);
         if (pools[id].totalShares == 0) revert PoolMissing();
@@ -320,7 +337,7 @@ contract AscendDEX is ReentrancyGuard, Ownable2Step {
         emit TiersSet(newTiers.length);
     }
 
-    function setPriceFeed(address token, PriceFeedConsumer feed) external onlyOwner {
+    function setPriceFeed(address token, IPriceOracle feed) external onlyOwner {
         priceFeeds[token] = feed;
         emit PriceFeedSet(token, address(feed));
     }
@@ -343,8 +360,8 @@ contract AscendDEX is ReentrancyGuard, Ownable2Step {
         internal
         view
     {
-        PriceFeedConsumer fIn = priceFeeds[tokenIn];
-        PriceFeedConsumer fOut = priceFeeds[tokenOut];
+        IPriceOracle fIn = priceFeeds[tokenIn];
+        IPriceOracle fOut = priceFeeds[tokenOut];
         if (address(fIn) == address(0) || address(fOut) == address(0)) return;
         (uint256 pIn,) = fIn.getPrice(); // USD per whole tokenIn, 1e18
         (uint256 pOut,) = fOut.getPrice();

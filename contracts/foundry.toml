@@ -5,10 +5,10 @@ test = "test"
 script = "script"
 libs = ["lib"]
 solc = "0.8.24"
-evm_version = "paris" # Polygon Amoy / Base Sepolia safe default; revisit (cancun) before audit
+evm_version = "cancun" # both Base Sepolia and Polygon Amoy support Cancun; live testnet contracts use PUSH0+
 optimizer = true
 optimizer_runs = 200
-fs_permissions = [{ access = "read", path = "./config" }]
+fs_permissions = [{ access = "read", path = "./config" }, { access = "read-write", path = "../deployments" }]
 remappings = [
   "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
   "@chainlink/contracts-ccip/=lib/chainlink-local/lib/chainlink-ccip/chains/evm/",

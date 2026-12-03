@@ -38,8 +38,12 @@ contract AscendCCIPPoolTest is Test {
         ascBase = new AscendToken(admin, address(0), 0);
 
         vm.startPrank(admin);
-        poolPoly = new BurnMintTokenPool(IBurnMintERC20(address(ascPoly)), 18, new address[](0), address(rmn), address(router));
-        poolBase = new BurnMintTokenPool(IBurnMintERC20(address(ascBase)), 18, new address[](0), address(rmn), address(router));
+        poolPoly = new BurnMintTokenPool(
+            IBurnMintERC20(address(ascPoly)), 18, new address[](0), address(rmn), address(router)
+        );
+        poolBase = new BurnMintTokenPool(
+            IBurnMintERC20(address(ascBase)), 18, new address[](0), address(rmn), address(router)
+        );
         ascPoly.setMinter(address(poolPoly), true);
         ascBase.setMinter(address(poolBase), true);
         ascPoly.lockMinters();

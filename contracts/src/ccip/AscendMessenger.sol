@@ -44,8 +44,22 @@ contract AscendMessenger is CCIPReceiver, Ownable2Step {
 
     event PeerSet(uint64 indexed chainSelector, address peer);
     event PeersLocked();
-    event PositionSent(bytes32 indexed messageId, uint64 indexed destChainSelector, address indexed user, uint256 shares, uint256 assets, uint256 fee);
-    event PositionReceived(bytes32 indexed messageId, uint64 indexed sourceChainSelector, address indexed user, uint256 shares, uint256 assets, uint64 sourceTimestamp);
+    event PositionSent(
+        bytes32 indexed messageId,
+        uint64 indexed destChainSelector,
+        address indexed user,
+        uint256 shares,
+        uint256 assets,
+        uint256 fee
+    );
+    event PositionReceived(
+        bytes32 indexed messageId,
+        uint64 indexed sourceChainSelector,
+        address indexed user,
+        uint256 shares,
+        uint256 assets,
+        uint64 sourceTimestamp
+    );
     event StalePositionIgnored(bytes32 indexed messageId, uint64 indexed sourceChainSelector, address indexed user);
 
     error PeerNotSet(uint64 chainSelector);

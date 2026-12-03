@@ -15,6 +15,10 @@ import {AscendVault} from "../src/vault/AscendVault.sol";
 import {AscendMessenger} from "../src/ccip/AscendMessenger.sol";
 import {AscendGovernor} from "../src/governance/AscendGovernor.sol";
 import {PriceFeedConsumer} from "../src/oracle/PriceFeedConsumer.sol";
+import {IPriceOracle} from "../src/oracle/IPriceOracle.sol";
+import {CrossRatePriceFeedConsumer} from "../src/oracle/CrossRatePriceFeedConsumer.sol";
+import {IAaveV3Pool} from "../src/interfaces/IAaveV3Pool.sol";
+import {MockAaveV3Pool} from "../src/mocks/MockAaveV3Pool.sol";
 import {NetworkConfig} from "./NetworkConfig.sol";
 
 interface IRegistryModuleOwnerCustom {
@@ -50,7 +54,9 @@ contract DeployAscend is Script {
         TimelockController timelock;
         AscendGovernor governor;
         PriceFeedConsumer usdcFeed;
-        PriceFeedConsumer ethFeed;
+        IPriceOracle nativeFeed; // ETH/USD on Base; derived POL/USD on Amoy
+        address lendingPool; // real Aave v3 Pool (Base) or MOCK market (Amoy)
+        address lendingAToken;
     }
 
     function run() external returns (Deployed memory d) {
@@ -60,6 +66,35 @@ contract DeployAscend is Script {
         d = _deploy(c, deployer);
         vm.stopBroadcast();
         _log(c, d);
+        if (vm.envOr("WRITE_DEPLOYMENTS", false)) _write(c, d, deployer);
+    }
+
+    /// @dev Writes ../deployments/<chainId>.json (public addresses only).
+    function _write(NetworkConfig.Config memory c, Deployed memory d, address deployer) internal {
+        string memory k = "d";
+        vm.serializeString(k, "network", c.name);
+        vm.serializeUint(k, "chainId", block.chainid);
+        vm.serializeString(k, "chainSelector", vm.toString(c.chainSelector));
+        vm.serializeAddress(k, "deployer", deployer);
+        vm.serializeAddress(k, "ASC", address(d.asc));
+        vm.serializeAddress(k, "TokenPool", address(d.pool));
+        vm.serializeAddress(k, "Staking", address(d.staking));
+        vm.serializeAddress(k, "DEX", address(d.dex));
+        vm.serializeAddress(k, "Vault", address(d.vault));
+        vm.serializeAddress(k, "VaultAsset", c.vaultAsset);
+        vm.serializeAddress(k, "LendingPool", d.lendingPool);
+        vm.serializeAddress(k, "LendingAToken", d.lendingAToken);
+        vm.serializeBool(k, "lendingIsMock", c.aavePool == address(0));
+        vm.serializeAddress(k, "Messenger", address(d.messenger));
+        vm.serializeAddress(k, "Timelock", address(d.timelock));
+        vm.serializeAddress(k, "Governor", address(d.governor));
+        vm.serializeAddress(k, "UsdcUsdOracle", address(d.usdcFeed));
+        vm.serializeAddress(k, "NativeUsdOracle", address(d.nativeFeed));
+        vm.serializeAddress(k, "USDC", c.usdc);
+        vm.serializeAddress(k, "WrappedNative", c.wrappedNative);
+        vm.serializeAddress(k, "CCIPRouter", c.ccipRouter);
+        string memory json = vm.serializeUint(k, "deployedAtBlock", block.number);
+        vm.writeJson(json, string.concat("../deployments/", vm.toString(block.chainid), ".json"));
     }
 
     function _deploy(NetworkConfig.Config memory c, address deployer) internal returns (Deployed memory d) {
@@ -75,9 +110,9 @@ contract DeployAscend is Script {
 
         // --- Oracles
         d.usdcFeed = new PriceFeedConsumer(c.usdcUsdFeed, c.usdcUsdMaxAge, c.sequencerUptimeFeed, 1 hours);
-        d.ethFeed = new PriceFeedConsumer(c.ethUsdFeed, c.ethUsdMaxAge, c.sequencerUptimeFeed, 1 hours);
+        d.nativeFeed = _nativeFeed(c);
 
-        // --- Timelock (deployer is temporary proposer/admin until HandOverToGovernance)
+        // --- Timelock (deployer is temporary proposer/admin until script/Handoff.s.sol)
         address[] memory proposers = new address[](1);
         proposers[0] = deployer;
         address[] memory executors = new address[](1);
@@ -88,8 +123,8 @@ contract DeployAscend is Script {
         d.staking = new AscendStaking(IERC20(address(d.asc)), deployer);
         d.dex = new AscendDEX(IAscendStaking(address(d.staking)), deployer);
         d.dex.setPriceFeed(c.usdc, d.usdcFeed);
-        // WETH on Base uses ETH/USD. Amoy has no POL/USD feed, so WPOL stays feedless (guard off) — DECISIONS D-13.
-        if (block.chainid == NetworkConfig.BASE_SEPOLIA) d.dex.setPriceFeed(c.wrappedNative, d.ethFeed);
+        // WETH: ETH/USD. WPOL: POL/USD derived from LINK/USD and LINK/POL — DECISIONS D-13.
+        d.dex.setPriceFeed(c.wrappedNative, d.nativeFeed);
         AscendDEX.Tier[] memory tiers = new AscendDEX.Tier[](3);
         tiers[0] = AscendDEX.Tier({minStake: 1_000e18, discountBps: 1_000});
         tiers[1] = AscendDEX.Tier({minStake: 10_000e18, discountBps: 2_500});
@@ -100,14 +135,38 @@ contract DeployAscend is Script {
         d.staking.addRewardToken(address(d.asc));
 
         // --- Non-custodial USDC vault + CCIP position messenger
+        (d.lendingPool, d.lendingAToken) = _lendingMarket(c);
         d.vault = new AscendVault(
-            IERC20(c.usdc), "Ascend USDC Vault", "ascUSDC", d.usdcFeed, vm.envOr("VAULT_DEPOSIT_CAP", uint256(10_000e6))
+            IERC20(c.vaultAsset),
+            "Ascend USDC Vault",
+            "ascUSDC",
+            d.usdcFeed,
+            vm.envOr("VAULT_DEPOSIT_CAP", uint256(10_000e6)),
+            IAaveV3Pool(d.lendingPool),
+            IERC20(d.lendingAToken)
         );
         d.messenger = new AscendMessenger(c.ccipRouter, d.vault, c.chainSelector, deployer);
 
         // --- Governor with technical-parameter allowlist
         (address[] memory targets, bytes4[] memory sels) = _allowlist(d);
         d.governor = new AscendGovernor(d.asc, d.timelock, targets, sels);
+    }
+
+    function _nativeFeed(NetworkConfig.Config memory c) internal returns (IPriceOracle) {
+        if (c.linkNativeFeed == address(0)) {
+            return new PriceFeedConsumer(c.ethUsdFeed, c.ethUsdMaxAge, c.sequencerUptimeFeed, 1 hours);
+        }
+        PriceFeedConsumer linkUsd = new PriceFeedConsumer(c.linkUsdFeed, c.linkUsdMaxAge, address(0), 0);
+        PriceFeedConsumer linkPol = new PriceFeedConsumer(c.linkNativeFeed, c.linkNativeMaxAge, address(0), 0);
+        return new CrossRatePriceFeedConsumer(linkUsd, linkPol, "POL / USD (derived: LINK/USD / LINK/POL)");
+    }
+
+    /// @dev Real Aave v3 where it exists; otherwise a clearly labelled MOCK market (testnet only).
+    function _lendingMarket(NetworkConfig.Config memory c) internal returns (address pool, address aToken) {
+        if (c.aavePool != address(0)) return (c.aavePool, c.aaveAToken);
+        MockAaveV3Pool m = new MockAaveV3Pool();
+        aToken = address(m.listReserve(c.vaultAsset));
+        pool = address(m);
     }
 
     function _allowlist(Deployed memory d) internal pure returns (address[] memory t, bytes4[] memory s) {
@@ -135,7 +194,9 @@ contract DeployAscend is Script {
         console2.log("TimelockController   ", address(d.timelock));
         console2.log("AscendGovernor       ", address(d.governor));
         console2.log("USDC/USD consumer    ", address(d.usdcFeed));
-        console2.log("ETH/USD consumer     ", address(d.ethFeed));
+        console2.log("Native/USD oracle    ", address(d.nativeFeed));
+        console2.log("Lending pool         ", d.lendingPool);
+        console2.log("Lending aToken       ", d.lendingAToken);
     }
 }
 
@@ -163,27 +224,10 @@ contract ConfigureRemote is Script {
 
         vm.startBroadcast();
         TokenPool(vm.envAddress("LOCAL_POOL")).applyChainUpdates(new uint64[](0), u);
-        AscendMessenger(vm.envAddress("LOCAL_MESSENGER")).setPeer(c.remoteChainSelector, vm.envAddress("REMOTE_MESSENGER"));
+        AscendMessenger(vm.envAddress("LOCAL_MESSENGER"))
+            .setPeer(c.remoteChainSelector, vm.envAddress("REMOTE_MESSENGER"));
         vm.stopBroadcast();
     }
 }
 
-/// @notice Step 3 (optional, Kevin's call): lock ASC minters and start handing admin to the
-///   timelock. DEX/staking use Ownable2Step, so the timelock must later `acceptOwnership()` via a
-///   governance proposal (both selectors are on the governor allowlist).
-///     ASC, DEX, STAKING, POOL, MESSENGER, TIMELOCK, GOVERNOR (addresses)
-contract HandOverToGovernance is Script {
-    function run() external {
-        NetworkConfig.get(block.chainid);
-        TimelockController tl = TimelockController(payable(vm.envAddress("TIMELOCK")));
-        vm.startBroadcast();
-        AscendToken(vm.envAddress("ASC")).lockMinters();
-        AscendDEX(vm.envAddress("DEX")).transferOwnership(address(tl));
-        AscendStaking(vm.envAddress("STAKING")).transferOwnership(address(tl));
-        TokenPool(vm.envAddress("POOL")).transferOwnership(address(tl));
-        AscendMessenger(vm.envAddress("MESSENGER")).lockPeers();
-        tl.grantRole(tl.PROPOSER_ROLE(), vm.envAddress("GOVERNOR"));
-        tl.grantRole(tl.CANCELLER_ROLE(), vm.envAddress("GOVERNOR"));
-        vm.stopBroadcast();
-    }
-}
+// Step 3 (ownership handoff to Safe + timelock + governor): see script/Handoff.s.sol

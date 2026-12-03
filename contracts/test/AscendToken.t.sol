@@ -66,7 +66,8 @@ contract AscendTokenTest is Test {
 
     function test_OwnerHasNoPowerOverBalances() public {
         // No pause/blacklist/forced transfer selectors exist.
-        string[4] memory sigs = ["pause()", "blockAccount(address)", "forceTransfer(address,address,uint256)", "unpause()"];
+        string[4] memory sigs =
+            ["pause()", "blockAccount(address)", "forceTransfer(address,address,uint256)", "unpause()"];
         for (uint256 i; i < sigs.length; i++) {
             vm.prank(owner);
             (bool ok,) = address(asc).call(abi.encodeWithSignature(sigs[i], holder, holder, 1));
