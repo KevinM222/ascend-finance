@@ -88,7 +88,8 @@ contract DeployAscend is Script {
         d.staking = new AscendStaking(IERC20(address(d.asc)), deployer);
         d.dex = new AscendDEX(IAscendStaking(address(d.staking)), deployer);
         d.dex.setPriceFeed(c.usdc, d.usdcFeed);
-        d.dex.setPriceFeed(c.wrappedNative, d.ethFeed); // Base: WETH/ETH-USD. Amoy: see DECISIONS D-05
+        // WETH on Base uses ETH/USD. Amoy has no POL/USD feed, so WPOL stays feedless (guard off) — DECISIONS D-13.
+        if (block.chainid == NetworkConfig.BASE_SEPOLIA) d.dex.setPriceFeed(c.wrappedNative, d.ethFeed);
         AscendDEX.Tier[] memory tiers = new AscendDEX.Tier[](3);
         tiers[0] = AscendDEX.Tier({minStake: 1_000e18, discountBps: 1_000});
         tiers[1] = AscendDEX.Tier({minStake: 10_000e18, discountBps: 2_500});
