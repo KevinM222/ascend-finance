@@ -108,6 +108,7 @@ contract AscendToken is ERC20, ERC20Permit, ERC20Votes, Ownable2Step {
     }
 
     function setCCIPAdmin(address newAdmin) external onlyOwner {
+        if (newAdmin == address(0)) revert ZeroAddress();
         emit CCIPAdminTransferred(s_ccipAdmin, newAdmin);
         s_ccipAdmin = newAdmin;
     }

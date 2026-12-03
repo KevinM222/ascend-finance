@@ -46,6 +46,7 @@ contract AscendVault is ERC4626, ReentrancyGuard {
 
     error InvalidMarket();
     error ZeroShares();
+    error MarketShortfall(uint256 requested, uint256 received);
 
     constructor(
         IERC20 asset_,
@@ -162,7 +163,9 @@ contract AscendVault is ERC4626, ReentrancyGuard {
     {
         uint256 idle = idleAssets();
         if (isLendingEnabled() && idle < assets) {
-            aavePool.withdraw(asset(), assets - idle, address(this));
+            uint256 need = assets - idle;
+            uint256 got = aavePool.withdraw(asset(), need, address(this));
+            if (got < need) revert MarketShortfall(need, got);
         }
         super._withdraw(caller, receiver, owner_, assets, shares);
     }

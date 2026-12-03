@@ -135,7 +135,7 @@ contract AscendDEX is ReentrancyGuard, Ownable2Step {
 
     /// @notice Effective fee for `trader` after ASC staking discount.
     function feeFor(address trader) public view returns (uint256) {
-        uint256 discount;
+        uint256 discount = 0;
         if (address(staking) != address(0) && s_tiers.length > 0) {
             uint256 staked = staking.discountBalanceOf(trader);
             for (uint256 i = s_tiers.length; i > 0; --i) {

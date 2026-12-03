@@ -77,6 +77,30 @@ contract AscendStakingTest is Test {
         assertApproxEqAbs(total, 7001e6, 10);
     }
 
+    function test_DustNotifyCannotDelayDistribution() public {
+        vm.prank(alice);
+        staking.stake(100e18);
+        vm.prank(funder);
+        staking.notifyRewardAmount(address(usdc), 7000e6);
+        (uint64 finish0,, uint256 rate0,,) = staking.rewardData(address(usdc));
+        vm.warp(block.timestamp + 1 days);
+        // griefer tops up 1 wei: period must NOT restart
+        vm.prank(funder);
+        staking.notifyRewardAmount(address(usdc), 1);
+        (uint64 finish1,, uint256 rate1,, uint256 queued) = staking.rewardData(address(usdc));
+        assertEq(finish1, finish0);
+        assertEq(rate1, rate0);
+        assertEq(queued, 1);
+        // a meaningful top-up restarts and includes the queued dust
+        vm.prank(funder);
+        staking.notifyRewardAmount(address(usdc), 1000e6);
+        (uint64 finish2,,,, uint256 queued2) = staking.rewardData(address(usdc));
+        assertEq(finish2, block.timestamp + 7 days);
+        assertEq(queued2, 0);
+        vm.warp(block.timestamp + 7 days);
+        assertApproxEqAbs(staking.earned(alice, address(usdc)), 8000e6 + 1, 5);
+    }
+
     function test_WithdrawWorksEvenWithBrokenRewardToken() public {
         vm.prank(alice);
         staking.stake(100e18);

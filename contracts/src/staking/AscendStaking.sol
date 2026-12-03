@@ -56,6 +56,7 @@ contract AscendStaking is ReentrancyGuard, Ownable2Step {
     event Staked(address indexed user, uint256 amount);
     event Withdrawn(address indexed user, uint256 amount);
     event RewardPaid(address indexed user, address indexed token, uint256 amount);
+    event RewardQueued(address indexed token, address indexed from, uint256 amount);
     event RewardNotified(address indexed token, address indexed from, uint256 amount, uint256 newRate);
 
     error ZeroAmount();
@@ -185,10 +186,18 @@ contract AscendStaking is ReentrancyGuard, Ownable2Step {
 
         RewardData storage r = rewardData[token];
         uint256 total = received + r.queued;
-        r.queued = 0;
         if (block.timestamp < r.periodFinish) {
-            total += ((r.periodFinish - block.timestamp) * r.rewardRate) / 1e18;
+            uint256 leftover = ((r.periodFinish - block.timestamp) * r.rewardRate) / 1e18;
+            // Anti-griefing: a small top-up (< 10% of what is still streaming) must not restart the
+            // 7-day window and slow everyone's distribution; it is queued for the next restart.
+            if (total * 10 < leftover) {
+                r.queued = total;
+                emit RewardQueued(token, msg.sender, received);
+                return;
+            }
+            total += leftover;
         }
+        r.queued = 0;
         r.rewardRate = (total * 1e18) / REWARDS_DURATION;
         r.lastUpdateTime = uint64(block.timestamp);
         r.periodFinish = uint64(block.timestamp + REWARDS_DURATION);
