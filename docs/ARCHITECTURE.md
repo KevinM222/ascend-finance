@@ -11,7 +11,8 @@ Non-custodial multichain DeFi utilities on **Base Sepolia** and **Polygon Amoy**
 | `dex/AscendDEX.sol` | x·y=k pools, LP shares, slippage/deadline, Chainlink spot-price guard, ASC fee tiers, protocol-fee accrual → `distributeFees` → staking. | Bounded: fee ≤1%, protocol share ≤50%, ≤4 tiers, price feeds, deviation 0.5–20%. |
 | `oracle/PriceFeedConsumer.sol` | Immutable wrapper per feed: answer>0, round complete, not future, age ≤ heartbeat+buffer, optional L2 sequencer feed + grace period; 18-dec normalisation. | None. |
 | `governance/AscendGovernor.sol` | OZ Governor + TimelockControl with an **immutable (target, selector) allowlist**; proposals with value or other calls revert at `propose`. | None (allowlist fixed at deploy). |
-| `vault/AscendVault.sol` | ERC-4626 USDC vault, virtual-share offset 6, immutable deposit cap, USD views via oracle. | None at all. |
+| `vault/AscendVault.sol` | ERC-4626 USDC vault that supplies to an Aave v3 market. It holds aTokens: real Aave on Base Sepolia, a labelled `MockAaveV3Pool` on Amoy. Virtual-share offset 6, immutable deposit cap, liquidity-aware `maxWithdraw`, and a `redeemInKind` exit hatch. Interest = whatever the market pays, not promised. | None at all. |
+| `oracle/CrossRatePriceFeedConsumer.sol` | X/USD derived from two validated feeds sharing a base asset. On Amoy: POL/USD = LINK/USD ÷ LINK/POL, used for WPOL. | None. |
 | `ccip/AscendMessenger.sol` | CCIP sender/receiver mirroring a user's vault position cross-chain (data only; rejects token-carrying messages; refunds excess fee). | `setPeer` (until `lockPeers`). |
 | Chainlink `BurnMintTokenPool` | CCIP token pool for ASC on each chain, with inbound/outbound rate limits; registered in the live `TokenAdminRegistry`. | Pool owner: chain updates, rate limits. |
 
@@ -51,7 +52,7 @@ CCIP: Base Sepolia router `0xD3b0…8a93` (selector `10344971235874465080`), Pol
 
 ## Threat notes
 
-1. **Token-pool admin = mint authority across chains.** Whoever owns the BurnMint pools can add a malicious remote pool and mint ASC. Mitigations: pools owned by the timelock, rate limits, `lockMinters()` on ASC (prevents new minters, but the existing pool's remote config is still owner-controlled). Consider a multisig + timelock before any mainnet.
+1. **Token-pool admin = mint authority across chains.** Whoever owns the BurnMint pools can add a malicious remote pool and mint ASC. Mitigations: pools owned by the timelock, rate limits, `lockMinters()` on ASC (prevents new minters, but the existing pool's remote config is still owner-controlled). Testnet: deployer-owned, with a scripted handoff to Safe + Timelock (`script/Handoff.s.sol`). Mainnet: Safe + Timelock ownership is mandatory (docs/OWNERSHIP.md).
 2. **Messenger peer spoofing** — owner can set a wrong peer until `lockPeers()`; data is informational only (no funds at risk).
 3. **Oracle risk** — stale/manipulated feeds can only block swaps (never withdrawals). Testnet feeds have long heartbeats (USDC/USD on Base = 24h).
 4. **Flash-stake discounts** — mitigated by 24h stake aging.
