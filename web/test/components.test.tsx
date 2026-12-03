@@ -9,6 +9,8 @@ import { ConnectButton } from "@/components/Wallet";
 import { ViewChainProvider } from "@/components/ViewChain";
 import { Footer, DISCLAIMER } from "@/components/Footer";
 import { RequireDeployed } from "@/components/Deployed";
+import { LegacyNotice, LEGACY_ASC } from "@/components/LegacyNotice";
+import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
@@ -21,29 +23,54 @@ function wrap(children: ReactNode) {
   return (
     <WagmiProvider config={config as unknown as Parameters<typeof WagmiProvider>[0]["config"]} reconnectOnMount={false}>
       <QueryClientProvider client={new QueryClient()}>
-        <ViewChainProvider>{children}</ViewChainProvider>
+        <RainbowKitProvider>
+          <ViewChainProvider>{children}</ViewChainProvider>
+        </RainbowKitProvider>
       </QueryClientProvider>
     </WagmiProvider>
   );
 }
 
-describe("wallet connect", () => {
-  it("does not connect on load; shows connectors only after a click", async () => {
+describe("wallet connect (RainbowKit)", () => {
+  it("does not connect on load; opens the wallet modal only after a click", async () => {
     render(wrap(<ConnectButton />));
-    const btn = screen.getByRole("button", { name: /connect wallet/i });
-    expect(btn).toBeInTheDocument();
-    expect(screen.queryByText(/disconnect/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/mock connector/i)).not.toBeInTheDocument();
+    const btn = await screen.findByRole("button", { name: /connect wallet/i });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText(/0x0000/i)).not.toBeInTheDocument();
     fireEvent.click(btn);
-    expect(await screen.findByText(/mock connector/i)).toBeInTheDocument();
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+});
+
+describe("wallet list", () => {
+  it("works without a WalletConnect project id: injected + Coinbase Wallet only", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID", "");
+    const { wagmiConfig } = await import("@/lib/wagmi");
+    const ids = wagmiConfig.connectors.map((c) => c.id.toLowerCase()).join(",");
+    expect(ids).toMatch(/injected/);
+    expect(ids).toMatch(/coinbase/);
+    expect(ids).not.toMatch(/walletconnect/);
+    expect(wagmiConfig.chains.map((c) => c.id)).toEqual([84532, 80002, 8453, 137]);
+    vi.unstubAllEnvs();
   });
 
-  it("connects through the chosen connector on user action", async () => {
-    render(wrap(<ConnectButton />));
-    fireEvent.click(screen.getByRole("button", { name: /connect wallet/i }));
-    fireEvent.click(await screen.findByText(/mock connector/i));
-    expect(await screen.findByRole("button", { name: /disconnect/i })).toBeInTheDocument();
-    expect(screen.getByText(/0x0000…00aa/i)).toBeInTheDocument();
+  it("adds WalletConnect-based wallets when the project id is set", async () => {
+    vi.resetModules();
+    vi.stubEnv("NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID", "test-project-id");
+    const { wagmiConfig } = await import("@/lib/wagmi");
+    const ids = wagmiConfig.connectors.map((c) => c.id.toLowerCase()).join(",");
+    expect(ids).toMatch(/walletconnect/);
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("legacy token notice", () => {
+  it("names the legacy Polygon mainnet ASC and says it is not this app's token", () => {
+    render(<LegacyNotice />);
+    expect(screen.getByRole("note")).toHaveTextContent(/legacy token notice/i);
+    expect(screen.getByRole("note")).toHaveTextContent(/not.*the token used by this app/i);
+    expect(screen.getByRole("link")).toHaveAttribute("href", `https://polygonscan.com/token/${LEGACY_ASC}`);
   });
 });
 

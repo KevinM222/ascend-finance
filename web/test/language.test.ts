@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /** Guards the "utility-only" language rule across all UI source. */
-const BANNED = [/\bAPY\b/i, /\bAPR\b/i, /guaranteed/i, /passive income/i, /revenue[- ]share/i, /\bprofit/i, /\bearn (up to|yield)/i, /\bdividend/i, /moon/i];
+const BANNED = [/\bAPY\b/i, /\bAPR\b/i, /guaranteed/i, /passive income/i, /revenue[- ]share/i, /\bprofit/i, /\bearn (up to|yield)/i, /\bdividend/i, /moon/i, /guarantee/i, /risk[- ]free/i, /high[- ]yield/i, /\bfixed (rate|return)/i, /\breturns? on (your )?investment/i];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {

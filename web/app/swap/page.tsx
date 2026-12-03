@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useConnection, useReadContract, useWriteContract } from "wagmi";
+import { useAccount, useReadContract, useWriteContract } from "wagmi";
 import { ascendDexAbi } from "@/lib/abis";
 import { getAddresses } from "@/lib/contracts";
 import { tokensFor } from "@/lib/tokens";
@@ -14,7 +14,7 @@ import { TokenSelect } from "@/components/TokenSelect";
 
 export default function SwapPage() {
   const { chainId, wrongNetwork } = useViewChain();
-  const { address } = useConnection();
+  const { address } = useAccount();
   const dex = getAddresses(chainId).dex;
   const tokens = useMemo(() => tokensFor(chainId), [chainId]);
   const [inIdx, setIn] = useState(0);

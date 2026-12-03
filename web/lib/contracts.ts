@@ -1,10 +1,11 @@
 import { isAddress, type Address } from "viem";
 import { baseSepolia, polygonAmoy } from "viem/chains";
 import type { SupportedChainId } from "./chains";
+import { DEPLOYMENTS } from "./deployments.generated";
 
 /**
- * Deployed Ascend addresses per testnet. Nothing is deployed yet — fill these in via env
- * (see web/.env.example) after Kevin approves a testnet deployment.
+ * Deployed Ascend addresses per testnet. Source of truth: /deployments/<chainId>.json, synced
+ * into lib/deployments.generated.ts. NEXT_PUBLIC_* env vars override per address.
  */
 export interface AscendAddresses {
   asc?: Address;
@@ -37,5 +38,13 @@ const ADDRESSES: Record<SupportedChainId, AscendAddresses> = {
 };
 
 export function getAddresses(chainId: SupportedChainId): AscendAddresses {
-  return ADDRESSES[chainId];
+  const file = DEPLOYMENTS[chainId] ?? {};
+  const env = ADDRESSES[chainId];
+  return {
+    asc: env.asc ?? file.asc,
+    staking: env.staking ?? file.staking,
+    dex: env.dex ?? file.dex,
+    vault: env.vault ?? file.vault,
+    messenger: env.messenger ?? file.messenger,
+  };
 }

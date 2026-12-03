@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { erc20Abi, type Address } from "viem";
-import { useConnection, useReadContract, useReadContracts, useWriteContract } from "wagmi";
+import { useAccount, useReadContract, useReadContracts, useWriteContract } from "wagmi";
 import { ascendDexAbi, ascendStakingAbi } from "@/lib/abis";
 import { getAddresses } from "@/lib/contracts";
 import { tokensFor } from "@/lib/tokens";
@@ -16,7 +16,7 @@ const ZERO: Address = "0x0000000000000000000000000000000000000000";
 
 export default function StakePage() {
   const { chainId, wrongNetwork } = useViewChain();
-  const { address } = useConnection();
+  const { address } = useAccount();
   const a = getAddresses(chainId);
   const u = address ?? ZERO;
   const [amount, setAmount] = useState("");
@@ -109,7 +109,7 @@ export default function StakePage() {
                 </NeedsWallet>
               </div>
               <div className="mt-4">
-                <Notice>Distributions come only from actual protocol swap fees streamed over 7 days. They can be zero and are not a return on investment.</Notice>
+                <Notice>Distributions come only from actual protocol swap fees streamed over 7 days. They can be zero, vary week to week, and are a usage feature — not an investment product.</Notice>
               </div>
             </Card>
           </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { useChainId, useConnection } from "wagmi";
+import { useChainId, useAccount } from "wagmi";
 import { baseSepolia } from "viem/chains";
 import { isSupportedChain, type SupportedChainId } from "@/lib/chains";
 
@@ -19,7 +19,7 @@ export function ViewChainProvider({ children }: { children: ReactNode }) {
 export function useViewChain() {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error("ViewChainProvider missing");
-  const { isConnected } = useConnection();
+  const { isConnected } = useAccount();
   const walletChain = useChainId();
   const wrongNetwork = isConnected && !isSupportedChain(walletChain);
   const chainId: SupportedChainId = isConnected && isSupportedChain(walletChain) ? walletChain : ctx.selected;

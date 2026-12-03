@@ -1,7 +1,8 @@
 import { baseSepolia, polygonAmoy } from "viem/chains";
 import type { Address } from "viem";
 
-/** Testnets only. Mainnets are intentionally not configured anywhere in this app. */
+/** App actions are testnets only. (lib/wagmi.ts also lists Base/Polygon mainnet purely so wallets
+ *  on those networks are recognised and asked to switch; nothing is ever sent there.) */
 export const SUPPORTED_CHAINS = [baseSepolia, polygonAmoy] as const;
 export type SupportedChainId = (typeof SUPPORTED_CHAINS)[number]["id"];
 
@@ -20,6 +21,13 @@ export interface ChainMeta {
   ccipExplorer: string;
   remote: SupportedChainId;
   isAscHomeChain: boolean;
+  /** Asset the USDC vault accepts on this chain. */
+  vaultAsset: Address;
+  vaultAssetLabel: string;
+  /** Lending market the vault supplies to. */
+  lendingMarketLabel: string;
+  lendingIsMock: boolean;
+  vaultAssetSource: string;
 }
 
 export const CHAIN_META: Record<SupportedChainId, ChainMeta> = {
@@ -38,6 +46,11 @@ export const CHAIN_META: Record<SupportedChainId, ChainMeta> = {
     ccipExplorer: "https://ccip.chain.link",
     remote: polygonAmoy.id,
     isAscHomeChain: false,
+    vaultAsset: "0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f",
+    vaultAssetLabel: "USDC (Aave testnet)",
+    lendingMarketLabel: "Aave v3 — Base Sepolia market",
+    lendingIsMock: false,
+    vaultAssetSource: "Aave's testnet faucet (app.aave.com → testnet mode → Faucet). This is Aave's test USDC, not Circle USDC.",
   },
   [polygonAmoy.id]: {
     id: polygonAmoy.id,
@@ -54,6 +67,11 @@ export const CHAIN_META: Record<SupportedChainId, ChainMeta> = {
     ccipExplorer: "https://ccip.chain.link",
     remote: baseSepolia.id,
     isAscHomeChain: true,
+    vaultAsset: "0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582",
+    vaultAssetLabel: "USDC (Circle testnet)",
+    lendingMarketLabel: "MOCK lending market — testnet only, not Aave",
+    lendingIsMock: true,
+    vaultAssetSource: "Circle's testnet faucet (faucet.circle.com).",
   },
 };
 

@@ -3,7 +3,7 @@ import { DISCLAIMER } from "@/components/Footer";
 
 export const metadata = { title: "About — Ascend Finance (testnet)" };
 
-const GUARANTEES = [
+const PROPERTIES = [
   "No admin, owner or governance function can move user funds: vault assets, staked ASC, LP reserves and claimable distributions only move on the user's own transaction.",
   "Withdrawals (vault, staking, liquidity) are always available and never depend on oracles, CCIP, pauses or admins.",
   "Governance is limited to an allowlist of bounded technical parameters (fee ≤ 1%, protocol share ≤ 50%, discount tiers, price feeds, CCIP rate limits) and runs through a timelock.",
@@ -29,9 +29,9 @@ export default function About() {
             </li>
           </ul>
         </Card>
-        <Card title="Non-custodial guarantees">
+        <Card title="Non-custodial properties (enforced in code)">
           <ul className="list-disc space-y-2 pl-5 text-sm text-sage">
-            {GUARANTEES.map((g) => (
+            {PROPERTIES.map((g) => (
               <li key={g}>{g}</li>
             ))}
           </ul>

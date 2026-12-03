@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { erc20Abi, type Address } from "viem";
-import { useConnection, useReadContract, useReadContracts, useWriteContract } from "wagmi";
+import { useAccount, useReadContract, useReadContracts, useWriteContract } from "wagmi";
 import { ascendMessengerAbi, ascendVaultAbi } from "@/lib/abis";
 import { CHAIN_META } from "@/lib/chains";
 import { getAddresses } from "@/lib/contracts";
@@ -16,7 +16,7 @@ const ZERO: Address = "0x0000000000000000000000000000000000000000";
 
 export default function VaultPage() {
   const { chainId, wrongNetwork } = useViewChain();
-  const { address } = useConnection();
+  const { address } = useAccount();
   const m = CHAIN_META[chainId];
   const remote = CHAIN_META[m.remote];
   const a = getAddresses(chainId);
@@ -27,10 +27,12 @@ export default function VaultPage() {
   const { data } = useReadContracts({
     allowFailure: true,
     contracts: [
-      { address: m.usdc, abi: erc20Abi, functionName: "balanceOf", args: [u], chainId },
+      { address: m.vaultAsset, abi: erc20Abi, functionName: "balanceOf", args: [u], chainId },
       { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "maxWithdraw", args: [u], chainId },
       { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "totalAssets", chainId },
       { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "maxDeposit", args: [u], chainId },
+      { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "balanceOf", args: [u], chainId },
+      { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "availableLiquidity", chainId },
     ],
     query: { enabled: !!a.vault },
   });
@@ -54,24 +56,38 @@ export default function VaultPage() {
   const dep = useWriteContract();
   const wd = useWriteContract();
   const sync = useWriteContract();
+  const kind = useWriteContract();
+  const shares = r(4);
+  const position = r(1);
 
   return (
     <div>
-      <PageHeader title="USDC Vault" subtitle="A non-custodial ERC-4626 vault: deposit USDC, withdraw any time. No admin can move vault assets. Optionally mirror your position to the other chain via Chainlink CCIP (data only)." />
+      <PageHeader
+        title="USDC Vault"
+        subtitle="A non-custodial ERC-4626 vault that supplies USDC to a lending market. Withdraw any time; no admin can move vault assets. Any interest is whatever the underlying market pays — variable, possibly zero, and not promised by Ascend."
+      />
+      <div className={`mb-4 rounded-xl border px-4 py-3 text-sm ${m.lendingIsMock ? "border-warn/60 bg-warn/10 text-warn" : "border-line bg-ink/60 text-sage"}`}>
+        <strong>Lending market on {m.name}:</strong> {m.lendingMarketLabel}.{" "}
+        {m.lendingIsMock
+          ? "Aave v3 has no deployment on Polygon Amoy, so this vault uses a clearly labelled mock market that only exists to exercise the flow. It accrues nothing on its own."
+          : "Deposits are supplied to Aave v3's public testnet market; the vault holds the resulting aTokens."}{" "}
+        Vault asset: <strong>{m.vaultAssetLabel}</strong> — get it from {m.vaultAssetSource}
+      </div>
       {wrongNetwork ? (
         <WrongNetwork />
       ) : (
         <RequireDeployed chainId={chainId} need={["vault", "messenger"]}>
           <div className="grid gap-4 md:grid-cols-2">
             <Card title={`Vault on ${m.name}`}>
-              <Row label="Wallet USDC" value={fmt(r(0), 6)} />
-              <Row label="Your withdrawable USDC" value={fmt(r(1), 6)} />
-              <Row label="Vault total" value={fmt(r(2), 6, 2)} />
+              <Row label={`Wallet ${m.vaultAssetLabel}`} value={fmt(r(0), 6)} />
+              <Row label="Withdrawable now" value={fmt(position, 6)} />
+              <Row label="Vault total (incl. supplied)" value={fmt(r(2), 6, 2)} />
+              <Row label="Market liquidity available to the vault" value={fmt(r(5), 6, 2)} />
               <Row label="Deposit room (testnet cap)" value={fmt(r(3), 6, 2)} />
               <input className={`${inputCls} mt-3`} inputMode="decimal" placeholder="USDC amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <NeedsWallet>
-                  <ApproveGate token={m.usdc} spender={a.vault} amount={value} chainId={chainId} symbol="USDC">
+                  <ApproveGate token={m.vaultAsset} spender={a.vault} amount={value} chainId={chainId} symbol="USDC">
                     <button className={btnCls} disabled={!value || dep.isPending} onClick={() => dep.writeContract({ address: a.vault!, abi: ascendVaultAbi, functionName: "deposit", args: [value!, address!], chainId })}>
                       Deposit
                     </button>
@@ -81,7 +97,23 @@ export default function VaultPage() {
                   </button>
                 </NeedsWallet>
               </div>
-              <TxStatus hash={dep.data ?? wd.data} chainId={chainId} />
+              <TxStatus hash={dep.data ?? wd.data ?? kind.data} chainId={chainId} />
+              <details className="mt-3 text-xs text-slate">
+                <summary className="cursor-pointer text-sage">Exit even if the market is fully borrowed</summary>
+                <p className="mt-2">
+                  If the lending market temporarily lacks cash, &ldquo;Withdrawable now&rdquo; can be lower than your position. &ldquo;Redeem in kind&rdquo; burns all your vault shares and sends you your
+                  pro-rata receipt tokens (aTokens) directly, which you can redeem on the market later.
+                </p>
+                <NeedsWallet>
+                  <button
+                    className={`${btnGhostCls} mt-2`}
+                    disabled={!shares || kind.isPending}
+                    onClick={() => kind.writeContract({ address: a.vault!, abi: ascendVaultAbi, functionName: "redeemInKind", args: [shares!, address!, address!], chainId })}
+                  >
+                    Redeem all shares in kind
+                  </button>
+                </NeedsWallet>
+              </details>
             </Card>
             <Card title="Cross-chain position (CCIP)">
               <Row label={`Mirrored from ${remote.name}: assets`} value={remotePos ? fmt(remotePos[1], 6) : "—"} />

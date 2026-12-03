@@ -2328,7 +2328,7 @@ export const ascendDexAbi = [
       {
         "name": "",
         "type": "address",
-        "internalType": "contract PriceFeedConsumer"
+        "internalType": "contract IPriceOracle"
       }
     ],
     "stateMutability": "view"
@@ -2508,7 +2508,7 @@ export const ascendDexAbi = [
       {
         "name": "feed",
         "type": "address",
-        "internalType": "contract PriceFeedConsumer"
+        "internalType": "contract IPriceOracle"
       }
     ],
     "outputs": [],
@@ -3107,15 +3107,51 @@ export const ascendVaultAbi = [
       {
         "name": "oracle_",
         "type": "address",
-        "internalType": "contract PriceFeedConsumer"
+        "internalType": "contract IPriceOracle"
       },
       {
         "name": "cap_",
         "type": "uint256",
         "internalType": "uint256"
+      },
+      {
+        "name": "aavePool_",
+        "type": "address",
+        "internalType": "contract IAaveV3Pool"
+      },
+      {
+        "name": "aToken_",
+        "type": "address",
+        "internalType": "contract IERC20"
       }
     ],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "aToken",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IERC20"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "aavePool",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IAaveV3Pool"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -3174,6 +3210,19 @@ export const ascendVaultAbi = [
         "name": "",
         "type": "address",
         "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "availableLiquidity",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
     "stateMutability": "view"
@@ -3287,6 +3336,32 @@ export const ascendVaultAbi = [
   },
   {
     "type": "function",
+    "name": "idleAssets",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "isLendingEnabled",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "maxDeposit",
     "inputs": [
       {
@@ -3328,7 +3403,7 @@ export const ascendVaultAbi = [
     "name": "maxRedeem",
     "inputs": [
       {
-        "name": "owner",
+        "name": "owner_",
         "type": "address",
         "internalType": "address"
       }
@@ -3347,7 +3422,7 @@ export const ascendVaultAbi = [
     "name": "maxWithdraw",
     "inputs": [
       {
-        "name": "owner",
+        "name": "owner_",
         "type": "address",
         "internalType": "address"
       }
@@ -3501,7 +3576,7 @@ export const ascendVaultAbi = [
       {
         "name": "",
         "type": "address",
-        "internalType": "contract PriceFeedConsumer"
+        "internalType": "contract IPriceOracle"
       }
     ],
     "stateMutability": "view"
@@ -3534,6 +3609,53 @@ export const ascendVaultAbi = [
       }
     ],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "redeemInKind",
+    "inputs": [
+      {
+        "name": "shares",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "receiver",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "owner_",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "aTokens",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "idle",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "suppliedAssets",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -3718,6 +3840,49 @@ export const ascendVaultAbi = [
       },
       {
         "name": "shares",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "RedeemedInKind",
+    "inputs": [
+      {
+        "name": "caller",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "receiver",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "owner",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "shares",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "aTokens",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "idleAssets",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -3959,6 +4124,11 @@ export const ascendVaultAbi = [
   },
   {
     "type": "error",
+    "name": "InvalidMarket",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "ReentrancyGuardReentrantCall",
     "inputs": []
   },
@@ -3972,6 +4142,11 @@ export const ascendVaultAbi = [
         "internalType": "address"
       }
     ]
+  },
+  {
+    "type": "error",
+    "name": "ZeroShares",
+    "inputs": []
   }
 ] as const;
 

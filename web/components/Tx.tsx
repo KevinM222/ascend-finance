@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { erc20Abi, maxUint256, type Address, type Hash } from "viem";
-import { useConnection, useReadContract, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { useAccount, useReadContract, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { CHAIN_META, type SupportedChainId } from "@/lib/chains";
 import { btnCls } from "./ui";
 
@@ -49,7 +49,7 @@ export function ApproveGate({
   symbol: string;
   children: ReactNode;
 }) {
-  const { address } = useConnection();
+  const { address } = useAccount();
   const enabled = !!token && !!spender && !!address;
   const { data: allowance, refetch } = useReadContract({
     address: token,
@@ -82,7 +82,7 @@ export function ApproveGate({
 }
 
 export function NeedsWallet({ children }: { children: ReactNode }) {
-  const { isConnected } = useConnection();
+  const { isConnected } = useAccount();
   if (!isConnected) return <p className="text-sm text-slate">Connect a wallet to continue.</p>;
   return <>{children}</>;
 }

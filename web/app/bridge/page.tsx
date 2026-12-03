@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { erc20Abi, isAddress, type Address } from "viem";
-import { useBalance, useConnection, useReadContract, useWriteContract } from "wagmi";
+import { useBalance, useAccount, useReadContract, useWriteContract } from "wagmi";
 import { ccipRouterAbi } from "@/lib/abis";
 import { CHAIN_META } from "@/lib/chains";
 import { getAddresses } from "@/lib/contracts";
@@ -15,7 +15,7 @@ import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
 
 export default function BridgePage() {
   const { chainId, wrongNetwork } = useViewChain();
-  const { address } = useConnection();
+  const { address } = useAccount();
   const src = CHAIN_META[chainId];
   const dst = CHAIN_META[src.remote];
   const asc = getAddresses(chainId).asc;

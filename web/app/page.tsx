@@ -1,7 +1,7 @@
 "use client";
 
 import { erc20Abi, formatUnits, type Address } from "viem";
-import { useBalance, useConnection, useReadContracts, useBlockNumber } from "wagmi";
+import { useBalance, useAccount, useReadContracts, useBlockNumber } from "wagmi";
 import { CHAIN_META, SUPPORTED_CHAINS, type SupportedChainId } from "@/lib/chains";
 import { getAddresses } from "@/lib/contracts";
 import { ascendStakingAbi, ascendVaultAbi } from "@/lib/abis";
@@ -58,7 +58,7 @@ function ChainCard({ chainId, user }: { chainId: SupportedChainId; user?: Addres
 }
 
 export default function Dashboard() {
-  const { address } = useConnection();
+  const { address } = useAccount();
   const { wrongNetwork } = useViewChain();
   return (
     <div>

@@ -12,8 +12,8 @@ export function RequireDeployed({ chainId, need, children }: { chainId: Supporte
   if (missing.length) {
     return (
       <Notice tone="warn">
-        Ascend {missing.join(", ")} not deployed on {CHAIN_META[chainId].name} yet. Deployment is pending approval; addresses are
-        configured via <code>NEXT_PUBLIC_*</code> env vars (see <code>web/.env.example</code>).
+        Ascend {missing.join(", ")} not deployed on {CHAIN_META[chainId].name} yet. Testnet deployment is in progress; addresses come from{" "}
+        <code>deployments/*.json</code> (or <code>NEXT_PUBLIC_*</code> overrides, see <code>web/.env.example</code>).
       </Notice>
     );
   }
