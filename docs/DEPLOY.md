@@ -1,0 +1,78 @@
+# Deploy, domains, and cut-over
+
+Status as of 2026-12-03 (America/New_York). **Nothing in this file has been executed against DNS, GitHub Pages, or `main`.** PR #1 stays open until Kevin gives an explicit go.
+
+## Live destinations today
+| URL | What it serves | Notes |
+|---|---|---|
+| https://ascendfinance.technology | **Legacy** static site (GitHub Pages, `main` root) | Apex A records point at GitHub Pages. Leave this alone until cut-over. |
+| https://www.ascendfinance.technology | Same legacy site | `www` is a CNAME to `kevin222.github.io`. |
+| https://ascend-finance-v2.vercel.app | **v2** (this rebuild) | Public production alias of Vercel project `ascend-finance-v2`. Kevin is using this while building. |
+| Preview deployments of that project | **v2** | Behind Vercel Authentication (sign-in required). |
+
+Goal at Kevin's go: **both** `ascendfinance.technology` and `https://ascend-finance-v2.vercel.app` serve the same v2 app. The legacy site stays reachable at `https://legacy.ascendfinance.technology`.
+
+## Current registrar and DNS (looked up 2026-12-03, not changed)
+- **Registrar:** Namecheap, Inc. (IANA 1068). RDAP registration 2025-01-01, registrar expiration 2028-01-01. DNSSEC is on (`delegationSigned`).
+- **DNS host:** Namecheap BasicDNS. Authoritative nameservers: `dns1.registrar-servers.com`, `dns2.registrar-servers.com`.
+- **Panel:** Namecheap → Domain List → `ascendfinance.technology` → Advanced DNS.
+
+Published records (do not edit until cut-over):
+
+| Type | Host | Value | Role |
+|---|---|---|---|
+| A | `@` | `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` | GitHub Pages apex |
+| CNAME | `www` | `kevin222.github.io` | GitHub Pages www |
+| MX | `@` | `eforward1`–`eforward5.registrar-servers.com` (priorities 10/15/20) | Namecheap email forwarding — **keep** |
+| TXT | `@` | `v=spf1 include:spf.efwd.registrar-servers.com ~all` | SPF for that forwarding — **keep** |
+
+Leave the nameservers on Namecheap. Moving them to Vercel DNS would require re-creating the MX/SPF records and re-provisioning DNSSEC. Only the A and `www` CNAME records (plus any Vercel verification TXT and the new `legacy` CNAME) need to change.
+
+## Vercel records to add (copy from the dashboard, do not invent)
+When the domain is added to project `ascend-finance-v2` (team `kevin-s-projects-bface346`), Vercel Settings → Domains shows the exact values for **this** project. Use those, not a blog post and not another project's values. As of late 2026 Vercel typically wants:
+
+- Apex (`@`): one **A** record to the IPv4 address shown in that panel (commonly `76.76.21.21`, but some projects get a different anycast address such as `216.198.79.1`).
+- `www`: a **CNAME** to the project-specific target shown in the panel (often `….vercel-dns-017.com` or similar). Do not reuse the old generic `cname.vercel-dns.com` unless the panel still shows it.
+- A verification **TXT** at `_vercel` (or whatever the panel prints) if Vercel asks for it.
+
+Namecheap can also do an ALIAS/`ANAME` at the apex. Prefer the A record Vercel displays unless the dashboard fails to verify.
+
+**Do not add an AAAA** pointing the custom domain at Vercel (Vercel does not serve custom domains over IPv6). There is no AAAA on the apex today.
+
+## Cut-over steps (execute only when Kevin says go)
+Do these in order so the apex is never left with no working host, and so merging PR #1 cannot take down the old site.
+
+1. **Reown / WalletConnect allowlist** (Kevin, in [cloud.reown.com](https://cloud.reown.com) for project `71a251d467128883355bd9122ccaa273`):
+   - `https://ascendfinance.technology`
+   - `https://www.ascendfinance.technology`
+   - `https://ascend-finance-v2.vercel.app`
+   - `https://ascend-finance-v2-kevin-s-projects-bface346.vercel.app`
+   - `http://localhost:3000` (local dev)
+   - Preview URLs are `https://ascend-finance-v2-<hash>-kevin-s-projects-bface346.vercel.app`. Add a wildcard if the dashboard supports one; otherwise add them as needed.
+2. **Add domains in Vercel** (project `ascend-finance-v2`, Production): `ascendfinance.technology` and `www.ascendfinance.technology`. Assign them to Production. Copy the A, CNAME, and any TXT values. Add the `_vercel` TXT in Namecheap first if requested, and wait until Vercel can issue the certificate.
+3. **Create the legacy hostname first**, before moving the apex:
+   - Namecheap: CNAME host `legacy`, value `kevin222.github.io.` (trailing dot if the form asks).
+   - Do **not** change the GitHub Pages custom domain yet.
+4. **Short, coordinated switch** (apex will move off GitHub Pages here):
+   1. GitHub repo Settings → Pages: set the custom domain to `legacy.ascendfinance.technology` and keep HTTPS enforced. (A repo can have one custom domain; this drops `ascendfinance.technology` from Pages.)
+   2. Immediately in Namecheap Advanced DNS:
+      - Delete the four GitHub Pages **A** records on `@`.
+      - Add the Vercel **A** record on `@`.
+      - Change **CNAME** `www` from `kevin222.github.io` to the Vercel `www` target.
+      - Leave MX and SPF untouched.
+   3. Confirm:
+      - `https://ascendfinance.technology` and `https://www.ascendfinance.technology` serve v2 (same app as `https://ascend-finance-v2.vercel.app`).
+      - `https://legacy.ascendfinance.technology` still serves the old static site.
+      - DNSSEC still validates (`delv` or https://dnsviz.net).
+5. **Only after step 4 is confirmed, merge PR #1.** Merging earlier would replace the `main` root (what Pages still serves today) with the v2 layout and take the live Pages site down. After the merge:
+   - GitHub Pages source must be changed from `/` (root) to the `/legacy` folder on `main`, because that is where the old site lives on this branch.
+   - Confirm `https://legacy.ascendfinance.technology` still loads.
+   - Do not delete the Vercel production alias; both the apex and `ascend-finance-v2.vercel.app` should keep serving v2.
+
+Rollback, if needed before the merge: put the four GitHub Pages A records and the `www` CNAME back, and point the Pages custom domain back at `ascendfinance.technology`.
+
+## WalletConnect / Vercel env
+`NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set on the Vercel project for **Production** and **Preview** (public Reown client ID, not a secret). Redeploy after any change; Next inlines `NEXT_PUBLIC_*` at build time.
+
+## Testnet contracts
+Deployment to Base Sepolia (84532) and Polygon Amoy (80002) still waits on faucet funds for `0xd034068854612f7e98ea839df62B73ef5D464998`. See the README “Testnet deployment” section.

@@ -64,3 +64,6 @@ npm run gen:abis             # refresh lib/abis.ts after `forge build`
 
 ## Licensing
 Ascend code is MIT. The Chainlink CCIP token-pool contracts are imported dependencies under BUSL-1.1 with Chainlink's CCIP use grant; see `docs/LICENSING.md` (not legal advice).
+
+## Domains and cut-over
+See `docs/DEPLOY.md`. Today the legacy site stays at https://ascendfinance.technology (GitHub Pages) and v2 is at https://ascend-finance-v2.vercel.app. At Kevin's go, both the apex and the Vercel address will serve v2, and the legacy site will move to https://legacy.ascendfinance.technology. Do not merge PR #1 or change DNS until that plan is executed.
