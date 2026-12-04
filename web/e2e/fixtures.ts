@@ -32,14 +32,14 @@ export async function approveAndRun(page: Page, action: RegExp, scope = page.loc
   while (Date.now() < deadline) {
     const approve = scope.getByRole("button", { name: /^Approve / }).first();
     const btn = scope.getByRole("button", { name: action }).first();
-    if (await approve.isVisible().catch(() => false)) {
-      const label = (await approve.innerText().catch(() => "")).trim();
-      if (await approve.click({ timeout: 3_000 }).then(() => true, () => false)) {
+    if (await approve.isVisible({ timeout: 250 }).catch(() => false)) {
+      const label = (await approve.innerText({ timeout: 3_000 }).catch(() => "")).trim();
+      if (label && (await approve.click({ timeout: 3_000 }).then(() => true, () => false))) {
         await expect(scope.getByRole("button", { name: label, exact: true })).toHaveCount(0, { timeout: 60_000 });
       }
       continue;
     }
-    if ((await btn.isVisible().catch(() => false)) && (await btn.isEnabled().catch(() => false))) {
+    if ((await btn.isVisible({ timeout: 250 }).catch(() => false)) && (await btn.isEnabled().catch(() => false))) {
       if (await btn.click({ timeout: 3_000 }).then(() => true, () => false)) return;
     }
     await page.waitForTimeout(250);

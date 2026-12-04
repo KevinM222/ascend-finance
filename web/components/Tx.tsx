@@ -67,7 +67,7 @@ export function ApproveGate({
 }) {
   const { address } = useAccount();
   const enabled = !!token && !!spender && !!address;
-  const { data: allowance, refetch } = useReadContract({
+  const { data: allowance, isLoading, refetch } = useReadContract({
     address: token,
     abi: erc20Abi,
     functionName: "allowance",
@@ -81,7 +81,17 @@ export function ApproveGate({
     if (isSuccess) void refetch();
   }, [isSuccess, refetch]);
 
+  // Unknown allowance must not look like "needs approval": a false Approve button can flash (or trap
+  // clicks) while the read is in flight, especially after a successful approve refetch or a remount
+  // when the user switches fee mode.
   if (!enabled || amount === undefined || amount === 0n || (allowance ?? 0n) >= amount) return <>{children}</>;
+  if (allowance === undefined && isLoading) {
+    return (
+      <button className={btnCls} disabled>
+        Checking allowance…
+      </button>
+    );
+  }
   return (
     <div>
       <button
