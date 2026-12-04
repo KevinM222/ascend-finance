@@ -21,8 +21,8 @@ test("onboarding + status dashboard before and after connecting", async ({ walle
   await expect(page.getByText(/live · block \d+/).first()).toBeVisible();
   await expect(page.getByTestId("feature-grid")).toContainText("live on Base & Polygon");
   await expect(page.getByTestId("wallet-84532").or(page.getByTestId("wallet-80002"))).toContainText(/USDC/);
-  await expect(page.locator("main").getByRole("heading", { name: "Polygon Amoy" })).toBeVisible();
-  await expect(page.locator("main").getByRole("heading", { name: "Base Sepolia" })).toBeVisible();
+  await expect(page.locator("main").getByRole("heading", { name: "Polygon Amoy", exact: true })).toBeVisible();
+  await expect(page.locator("main").getByRole("heading", { name: "Base Sepolia", exact: true })).toBeVisible();
   await expect(page.locator("main").getByText("ASC supply on this chain").first()).toBeVisible();
 });
 
