@@ -3,7 +3,7 @@ export const DISCLAIMER =
 
 export function Footer() {
   return (
-    <footer className="mt-16 border-t border-line">
+    <footer className="glass-bar mt-16 border-t border-line">
       <div className="mx-auto max-w-6xl px-4 py-6 text-xs leading-relaxed text-slate">
         <p>{DISCLAIMER}</p>
         <p className="mt-2">Cross-chain transfers use Chainlink CCIP; prices use Chainlink Data Feeds.</p>

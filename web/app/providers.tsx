@@ -4,9 +4,10 @@ import "@rainbow-me/rainbowkit/styles.css";
 import { useState, type ReactNode } from "react";
 import { WagmiProvider } from "wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RainbowKitProvider, darkTheme } from "@rainbow-me/rainbowkit";
+import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
 import { baseSepolia } from "viem/chains";
 import { wagmiConfig } from "@/lib/wagmi";
+import { ascendRainbowTheme } from "@/lib/rainbowTheme";
 import { ViewChainProvider } from "@/components/ViewChain";
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -17,7 +18,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <RainbowKitProvider
           initialChain={baseSepolia}
-          theme={darkTheme({ accentColor: "#34dadb", accentColorForeground: "#08141e", borderRadius: "large" })}
+          theme={ascendRainbowTheme}
           appInfo={{ appName: "Ascend Finance (testnet)", disclaimer: () => <span>Testnets only. Ascend never holds your keys or funds.</span> }}
         >
           <ViewChainProvider>{children}</ViewChainProvider>
