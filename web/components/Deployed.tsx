@@ -5,21 +5,85 @@ import { useSwitchChain } from "wagmi";
 import { CHAIN_META, SUPPORTED_CHAINS, type SupportedChainId } from "@/lib/chains";
 import { humanizeError } from "@/lib/errors";
 import { getAddresses, type AscendAddresses } from "@/lib/contracts";
-import { Notice } from "./ui";
+import { Card, Notice, btnCls } from "./ui";
 
-/** Shows a clear notice instead of a broken form when contracts aren't deployed on this testnet yet. */
-export function RequireDeployed({ chainId, need, children }: { chainId: SupportedChainId; need: (keyof AscendAddresses)[]; children: ReactNode }) {
+export type FeatureKey = "swap" | "liquidity" | "stake" | "bridge" | "vault";
+
+/** Which Ascend contracts each feature needs. */
+export const FEATURE_NEEDS: Record<FeatureKey, (keyof AscendAddresses)[]> = {
+  swap: ["dex"],
+  liquidity: ["dex"],
+  stake: ["asc", "staking", "dex"],
+  bridge: ["asc"],
+  vault: ["vault", "messenger"],
+};
+
+export function isFeatureLive(chainId: SupportedChainId, feature: FeatureKey): boolean {
+  const a = getAddresses(chainId);
+  return FEATURE_NEEDS[feature].every((k) => !!a[k]);
+}
+
+/**
+ * Renders the working feature when its contracts are configured for this testnet. Until then it shows a
+ * "launching on testnet soon" state: a one-line description, a live preview of the flow (real Chainlink /
+ * CCIP / Aave readings where they exist) and the primary action disabled with a single clear reason.
+ * The working form lights up automatically once deployments/<chainId>.json is filled.
+ */
+export function RequireDeployed({
+  chainId,
+  need,
+  children,
+  feature,
+  summary,
+  preview,
+  live,
+  action,
+}: {
+  chainId: SupportedChainId;
+  need: (keyof AscendAddresses)[];
+  children: ReactNode;
+  /** Feature name, e.g. "Swap" */
+  feature?: string;
+  /** One line: what this feature will do. */
+  summary?: string;
+  /** Live, read-only preview of the flow. */
+  preview?: ReactNode;
+  /** Extra live reading cards shown beside / under the preview. */
+  live?: ReactNode;
+  /** Label of the primary action that will be enabled at launch. */
+  action?: string;
+}) {
   const a = getAddresses(chainId);
   const missing = need.filter((k) => !a[k]);
-  if (missing.length) {
-    return (
-      <Notice tone="warn">
-        Ascend {missing.join(", ")} not deployed on {CHAIN_META[chainId].name} yet. Testnet deployment is in progress; addresses come from{" "}
-        <code>deployments/*.json</code> (or <code>NEXT_PUBLIC_*</code> overrides, see <code>web/.env.example</code>).
-      </Notice>
-    );
-  }
-  return <>{children}</>;
+  if (!missing.length) return <>{children}</>;
+  const name = CHAIN_META[chainId].name;
+  const other = CHAIN_META[CHAIN_META[chainId].remote];
+  const otherAddrs = getAddresses(other.id);
+  const liveElsewhere = need.every((k) => !!otherAddrs[k]);
+  return (
+    <div data-testid="launching-soon" className="@container">
+      <div className="grid items-start gap-4 @3xl:grid-cols-[3fr_2fr]">
+        <Card
+          title={feature ?? "Coming to testnet"}
+          right={<span className="rounded-full bg-warn/15 px-2 py-0.5 text-[11px] text-warn">Launching on testnet soon</span>}
+        >
+          {summary && <p className="text-sm text-sage">{summary}</p>}
+          {preview && <div className="mt-3">{preview}</div>}
+          <div className="mt-4">
+            <button className={btnCls} disabled aria-describedby="launch-reason">
+              {action ?? feature ?? "Continue"}
+            </button>
+            <p id="launch-reason" data-testid="launch-reason" className="mt-2 text-center text-xs text-slate">
+              {liveElsewhere
+                ? `Live on ${other.name} now. On ${name} it opens once Ascend's contracts are published there.`
+                : `Opens once Ascend's contracts are published on ${name}. The readings here are live testnet data.`}
+            </p>
+          </div>
+        </Card>
+        {live && <div className="grid gap-4">{live}</div>}
+      </div>
+    </div>
+  );
 }
 
 export function WrongNetwork() {

@@ -16,10 +16,11 @@ test("utility-only wording on every rendered page @mobile", async ({ page }) => 
 test("onboarding + status dashboard before and after connecting", async ({ wallet: page }) => {
   await page.goto("/");
   await expect(page.getByTestId("get-started")).toContainText("Connect a wallet");
-  await expect(page.getByText("Connect a wallet to see your balances.").first()).toBeVisible();
+  await expect(page.getByText(/Connect a wallet to see your balances/).first()).toBeVisible();
   await connect(page);
   await expect(page.getByText(/live · block \d+/).first()).toBeVisible();
-  await expect(page.getByText("Ascend deployed").first()).toBeVisible();
+  await expect(page.getByTestId("feature-grid")).toContainText("live on Base & Polygon");
+  await expect(page.getByTestId("wallet-84532").or(page.getByTestId("wallet-80002"))).toContainText(/USDC/);
   await expect(page.locator("main").getByRole("heading", { name: "Polygon Amoy" })).toBeVisible();
   await expect(page.locator("main").getByRole("heading", { name: "Base Sepolia" })).toBeVisible();
   await expect(page.locator("main").getByText("ASC supply on this chain").first()).toBeVisible();

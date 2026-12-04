@@ -10,6 +10,8 @@ import { fmt, parseAmount } from "@/lib/format";
 import { Card, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
+import { AaveMarketCard, PulseCard } from "@/components/live/Live";
+import { VaultPreview } from "@/components/live/Previews";
 import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
 
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
@@ -66,6 +68,7 @@ export default function VaultPage() {
         title="USDC Vault"
         subtitle="A non-custodial ERC-4626 vault that supplies USDC to a lending market. Withdraw any time; no admin can move vault assets. Any interest is whatever the underlying market pays — variable, possibly zero, and not promised by Ascend."
       />
+      {a.vault && (
       <div className={`mb-4 rounded-xl border px-4 py-3 text-sm ${m.lendingIsMock ? "border-warn/60 bg-warn/10 text-warn" : "border-line bg-ink/60 text-sage"}`}>
         <strong>Lending market on {m.name}:</strong> {m.lendingMarketLabel}.{" "}
         {m.lendingIsMock
@@ -73,10 +76,19 @@ export default function VaultPage() {
           : "Deposits are supplied to Aave v3's public testnet market; the vault holds the resulting aTokens."}{" "}
         Vault asset: <strong>{m.vaultAssetLabel}</strong> — get it from {m.vaultAssetSource}
       </div>
+      )}
       {wrongNetwork ? (
         <WrongNetwork />
       ) : (
-        <RequireDeployed chainId={chainId} need={["vault", "messenger"]}>
+        <RequireDeployed
+          chainId={chainId}
+          need={["vault", "messenger"]}
+          feature="USDC vault"
+          action="Deposit"
+          summary="Deposit USDC into a non-custodial vault that supplies it to a lending market. Withdraw any time."
+          preview={<VaultPreview chainId={chainId} />}
+          live={chainId === 84532 ? <><AaveMarketCard /><PulseCard chainId={chainId} /></> : <PulseCard chainId={chainId} />}
+        >
           <div className="grid gap-4 md:grid-cols-2">
             <Card title={`Vault on ${m.name}`}>
               <Row label={`Wallet ${m.vaultAssetLabel}`} value={fmt(r(0), 6)} />

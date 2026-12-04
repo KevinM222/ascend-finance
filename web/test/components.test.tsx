@@ -82,13 +82,17 @@ describe("disclaimers & deployment gating", () => {
     expect(DISCLAIMER).toMatch(/non-custodial/);
   });
 
-  it("shows a notice instead of a form when contracts are not deployed", () => {
+  it("shows a launching-soon state with a disabled action and one reason when contracts are not deployed", () => {
     render(
-      <RequireDeployed chainId={84532} need={["dex"]}>
+      <RequireDeployed chainId={84532} need={["dex"]} feature="Swap" summary="Swap tokens." action="Swap" preview={<p>preview</p>}>
         <p>form</p>
       </RequireDeployed>,
     );
     expect(screen.queryByText("form")).not.toBeInTheDocument();
-    expect(screen.getByText(/not deployed on Base Sepolia yet/)).toBeInTheDocument();
+    expect(screen.getByText("preview")).toBeInTheDocument();
+    expect(screen.getByText("Launching on testnet soon")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Swap" })).toBeDisabled();
+    expect(screen.getByTestId("launch-reason").textContent).toMatch(/Base Sepolia/);
+    expect(document.body.textContent).not.toMatch(/deployments\/|NEXT_PUBLIC|not deployed/);
   });
 });

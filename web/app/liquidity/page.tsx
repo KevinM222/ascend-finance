@@ -9,6 +9,8 @@ import { applySlippage, deadlineFromNow, fmt, parseAmount, trimUnits } from "@/l
 import { Card, PageHeader, Row, btnCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
+import { PriceCard, PulseCard } from "@/components/live/Live";
+import { LiquidityPreview } from "@/components/live/Previews";
 import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
 import { TokenSelect } from "@/components/TokenSelect";
 
@@ -68,7 +70,15 @@ export default function LiquidityPage() {
       {wrongNetwork ? (
         <WrongNetwork />
       ) : (
-        <RequireDeployed chainId={chainId} need={["dex"]}>
+        <RequireDeployed
+          chainId={chainId}
+          need={["dex"]}
+          feature="Add liquidity"
+          action="Add liquidity"
+          summary="Deposit two tokens into a pool and receive pool shares you can redeem at any time."
+          preview={<LiquidityPreview chainId={chainId} />}
+          live={<><PriceCard chainId={chainId} /><PulseCard chainId={chainId} /></>}
+        >
           <div className="grid gap-4 md:grid-cols-2">
             <Card title="Add liquidity">
               <div className="flex gap-2">

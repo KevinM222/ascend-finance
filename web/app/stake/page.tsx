@@ -10,6 +10,8 @@ import { fmt, parseAmount } from "@/lib/format";
 import { Card, Notice, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
+import { PriceCard, PulseCard } from "@/components/live/Live";
+import { StakePreview } from "@/components/live/Previews";
 import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
 
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
@@ -57,7 +59,15 @@ export default function StakePage() {
       {wrongNetwork ? (
         <WrongNetwork />
       ) : (
-        <RequireDeployed chainId={chainId} need={["asc", "staking", "dex"]}>
+        <RequireDeployed
+          chainId={chainId}
+          need={["asc", "staking", "dex"]}
+          feature="Stake ASC"
+          action="Stake"
+          summary="Stake ASC to lower your swap fee. The more you stake, the bigger the discount."
+          preview={<StakePreview />}
+          live={<><PriceCard chainId={chainId} /><PulseCard chainId={chainId} /></>}
+        >
           <div className="grid gap-4 md:grid-cols-2">
             <Card title="Your stake">
               <Row label="Wallet ASC" value={fmt(wallet, 18)} />

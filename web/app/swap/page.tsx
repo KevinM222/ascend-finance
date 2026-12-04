@@ -9,6 +9,8 @@ import { applySlippage, deadlineFromNow, fmt, parseAmount } from "@/lib/format";
 import { Card, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
+import { PriceCard, PulseCard } from "@/components/live/Live";
+import { SwapPreview } from "@/components/live/Previews";
 import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
 import { TokenSelect } from "@/components/TokenSelect";
 
@@ -45,7 +47,15 @@ export default function SwapPage() {
       {wrongNetwork ? (
         <WrongNetwork />
       ) : (
-        <RequireDeployed chainId={chainId} need={["dex"]}>
+        <RequireDeployed
+          chainId={chainId}
+          need={["dex"]}
+          feature="Swap"
+          action="Swap"
+          summary="Swap testnet tokens against Ascend pools, with a slippage limit, a deadline and a Chainlink price guard on every trade."
+          preview={<SwapPreview chainId={chainId} />}
+          live={<><PriceCard chainId={chainId} /><PulseCard chainId={chainId} /></>}
+        >
           <Card>
             <label className="text-xs text-slate">You pay</label>
             <div className="mt-1 flex gap-2">

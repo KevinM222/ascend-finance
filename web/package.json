@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "sync:deployments": "node scripts/sync-deployments.mjs",
     "e2e:forks": "bash e2e/forks.sh",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:launch": "E2E_LAUNCH_URL=${E2E_LAUNCH_URL:-http://127.0.0.1:3311} E2E_REUSE=1 playwright test --project=launch-desktop --project=launch-mobile"
   },
   "dependencies": {
     "@rainbow-me/rainbowkit": "^2.2.11",

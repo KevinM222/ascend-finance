@@ -31,6 +31,8 @@ import { fmt, parseAmount } from "@/lib/format";
 import { Card, PageHeader, Row, btnCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
+import { PulseCard } from "@/components/live/Live";
+import { BridgePreview } from "@/components/live/Previews";
 import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
 
 export default function BridgePage() {
@@ -138,7 +140,15 @@ export default function BridgePage() {
       {wrongNetwork ? (
         <WrongNetwork />
       ) : (
-        <RequireDeployed chainId={chainId} need={["asc"]}>
+        <RequireDeployed
+          chainId={chainId}
+          need={["asc"]}
+          feature="Bridge ASC"
+          action="Bridge"
+          summary="Move ASC between Base Sepolia and Polygon Amoy with Chainlink CCIP, straight from your wallet."
+          preview={<BridgePreview chainId={chainId} />}
+          live={<><PulseCard chainId={chainId} /><PulseCard chainId={dst.id} /></>}
+        >
           <Card>
             <Row label="From" value={src.name} />
             <Row label="To" value={dst.name} />
