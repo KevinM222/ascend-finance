@@ -10,7 +10,9 @@
     "test": "vitest run",
     "gen:abis": "node scripts/gen-abis.mjs",
     "typecheck": "tsc --noEmit",
-    "sync:deployments": "node scripts/sync-deployments.mjs"
+    "sync:deployments": "node scripts/sync-deployments.mjs",
+    "e2e:forks": "bash e2e/forks.sh",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@rainbow-me/rainbowkit": "^2.2.11",
@@ -22,6 +24,7 @@
     "wagmi": "^2.19.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",

@@ -10,6 +10,7 @@ The review had two parts:
 | Impact | Detector | Where | Verdict |
 |---|---|---|---|
 | — | High findings | — | **none** |
+| High | reentrancy-balance (slither 0.11, re-run 2026-12-04) | `AscendVault._withdraw` reads `idleAssets()` before `aavePool.withdraw` | False positive: every entry point is `nonReentrant` and the Aave pool is a trusted immutable. **Hardened anyway:** after the market call the vault re-checks its real balance (`idleAssets() >= assets`) as well as the returned amount. |
 | Medium | unused-return | `AscendVault._withdraw` ignored the value returned by `IPool.withdraw` | **Fixed.** It now reverts with `MarketShortfall` if the market returns less than requested. |
 | Medium | uninitialized-local | `AscendDEX.feeFor` `discount` | **Fixed**: now initialised explicitly. The behaviour is unchanged, since it defaulted to 0. |
 | Medium | unused-return | `PriceFeedConsumer` / `AscendDEX._checkOracle` tuple destructuring | False positive: the unused fields (roundId, answeredInRound, updatedAt in the guard) are intentionally ignored. Staleness is checked inside `getPrice()`. |
@@ -26,6 +27,7 @@ The review had two parts:
 | L-2 | Low | **Aave ray-math rounding.** Supplying X can credit X−2 wei of aTokens. | Accepted. `totalAssets` reads the aToken balance, so share pricing absorbs it, and the fork test tolerates 3 wei. |
 | L-3 | Low | **Derived POL/USD is only as fresh as its slower leg** (LINK/POL heartbeat is 1h). | Accepted: `updatedAt = min(leg timestamps)`, and each leg's max age is heartbeat + 10 min. The oracle only gates DEX swaps that move price away from the oracle; it never gates withdrawals. |
 | L-4 | Low | **Single deployer key on testnet.** | By design (D-07). The handoff script is rehearsed on a fork; mainnet requires the Safe + timelock. |
+| L-5 | Low | **Sub-bps oracle-guard creep** (found by the DEX invariant fuzzer, 2026-12-04). The guard compared deviation in whole bps, so once a pool was already outside the band, a dust swap that moved the price slightly further away truncated to the same bps value and passed. | **Fixed.** Deviation is now compared at 1e18 precision (`Math.mulDiv`); the invariant `invariant_OracleGuardHolds` re-implements the metric independently and passes on the failing seed and 256-run campaigns. |
 | I-1 | Info | `MockAaveV3Pool` is permissionless and pays nothing. | Deployed on Amoy only, with labels on-chain (`LABEL`) and in the UI. |
 
 ## Checklist
@@ -42,4 +44,5 @@ The review had two parts:
 - [x] **Scripts revert off testnet:** `NetworkConfig.get` only accepts 84532 and 80002.
 - [x] **Secrets:** no keys in the repo. The deployer uses an encrypted keystore outside the repo, and `.gitignore` covers `.env*` and `broadcast/`.
 - [ ] Independent audit (before mainnet).
-- [ ] Formal invariant suite (k-monotonicity, reward conservation) with longer fuzz campaigns (before mainnet).
+- [x] Invariant suites (token supply/mint authority, staking accounting, DEX k/oracle/fees, vault shares): `contracts/test/invariant/`.
+- [ ] Longer fuzz campaigns (≥1000 runs) before mainnet. See AUDIT-PREP.md.

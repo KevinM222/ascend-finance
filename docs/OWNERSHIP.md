@@ -37,7 +37,7 @@ End state:
 Mainnet launch **requires**:
 - this end state before any user funds are accepted;
 - Safe signers on separate devices and hardware wallets;
-- a threshold ≥ 2;
+- a **3-of-5** Safe threshold (Kevin, 2026-12-04; testnet rehearsal may use 2-of-3);
 - a timelock delay ≥ 2 days;
 - the governor controlling parameters.
 

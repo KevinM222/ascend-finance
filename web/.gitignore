@@ -40,3 +40,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Playwright e2e (fork deployments + artefacts, rebuilt each run)
+/e2e/.deployments/
+/e2e/.logs/
+/test-results/
+/playwright-report/
+/.next-e2e/

@@ -13,6 +13,8 @@ export interface AscendAddresses {
   dex?: Address;
   vault?: Address;
   messenger?: Address;
+  /** CCIP BurnMintTokenPool for ASC on this chain (rate-limit readout on the bridge page). */
+  pool?: Address;
 }
 
 function addr(v: string | undefined): Address | undefined {
@@ -27,6 +29,7 @@ const ADDRESSES: Record<SupportedChainId, AscendAddresses> = {
     dex: addr(process.env.NEXT_PUBLIC_BASE_SEPOLIA_DEX),
     vault: addr(process.env.NEXT_PUBLIC_BASE_SEPOLIA_VAULT),
     messenger: addr(process.env.NEXT_PUBLIC_BASE_SEPOLIA_MESSENGER),
+    pool: addr(process.env.NEXT_PUBLIC_BASE_SEPOLIA_POOL),
   },
   [polygonAmoy.id]: {
     asc: addr(process.env.NEXT_PUBLIC_POLYGON_AMOY_ASC),
@@ -34,6 +37,7 @@ const ADDRESSES: Record<SupportedChainId, AscendAddresses> = {
     dex: addr(process.env.NEXT_PUBLIC_POLYGON_AMOY_DEX),
     vault: addr(process.env.NEXT_PUBLIC_POLYGON_AMOY_VAULT),
     messenger: addr(process.env.NEXT_PUBLIC_POLYGON_AMOY_MESSENGER),
+    pool: addr(process.env.NEXT_PUBLIC_POLYGON_AMOY_POOL),
   },
 };
 
@@ -46,5 +50,6 @@ export function getAddresses(chainId: SupportedChainId): AscendAddresses {
     dex: env.dex ?? file.dex,
     vault: env.vault ?? file.vault,
     messenger: env.messenger ?? file.messenger,
+    pool: env.pool ?? file.pool,
   };
 }

@@ -26,6 +26,10 @@ interface IRegistryModuleOwnerCustom {
 }
 
 interface ITokenAdminRegistry {
+    function getTokenConfig(address token)
+        external
+        view
+        returns (address administrator, address pendingAdministrator, address tokenPool);
     function acceptAdminRole(address localToken) external;
     function setPool(address localToken, address pool) external;
     function getPool(address token) external view returns (address);
@@ -94,62 +98,147 @@ contract DeployAscend is Script {
         vm.serializeAddress(k, "WrappedNative", c.wrappedNative);
         vm.serializeAddress(k, "CCIPRouter", c.ccipRouter);
         string memory json = vm.serializeUint(k, "deployedAtBlock", block.number);
-        vm.writeJson(json, string.concat("../deployments/", vm.toString(block.chainid), ".json"));
+        vm.writeJson(
+            json,
+            string.concat(
+                vm.envOr("DEPLOYMENTS_DIR", string("../deployments")), "/", vm.toString(block.chainid), ".json"
+            )
+        );
+    }
+
+    // ------------------------------------------------------------------ resume support
+    /// @dev With DEPLOY_RESUME=true, addresses recorded in ../deployments/<chainId>.json are reused
+    ///      when code exists at them; every configuration call below is skipped if already applied.
+    ///      A deploy that ran out of gas half-way can therefore simply be re-run.
+    string internal _prev;
+    bool internal _resume;
+
+    function _loadPrev() internal {
+        _resume = vm.envOr("DEPLOY_RESUME", false);
+        if (!_resume) return;
+        string memory path = string.concat(
+            vm.envOr("DEPLOYMENTS_DIR", string("../deployments")), "/", vm.toString(block.chainid), ".json"
+        );
+        try vm.readFile(path) returns (string memory j) {
+            _prev = j;
+        } catch {
+            _resume = false;
+        }
+    }
+
+    /// @return a previously deployed address for `key`, or address(0) if absent / no code.
+    function _have(string memory key) internal view returns (address a) {
+        if (!_resume || bytes(_prev).length == 0) return address(0);
+        string memory k = string.concat(".", key);
+        if (!vm.keyExistsJson(_prev, k)) return address(0);
+        a = vm.parseJsonAddress(_prev, k);
+        if (a.code.length == 0) return address(0);
+        console2.log("resume: reusing", key, a);
     }
 
     function _deploy(NetworkConfig.Config memory c, address deployer) internal returns (Deployed memory d) {
+        _loadPrev();
+        _deployToken(c, deployer, d);
+        _deployOracles(c, d);
+        _deployTimelock(deployer, d);
+        _deployStakingDex(c, deployer, d);
+        _deployVault(c, deployer, d);
+        address g = _have("Governor");
+        if (g != address(0)) {
+            d.governor = AscendGovernor(payable(g));
+        } else {
+            (address[] memory targets, bytes4[] memory sels) = _allowlist(d);
+            d.governor = new AscendGovernor(d.asc, d.timelock, targets, sels);
+        }
+    }
+
+    function _deployToken(NetworkConfig.Config memory c, address deployer, Deployed memory d) internal {
         uint256 supply = c.isHomeChain ? vm.envOr("ASC_INITIAL_SUPPLY", uint256(10_000_000e18)) : 0;
+        address a = _have("ASC");
+        d.asc = a != address(0) ? AscendToken(a) : new AscendToken(deployer, deployer, supply);
+        a = _have("TokenPool");
+        d.pool = a != address(0)
+            ? BurnMintTokenPool(a)
+            : new BurnMintTokenPool(IBurnMintERC20(address(d.asc)), 18, new address[](0), c.rmnProxy, c.ccipRouter);
+        if (!d.asc.isMinter(address(d.pool))) d.asc.setMinter(address(d.pool), true);
+        ITokenAdminRegistry reg = ITokenAdminRegistry(c.tokenAdminRegistry);
+        (address admin, address pending,) = reg.getTokenConfig(address(d.asc));
+        if (admin == address(0) && pending == address(0)) {
+            IRegistryModuleOwnerCustom(c.registryModuleOwnerCustom).registerAdminViaGetCCIPAdmin(address(d.asc));
+            pending = deployer;
+        }
+        if (admin == address(0) && pending == deployer) reg.acceptAdminRole(address(d.asc));
+        if (reg.getPool(address(d.asc)) != address(d.pool)) reg.setPool(address(d.asc), address(d.pool));
+    }
 
-        // --- ASC + CCIP BurnMint pool + TokenAdminRegistry registration
-        d.asc = new AscendToken(deployer, deployer, supply);
-        d.pool = new BurnMintTokenPool(IBurnMintERC20(address(d.asc)), 18, new address[](0), c.rmnProxy, c.ccipRouter);
-        d.asc.setMinter(address(d.pool), true);
-        IRegistryModuleOwnerCustom(c.registryModuleOwnerCustom).registerAdminViaGetCCIPAdmin(address(d.asc));
-        ITokenAdminRegistry(c.tokenAdminRegistry).acceptAdminRole(address(d.asc));
-        ITokenAdminRegistry(c.tokenAdminRegistry).setPool(address(d.asc), address(d.pool));
+    function _deployOracles(NetworkConfig.Config memory c, Deployed memory d) internal {
+        address a = _have("UsdcUsdOracle");
+        d.usdcFeed = a != address(0)
+            ? PriceFeedConsumer(a)
+            : new PriceFeedConsumer(c.usdcUsdFeed, c.usdcUsdMaxAge, c.sequencerUptimeFeed, 1 hours);
+        a = _have("NativeUsdOracle");
+        d.nativeFeed = a != address(0) ? IPriceOracle(a) : _nativeFeed(c);
+    }
 
-        // --- Oracles
-        d.usdcFeed = new PriceFeedConsumer(c.usdcUsdFeed, c.usdcUsdMaxAge, c.sequencerUptimeFeed, 1 hours);
-        d.nativeFeed = _nativeFeed(c);
-
-        // --- Timelock (deployer is temporary proposer/admin until script/Handoff.s.sol)
+    function _deployTimelock(address deployer, Deployed memory d) internal {
+        address a = _have("Timelock");
+        if (a != address(0)) {
+            d.timelock = TimelockController(payable(a));
+            return;
+        }
+        // deployer is temporary proposer/admin until script/Handoff.s.sol
         address[] memory proposers = new address[](1);
         proposers[0] = deployer;
         address[] memory executors = new address[](1);
         executors[0] = address(0);
         d.timelock = new TimelockController(vm.envOr("TIMELOCK_DELAY", uint256(2 days)), proposers, executors, deployer);
+    }
 
-        // --- Staking / DEX (deployer-owned during testnet bring-up; see DECISIONS.md D-07)
-        d.staking = new AscendStaking(IERC20(address(d.asc)), deployer);
-        d.dex = new AscendDEX(IAscendStaking(address(d.staking)), deployer);
-        d.dex.setPriceFeed(c.usdc, d.usdcFeed);
+    function _deployStakingDex(NetworkConfig.Config memory c, address deployer, Deployed memory d) internal {
+        address a = _have("Staking");
+        d.staking = a != address(0) ? AscendStaking(a) : new AscendStaking(IERC20(address(d.asc)), deployer);
+        a = _have("DEX");
+        d.dex = a != address(0) ? AscendDEX(a) : new AscendDEX(IAscendStaking(address(d.staking)), deployer);
+        if (address(d.dex.priceFeeds(c.usdc)) != address(d.usdcFeed)) d.dex.setPriceFeed(c.usdc, d.usdcFeed);
         // WETH: ETH/USD. WPOL: POL/USD derived from LINK/USD and LINK/POL — DECISIONS D-13.
-        d.dex.setPriceFeed(c.wrappedNative, d.nativeFeed);
-        AscendDEX.Tier[] memory tiers = new AscendDEX.Tier[](3);
-        tiers[0] = AscendDEX.Tier({minStake: 1_000e18, discountBps: 1_000});
-        tiers[1] = AscendDEX.Tier({minStake: 10_000e18, discountBps: 2_500});
-        tiers[2] = AscendDEX.Tier({minStake: 100_000e18, discountBps: 5_000});
-        d.dex.setTiers(tiers);
-        d.staking.addRewardToken(c.usdc);
-        d.staking.addRewardToken(c.wrappedNative);
-        d.staking.addRewardToken(address(d.asc));
+        if (address(d.dex.priceFeeds(c.wrappedNative)) != address(d.nativeFeed)) {
+            d.dex.setPriceFeed(c.wrappedNative, d.nativeFeed);
+        }
+        if (d.dex.tiers().length == 0) {
+            AscendDEX.Tier[] memory tiers = new AscendDEX.Tier[](3);
+            tiers[0] = AscendDEX.Tier({minStake: 1_000e18, discountBps: 1_000});
+            tiers[1] = AscendDEX.Tier({minStake: 10_000e18, discountBps: 2_500});
+            tiers[2] = AscendDEX.Tier({minStake: 100_000e18, discountBps: 5_000});
+            d.dex.setTiers(tiers);
+        }
+        address[3] memory rt = [c.usdc, c.wrappedNative, address(d.asc)];
+        for (uint256 i; i < 3; i++) {
+            if (!d.staking.isRewardToken(rt[i])) d.staking.addRewardToken(rt[i]);
+        }
+    }
 
-        // --- Non-custodial USDC vault + CCIP position messenger
-        (d.lendingPool, d.lendingAToken) = _lendingMarket(c);
-        d.vault = new AscendVault(
-            IERC20(c.vaultAsset),
-            "Ascend USDC Vault",
-            "ascUSDC",
-            d.usdcFeed,
-            vm.envOr("VAULT_DEPOSIT_CAP", uint256(10_000e6)),
-            IAaveV3Pool(d.lendingPool),
-            IERC20(d.lendingAToken)
-        );
-        d.messenger = new AscendMessenger(c.ccipRouter, d.vault, c.chainSelector, deployer);
-
-        // --- Governor with technical-parameter allowlist
-        (address[] memory targets, bytes4[] memory sels) = _allowlist(d);
-        d.governor = new AscendGovernor(d.asc, d.timelock, targets, sels);
+    function _deployVault(NetworkConfig.Config memory c, address deployer, Deployed memory d) internal {
+        address v = _have("Vault");
+        if (v != address(0)) {
+            d.vault = AscendVault(v);
+            d.lendingPool = address(d.vault.aavePool());
+            d.lendingAToken = address(d.vault.aToken());
+        } else {
+            (d.lendingPool, d.lendingAToken) = _lendingMarket(c);
+            d.vault = new AscendVault(
+                IERC20(c.vaultAsset),
+                "Ascend USDC Vault",
+                "ascUSDC",
+                d.usdcFeed,
+                vm.envOr("VAULT_DEPOSIT_CAP", uint256(10_000e6)),
+                IAaveV3Pool(d.lendingPool),
+                IERC20(d.lendingAToken)
+            );
+        }
+        address m = _have("Messenger");
+        d.messenger = m != address(0)
+            ? AscendMessenger(payable(m))
+            : new AscendMessenger(c.ccipRouter, d.vault, c.chainSelector, deployer);
     }
 
     function _nativeFeed(NetworkConfig.Config memory c) internal returns (IPriceOracle) {
@@ -164,6 +253,12 @@ contract DeployAscend is Script {
     /// @dev Real Aave v3 where it exists; otherwise a clearly labelled MOCK market (testnet only).
     function _lendingMarket(NetworkConfig.Config memory c) internal returns (address pool, address aToken) {
         if (c.aavePool != address(0)) return (c.aavePool, c.aaveAToken);
+        address prevPool = _have("LendingPool");
+        if (prevPool != address(0)) {
+            MockAaveV3Pool pm = MockAaveV3Pool(prevPool);
+            address at = address(pm.aTokenOf(c.vaultAsset));
+            if (at != address(0)) return (prevPool, at);
+        }
         MockAaveV3Pool m = new MockAaveV3Pool();
         aToken = address(m.listReserve(c.vaultAsset));
         pool = address(m);
@@ -201,31 +296,56 @@ contract DeployAscend is Script {
 }
 
 /// @notice Step 2 (after BOTH chains are deployed): link CCIP pools + messengers with rate limits.
-///   LOCAL_POOL, LOCAL_MESSENGER, REMOTE_POOL, REMOTE_TOKEN, REMOTE_MESSENGER (addresses)
+///   Addresses default to ../deployments/<local>.json and ../deployments/<remote>.json; env
+///   LOCAL_POOL, LOCAL_MESSENGER, REMOTE_POOL, REMOTE_TOKEN, REMOTE_MESSENGER override them.
 ///   RL_CAPACITY / RL_RATE (ASC wei; default 100_000 ASC bucket, refills ~1.16 ASC/s ≈ 100k/day)
-///     forge script script/Deploy.s.sol:ConfigureRemote --rpc-url <chain> --account ascend-testnet --broadcast
+///   Idempotent: already-applied chain config / peer is skipped, so it is safe to re-run.
 contract ConfigureRemote is Script {
+    function _fromFile(uint256 chainId, string memory key, string memory envKey) internal view returns (address) {
+        address e = vm.envOr(envKey, address(0));
+        if (e != address(0)) return e;
+        string memory j = vm.readFile(
+            string.concat(vm.envOr("DEPLOYMENTS_DIR", string("../deployments")), "/", vm.toString(chainId), ".json")
+        );
+        return vm.parseJsonAddress(j, string.concat(".", key));
+    }
+
     function run() external {
         NetworkConfig.Config memory c = NetworkConfig.get(block.chainid);
+        uint256 remoteId =
+            block.chainid == NetworkConfig.BASE_SEPOLIA ? NetworkConfig.POLYGON_AMOY : NetworkConfig.BASE_SEPOLIA;
+        TokenPool localPool = TokenPool(_fromFile(block.chainid, "TokenPool", "LOCAL_POOL"));
+        AscendMessenger localMessenger =
+            AscendMessenger(payable(_fromFile(block.chainid, "Messenger", "LOCAL_MESSENGER")));
+        address remotePool = _fromFile(remoteId, "TokenPool", "REMOTE_POOL");
+        address remoteToken = _fromFile(remoteId, "ASC", "REMOTE_TOKEN");
+        address remoteMessenger = _fromFile(remoteId, "Messenger", "REMOTE_MESSENGER");
+
         uint128 cap = uint128(vm.envOr("RL_CAPACITY", uint256(100_000e18)));
         uint128 rate = uint128(vm.envOr("RL_RATE", uint256(1_157_407_407_407_407_407))); // 100k/day
         RateLimiter.Config memory rl = RateLimiter.Config({isEnabled: true, capacity: cap, rate: rate});
 
-        bytes[] memory remotePools = new bytes[](1);
-        remotePools[0] = abi.encode(vm.envAddress("REMOTE_POOL"));
-        TokenPool.ChainUpdate[] memory u = new TokenPool.ChainUpdate[](1);
-        u[0] = TokenPool.ChainUpdate({
-            remoteChainSelector: c.remoteChainSelector,
-            remotePoolAddresses: remotePools,
-            remoteTokenAddress: abi.encode(vm.envAddress("REMOTE_TOKEN")),
-            outboundRateLimiterConfig: rl,
-            inboundRateLimiterConfig: rl
-        });
-
         vm.startBroadcast();
-        TokenPool(vm.envAddress("LOCAL_POOL")).applyChainUpdates(new uint64[](0), u);
-        AscendMessenger(vm.envAddress("LOCAL_MESSENGER"))
-            .setPeer(c.remoteChainSelector, vm.envAddress("REMOTE_MESSENGER"));
+        if (!localPool.isSupportedChain(c.remoteChainSelector)) {
+            bytes[] memory remotePools = new bytes[](1);
+            remotePools[0] = abi.encode(remotePool);
+            TokenPool.ChainUpdate[] memory u = new TokenPool.ChainUpdate[](1);
+            u[0] = TokenPool.ChainUpdate({
+                remoteChainSelector: c.remoteChainSelector,
+                remotePoolAddresses: remotePools,
+                remoteTokenAddress: abi.encode(remoteToken),
+                outboundRateLimiterConfig: rl,
+                inboundRateLimiterConfig: rl
+            });
+            localPool.applyChainUpdates(new uint64[](0), u);
+        } else {
+            console2.log("pool already linked to remote chain; skipping");
+        }
+        if (localMessenger.peers(c.remoteChainSelector) != remoteMessenger) {
+            localMessenger.setPeer(c.remoteChainSelector, remoteMessenger);
+        } else {
+            console2.log("messenger peer already set; skipping");
+        }
         vm.stopBroadcast();
     }
 }

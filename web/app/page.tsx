@@ -6,9 +6,10 @@ import { CHAIN_META, SUPPORTED_CHAINS, type SupportedChainId } from "@/lib/chain
 import { getAddresses } from "@/lib/contracts";
 import { ascendStakingAbi, ascendVaultAbi } from "@/lib/abis";
 import { fmt } from "@/lib/format";
-import { Card, Notice, PageHeader, Row } from "@/components/ui";
+import { Card, PageHeader, Row } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { WrongNetwork } from "@/components/Deployed";
+import { GetStarted } from "@/components/GetStarted";
 
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
 
@@ -35,11 +36,11 @@ function ChainCard({ chainId, user }: { chainId: SupportedChainId; user?: Addres
       title={m.name}
       right={
         <span className={`rounded-full px-2 py-0.5 text-[11px] ${rpcDown ? "bg-danger/15 text-danger" : "bg-mint/15 text-mint"}`}>
-          {rpcDown ? "RPC unreachable" : block ? `block ${block.toString()}` : "…"}
+          {rpcDown ? "RPC unreachable, retrying" : block ? `live · block ${block.toString()}` : "connecting…"}
         </span>
       }
     >
-      <Row label="Network status" value={a.asc ? "Ascend deployed" : "Ascend not deployed yet"} />
+      <Row label="Network status" value={a.asc ? "Ascend deployed" : "Ascend not deployed yet (coming soon)"} />
       <Row label="ASC role on this chain" value={m.isAscHomeChain ? "home chain (supply origin)" : "CCIP burn & mint"} />
       {user ? (
         <>
@@ -67,15 +68,13 @@ export default function Dashboard() {
         subtitle="Status and balances across both supported testnets. Everything shown is read directly from the chain; Ascend runs no custodial backend."
       />
       {wrongNetwork && <WrongNetwork />}
+      <div className="mt-4">
+        <GetStarted />
+      </div>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {SUPPORTED_CHAINS.map((c) => (
           <ChainCard key={c.id} chainId={c.id} user={address} />
         ))}
-      </div>
-      <div className="mt-6">
-        <Notice>
-          Need testnet funds? Use the official faucets for Base Sepolia ETH, Polygon Amoy POL, testnet USDC (Circle) and LINK (Chainlink). Testnet tokens have no value.
-        </Notice>
       </div>
     </div>
   );

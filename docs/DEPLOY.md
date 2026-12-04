@@ -75,4 +75,15 @@ Rollback, if needed before the merge: put the four GitHub Pages A records and th
 `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set on the Vercel project for **Production** and **Preview** (public Reown client ID, not a secret). Redeploy after any change; Next inlines `NEXT_PUBLIC_*` at build time.
 
 ## Testnet contracts
-Deployment to Base Sepolia (84532) and Polygon Amoy (80002) still waits on faucet funds for `0xd034068854612f7e98ea839df62B73ef5D464998`. See the README “Testnet deployment” section.
+Not deployed yet: the deployer `0xd034068854612f7e98ea839df62B73ef5D464998` holds 1 POL on Amoy, 0 ETH on Base Sepolia and no LINK (2026-12-04). `scripts/deploy-testnets.sh` will not broadcast until the preflight passes on **both** chains (see README "Testnet deployment" for the exact amounts). Once funded, the script deploys, links and can be re-run safely.
+
+### Getting testnet funds (no Ascend account needed)
+| Need | Source | Requirements (checked 2026-12-04) |
+|---|---|---|
+| Base Sepolia ETH | ethfaucet.com | Address form, 0.1 ETH (per its page). Its exact checks (captcha, limits) load in-browser and were not verified. |
+| Base Sepolia ETH | Coinbase CDP faucet (portal.cdp.coinbase.com) | Coinbase sign-in; up to 0.1 ETH / 24h. |
+| Base Sepolia ETH | thirdweb, QuickNode, Alchemy, GetBlock faucets | Wallet connect or account, and most require a mainnet balance (e.g. GetBlock 0.005 ETH on Base mainnet). |
+| Base Sepolia ETH | Bridge from Ethereum Sepolia (official Base bridge) | Needs Sepolia ETH (e.g. sepolia-faucet.pk910.de PoW faucet, no sign-in). |
+| Polygon Amoy POL | faucet.polygon.technology | Polygon faucet; small daily amounts. |
+| LINK (optional) | faucets.chain.link | Only needed for LINK-fee mode. |
+| Any of the above | Kevin's own testnet wallet | Fastest: send directly to the deployer address. |

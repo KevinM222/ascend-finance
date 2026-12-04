@@ -20,7 +20,9 @@ interface IAaveFaucet {
 
 abstract contract DeploymentsReader is Script {
     function _addr(uint256 chainId, string memory key) internal view returns (address) {
-        string memory json = vm.readFile(string.concat("../deployments/", vm.toString(chainId), ".json"));
+        string memory json = vm.readFile(
+            string.concat(vm.envOr("DEPLOYMENTS_DIR", string("../deployments")), "/", vm.toString(chainId), ".json")
+        );
         return vm.parseJsonAddress(json, string.concat(".", key));
     }
 
@@ -66,8 +68,8 @@ contract BridgeASC is DeploymentsReader {
 }
 
 /// @notice Exercise stake / liquidity / swap / fee distribution / vault with small testnet amounts.
-///   STAKE (default 1000 ASC), LP_ASC (default 500 ASC), WRAP (native wei, default 0.01e18),
-///   SWAP_IN (wrapped native wei, default 0.001e18)
+///   STAKE (default 1000 ASC), LP_ASC (default 500 ASC), WRAP (native wei, default 0.001 ETH on Base / 0.01 POL on Amoy),
+///   SWAP_IN (wrapped native wei, default WRAP/10)
 contract DemoFlows is DeploymentsReader {
     function run() external {
         NetworkConfig.Config memory c = NetworkConfig.get(block.chainid);
@@ -76,8 +78,9 @@ contract DemoFlows is DeploymentsReader {
         AscendDEX dex = AscendDEX(_addr(block.chainid, "DEX"));
         AscendVault vault = AscendVault(_addr(block.chainid, "Vault"));
         (, address me,) = vm.readCallers();
-        uint256 wrap = vm.envOr("WRAP", uint256(0.01e18));
-        uint256 swapIn = vm.envOr("SWAP_IN", uint256(0.001e18));
+        uint256 wrap =
+            vm.envOr("WRAP", block.chainid == NetworkConfig.BASE_SEPOLIA ? uint256(0.001e18) : uint256(0.01e18));
+        uint256 swapIn = vm.envOr("SWAP_IN", wrap / 10);
         uint256 lpAsc = vm.envOr("LP_ASC", uint256(500e18));
 
         vm.startBroadcast();

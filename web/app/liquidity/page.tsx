@@ -5,7 +5,7 @@ import { useAccount, useReadContract, useWriteContract } from "wagmi";
 import { ascendDexAbi } from "@/lib/abis";
 import { getAddresses } from "@/lib/contracts";
 import { tokensFor } from "@/lib/tokens";
-import { applySlippage, deadlineFromNow, fmt, parseAmount } from "@/lib/format";
+import { applySlippage, deadlineFromNow, fmt, parseAmount, trimUnits } from "@/lib/format";
 import { Card, PageHeader, Row, btnCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
@@ -45,6 +45,19 @@ export default function LiquidityPage() {
   const add = useWriteContract();
   const rem = useWriteContract();
 
+  // Existing pool: fill the other side at the current ratio so the 1% min-amount check passes.
+  const hasPool = !!reserves && reserves[0] > 0n && reserves[1] > 0n;
+  const onA = (v: string) => {
+    setAmtA(v);
+    const x = parseAmount(v, tA.decimals);
+    if (hasPool && x) setAmtB(trimUnits((x * reserves![1]) / reserves![0], tB.decimals));
+  };
+  const onB = (v: string) => {
+    setAmtB(v);
+    const y = parseAmount(v, tB.decimals);
+    if (hasPool && y) setAmtA(trimUnits((y * reserves![0]) / reserves![1], tA.decimals));
+  };
+
   // Expected withdrawal for the entered shares, with 0.5% slippage tolerance
   const outA = shares && totalShares && reserves ? (shares * reserves[0]) / totalShares : undefined;
   const outB = shares && totalShares && reserves ? (shares * reserves[1]) / totalShares : undefined;
@@ -59,11 +72,11 @@ export default function LiquidityPage() {
           <div className="grid gap-4 md:grid-cols-2">
             <Card title="Add liquidity">
               <div className="flex gap-2">
-                <input className={inputCls} inputMode="decimal" placeholder="0.0" value={amtA} onChange={(e) => setAmtA(e.target.value)} />
+                <input className={inputCls} inputMode="decimal" placeholder="0.0" aria-label={`Amount ${tA.symbol}`} value={amtA} onChange={(e) => onA(e.target.value)} />
                 <TokenSelect label="Token A" tokens={tokens} value={aIdx} onChange={setA} />
               </div>
               <div className="mt-2 flex gap-2">
-                <input className={inputCls} inputMode="decimal" placeholder="0.0" value={amtB} onChange={(e) => setAmtB(e.target.value)} />
+                <input className={inputCls} inputMode="decimal" placeholder="0.0" aria-label={`Amount ${tB.symbol}`} value={amtB} onChange={(e) => onB(e.target.value)} />
                 <TokenSelect label="Token B" tokens={tokens} value={bIdx} onChange={setB} />
               </div>
               <div className="mt-3">
@@ -92,8 +105,12 @@ export default function LiquidityPage() {
                       </button>
                     </ApproveGate>
                   </ApproveGate>
-                  <p className="text-[11px] text-slate">The pool uses the current ratio; any excess of one token stays in your wallet.</p>
-                  <TxStatus hash={add.data} chainId={chainId} />
+                  <p className="text-[11px] text-slate">
+                    {hasPool
+                      ? "Amounts are matched to the pool's current ratio automatically; any excess of one token stays in your wallet."
+                      : "No pool yet for this pair: your amounts set the starting price."}
+                  </p>
+                  <TxStatus hash={add.data} error={add.error} chainId={chainId} />
                 </NeedsWallet>
               </div>
             </Card>
@@ -123,7 +140,7 @@ export default function LiquidityPage() {
                   >
                     {rem.isPending ? "Confirm in wallet…" : "Remove liquidity"}
                   </button>
-                  <TxStatus hash={rem.data} chainId={chainId} />
+                  <TxStatus hash={rem.data} error={rem.error} chainId={chainId} />
                 </NeedsWallet>
               </div>
             </Card>

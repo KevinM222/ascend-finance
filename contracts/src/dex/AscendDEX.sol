@@ -49,6 +49,7 @@ contract AscendDEX is ReentrancyGuard, Ownable2Step {
     uint256 public feeBps = 30; // 0.30%
     uint256 public protocolShareBps = 1_667; // ~1/6 of the fee
     uint256 public maxOracleDeviationBps = 300; // 3%
+    uint256 internal constant DEV_PRECISION = 1e18;
 
     struct Tier {
         uint256 minStake; // ASC (18 dec) staked & aged
@@ -368,16 +369,18 @@ contract AscendDEX is ReentrancyGuard, Ownable2Step {
         uint256 oraclePrice = (pIn * 1e18) / pOut;
         uint256 scaleIn = 10 ** (18 - IERC20Metadata(tokenIn).decimals());
         uint256 scaleOut = 10 ** (18 - IERC20Metadata(tokenOut).decimals());
+        // Compare at 1e18 precision (not whole bps) so dust swaps can't creep the price away
+        // from the oracle in sub-bps steps once the pool is already outside the band.
         uint256 before_ = _dev((rOut0 * scaleOut * 1e18) / (rIn0 * scaleIn), oraclePrice);
         uint256 after_ = _dev((rOut1 * scaleOut * 1e18) / (rIn1 * scaleIn), oraclePrice);
-        if (after_ > maxOracleDeviationBps && after_ > before_) {
+        if (after_ > maxOracleDeviationBps * DEV_PRECISION / BPS && after_ > before_) {
             revert OracleDeviation((rOut1 * scaleOut * 1e18) / (rIn1 * scaleIn), oraclePrice);
         }
     }
 
-    /// @dev |a - b| / b in bps
+    /// @dev |a - b| / b, scaled by DEV_PRECISION (1e18 = 100%)
     function _dev(uint256 a, uint256 b) internal pure returns (uint256) {
-        return ((a > b ? a - b : b - a) * BPS) / b;
+        return Math.mulDiv(a > b ? a - b : b - a, DEV_PRECISION, b);
     }
 
     function _pullExact(address token, uint256 amount) internal {

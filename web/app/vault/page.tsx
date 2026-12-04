@@ -97,7 +97,9 @@ export default function VaultPage() {
                   </button>
                 </NeedsWallet>
               </div>
-              <TxStatus hash={dep.data ?? wd.data ?? kind.data} chainId={chainId} />
+              <TxStatus hash={dep.data} error={dep.error} chainId={chainId} />
+              <TxStatus hash={wd.data} error={wd.error} chainId={chainId} />
+              <TxStatus hash={kind.data} error={kind.error} chainId={chainId} />
               <details className="mt-3 text-xs text-slate">
                 <summary className="cursor-pointer text-sage">Exit even if the market is fully borrowed</summary>
                 <p className="mt-2">
@@ -128,7 +130,7 @@ export default function VaultPage() {
                   >
                     Publish my position to {remote.short}
                   </button>
-                  <TxStatus hash={sync.data} chainId={chainId} ccip />
+                  <TxStatus hash={sync.data} error={sync.error} chainId={chainId} ccip />
                 </NeedsWallet>
               </div>
               <p className="mt-2 text-[11px] text-slate">Sends data only (your shares/assets snapshot). No tokens move across chains in this step.</p>

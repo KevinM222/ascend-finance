@@ -165,7 +165,9 @@ contract AscendVault is ERC4626, ReentrancyGuard {
         if (isLendingEnabled() && idle < assets) {
             uint256 need = assets - idle;
             uint256 got = aavePool.withdraw(asset(), need, address(this));
-            if (got < need) revert MarketShortfall(need, got);
+            // Check both the market's return value and the vault's real balance afterwards, so a
+            // misreporting market can't make the vault pay out assets it doesn't hold.
+            if (got < need || idleAssets() < assets) revert MarketShortfall(need, got);
         }
         super._withdraw(caller, receiver, owner_, assets, shares);
     }

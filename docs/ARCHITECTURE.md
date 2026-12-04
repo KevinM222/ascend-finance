@@ -22,12 +22,13 @@ Non-custodial multichain DeFi utilities on **Base Sepolia** and **Polygon Amoy**
 
 **ASC bridge (CCIP burn & mint):**
 ```
-User (Amoy) --approve ASC--> Router.ccipSend(Base selector, {tokenAmounts:[ASC]}, fee in POL)
+User (Amoy) --approve ASC [+ approve LINK if paying in LINK]--> Router.ccipSend(Base selector, {tokenAmounts:[ASC], feeToken: 0x0 (POL, default) | LINK})
    OnRamp → BurnMintTokenPool(Amoy).lockOrBurn   [RMN curse check, outbound rate limit, burn]
    ... DON commit/execute ...
    OffRamp(Base) → BurnMintTokenPool(Base).releaseOrMint [source-pool auth, inbound rate limit, mint]
-User (Base) receives ASC
+User (Base) receives ASC (same amount; the CCIP fee is charged separately to the sender)
 ```
+The fee is always paid by the user (quoted live by `Router.getFee`); Ascend never subsidises it. See DECISIONS D-17a/D-17b.
 
 **Position mirror (CCIP messaging):** `AscendMessenger.syncPosition(dest)` reads msg.sender's vault shares/assets and sends `{v1, user, shares, assets, ts}` to the peer messenger; the receiver authenticates `(sourceChainSelector, sender)` against its allowlist and ignores older snapshots (out-of-order safe).
 

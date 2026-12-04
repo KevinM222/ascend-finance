@@ -45,3 +45,10 @@ export function getAmountOut(amountIn: bigint, reserveIn: bigint, reserveOut: bi
 export function shortAddr(a?: string): string {
   return a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "";
 }
+
+/** Decimal string for an input field (no thousands separators), trimmed to `maxFrac` digits. */
+export function trimUnits(value: bigint, decimals: number, maxFrac = 6): string {
+  const [i, f = ""] = formatUnits(value, decimals).split(".");
+  const t = f.slice(0, maxFrac).replace(/0+$/, "");
+  return t ? `${i}.${t}` : i;
+}

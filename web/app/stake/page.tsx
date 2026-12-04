@@ -83,11 +83,12 @@ export default function StakePage() {
                     disabled={!value || withdraw.isPending}
                     onClick={() => withdraw.writeContract({ address: a.staking!, abi: ascendStakingAbi, functionName: "withdraw", args: [value!], chainId })}
                   >
-                    Withdraw
+                    Unstake
                   </button>
                 </NeedsWallet>
               </div>
-              <TxStatus hash={stake.data ?? withdraw.data} chainId={chainId} />
+              <TxStatus hash={stake.data} error={stake.error} chainId={chainId} />
+              <TxStatus hash={withdraw.data} error={withdraw.error} chainId={chainId} />
               <p className="mt-2 text-[11px] text-slate">Adding to your stake restarts the 24h discount-eligibility timer (prevents flash-staking).</p>
             </Card>
             <Card title="Fee-discount tiers">
@@ -105,7 +106,7 @@ export default function StakePage() {
                   <button className={btnCls} disabled={claim.isPending} onClick={() => claim.writeContract({ address: a.staking!, abi: ascendStakingAbi, functionName: "getReward", chainId })}>
                     Claim
                   </button>
-                  <TxStatus hash={claim.data} chainId={chainId} />
+                  <TxStatus hash={claim.data} error={claim.error} chainId={chainId} />
                 </NeedsWallet>
               </div>
               <div className="mt-4">

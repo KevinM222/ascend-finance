@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { useChainId, useAccount } from "wagmi";
+import { useAccount } from "wagmi";
 import { baseSepolia } from "viem/chains";
 import { isSupportedChain, type SupportedChainId } from "@/lib/chains";
 
@@ -19,8 +19,9 @@ export function ViewChainProvider({ children }: { children: ReactNode }) {
 export function useViewChain() {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error("ViewChainProvider missing");
-  const { isConnected } = useAccount();
-  const walletChain = useChainId();
+  // useAccount().chainId is the wallet's real chain, even one not in the wagmi config (e.g.
+  // Ethereum mainnet); useChainId() would silently fall back to a configured chain.
+  const { isConnected, chainId: walletChain } = useAccount();
   const wrongNetwork = isConnected && !isSupportedChain(walletChain);
   const chainId: SupportedChainId = isConnected && isSupportedChain(walletChain) ? walletChain : ctx.selected;
   return { chainId, wrongNetwork, setSelected: ctx.setSelected, isConnected };

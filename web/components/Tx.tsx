@@ -1,20 +1,36 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { erc20Abi, maxUint256, type Address, type Hash } from "viem";
 import { useAccount, useReadContract, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { CHAIN_META, type SupportedChainId } from "@/lib/chains";
+import { humanizeError } from "@/lib/errors";
 import { btnCls } from "./ui";
 
-export function TxStatus({ hash, chainId, ccip }: { hash?: Hash; chainId: SupportedChainId; ccip?: boolean }) {
+export function TxStatus({ hash, chainId, ccip, error }: { hash?: Hash; chainId: SupportedChainId; ccip?: boolean; error?: unknown }) {
   const { isLoading, isSuccess, isError } = useWaitForTransactionReceipt({ hash, chainId, query: { enabled: !!hash } });
-  if (!hash) return null;
+  const qc = useQueryClient();
+  // Refresh every on-chain read (balances, stakes, reserves, allowances) once a tx is mined.
+  useEffect(() => {
+    if (isSuccess) void qc.invalidateQueries();
+  }, [isSuccess, qc]);
+  if (!hash) return error ? <p className="mt-2 text-xs text-danger" role="alert">{humanizeError(error)}</p> : null;
   const m = CHAIN_META[chainId];
+  const step = isSuccess ? 2 : isError ? -1 : 1;
   return (
-    <p className="mt-2 text-xs text-slate">
-      {isLoading && "Waiting for confirmation… "}
-      {isSuccess && <span className="text-mint">Confirmed. </span>}
-      {isError && <span className="text-danger">Failed. </span>}
+    <div className="mt-2 text-xs text-slate" role="status" aria-live="polite" data-testid="tx-status">
+      <ol className="mb-1 flex items-center gap-2">
+        {["Signed", "Submitted", "Confirmed"].map((label, i) => (
+          <li key={label} className={`flex items-center gap-1 ${step === -1 && i === 2 ? "text-danger" : i <= step ? "text-mint" : "text-slate"}`}>
+            <span aria-hidden>{step === -1 && i === 2 ? "✕" : i <= step ? "●" : "○"}</span>
+            {step === -1 && i === 2 ? "Failed" : label}
+          </li>
+        ))}
+      </ol>
+      {isLoading && "Waiting for the block… "}
+      {isSuccess && <span className="text-mint">Confirmed on {m.name}. </span>}
+      {isError && <span className="text-danger">Transaction failed or reverted. Check the explorer for details. </span>}
       <a className="underline hover:text-aqua" href={`${m.explorer}/tx/${hash}`} target="_blank" rel="noreferrer">
         View on explorer
       </a>
@@ -26,7 +42,7 @@ export function TxStatus({ hash, chainId, ccip }: { hash?: Hash; chainId: Suppor
           </a>
         </>
       )}
-    </p>
+    </div>
   );
 }
 
@@ -59,7 +75,7 @@ export function ApproveGate({
     chainId,
     query: { enabled },
   });
-  const { writeContract, data: hash, isPending } = useWriteContract();
+  const { writeContract, data: hash, isPending, error } = useWriteContract();
   const { isSuccess } = useWaitForTransactionReceipt({ hash, chainId, query: { enabled: !!hash } });
   useEffect(() => {
     if (isSuccess) void refetch();
@@ -75,6 +91,7 @@ export function ApproveGate({
       >
         {isPending ? "Confirm in wallet…" : `Approve ${symbol}`}
       </button>
+      {error && <p className="mt-2 text-xs text-danger">{humanizeError(error)}</p>}
       <TxStatus hash={hash} chainId={chainId} />
       <p className="mt-1 text-[11px] text-slate">Exact-amount approval ({amount === maxUint256 ? "unlimited" : "this transaction only"}).</p>
     </div>
@@ -83,6 +100,11 @@ export function ApproveGate({
 
 export function NeedsWallet({ children }: { children: ReactNode }) {
   const { isConnected } = useAccount();
-  if (!isConnected) return <p className="text-sm text-slate">Connect a wallet to continue.</p>;
+  if (!isConnected)
+    return (
+      <p className="rounded-xl border border-dashed border-line px-3 py-3 text-center text-sm text-slate">
+        Connect a wallet (top right) to continue. Any EVM wallet works on Base Sepolia and Polygon Amoy.
+      </p>
+    );
   return <>{children}</>;
 }

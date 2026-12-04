@@ -95,8 +95,7 @@ export default function SwapPage() {
                     {isPending ? "Confirm in wallet…" : "Swap"}
                   </button>
                 </ApproveGate>
-                {error && <p className="mt-2 text-xs text-danger">{error.message.split("\n")[0]}</p>}
-                <TxStatus hash={hash} chainId={chainId} />
+                <TxStatus hash={hash} error={error} chainId={chainId} />
               </NeedsWallet>
             </div>
           </Card>
