@@ -71,6 +71,38 @@ Do these in order so the apex is never left with no working host, and so merging
 
 Rollback, if needed before the merge: put the four GitHub Pages A records and the `www` CNAME back, and point the Pages custom domain back at `ascendfinance.technology`.
 
+## Vercel project settings (Git integration)
+
+Vercel project `ascend-finance-v2` (team `kevin-s-projects-bface346`) is Git-connected to `KevinM222/ascend-finance`. Until 2026-12-04 it built from the **repo root**, so every Git push failed with "Couldn't find any `pages` or `app` directory" (the Next app lives in `web/`). CLI deploys worked because they were run from `web/`. Kevin got a failure email for each of those Git builds, including a production build of `main` (`71920b6`, the legacy static site) after the history rewrite.
+
+**Current settings** (changed 2026-12-04, America/New_York; reversible, no DNS or Pages changes):
+
+| Setting | Value | Why |
+|---|---|---|
+| Root Directory | `web` | Git and CLI builds start in the Next app. Framework preset stays **Next.js**; install and build commands stay on auto-detect (`npm install` / `next build`). |
+| Production Branch | `v2-rebuild` (was `main`) | Until PR #1 is merged, `main` is still the old static site and must not create Production deployments (or overwrite `https://ascend-finance-v2.vercel.app`). Pushes to `v2-rebuild` are Production. |
+| Ignored Build Step | skip if neither `app/` nor `web/app/` exists | Defence if any other branch without the Next app is pushed. Exit `1` continues the build, exit `0` skips it. The command is written so it works whether Vercel runs it from the repo root or from `web/`. |
+
+### CLI deploys (from the repo root)
+
+The project is linked at the **repository root** (`.vercel/` is gitignored). Because Root Directory is `web`, you must deploy from the repo root, not from `web/` (that would look for `web/web`). A root `.vercelignore` keeps `legacy/`, `contracts/`, and other non-app trees out of the upload.
+
+```bash
+# from the repository root
+vercel deploy --yes --target preview --scope kevin-s-projects-bface346
+vercel deploy --yes --prod --scope kevin-s-projects-bface346
+```
+
+### At merge time (PR #1), change this
+
+After the cut-over steps in the section above are confirmed and PR #1 is merged, `main` will contain `web/` and should be Production again:
+
+1. Project Settings → Git → **Production Branch** back to `main`.
+2. Leave **Root Directory** = `web` and the Next.js framework preset as they are.
+3. The Ignored Build Step can stay (it will keep building, because `web/app` exists on `main` after the merge) or be cleared.
+
+Do not set the Production Branch back to `main` before the merge: a Git production build of today's `main` would fail or, worse, go live as an empty/non-Next tree.
+
 ## WalletConnect / Vercel env
 `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set on the Vercel project for **Production** and **Preview** (public Reown client ID, not a secret). Redeploy after any change; Next inlines `NEXT_PUBLIC_*` at build time.
 

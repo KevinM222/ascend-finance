@@ -8,3 +8,8 @@ web/node_modules/
 web/.next/
 .env
 .env.*
+
+# Vercel CLI link (project settings live on the Vercel project, not in git)
+.vercel/
+.vercel
+.env*

@@ -79,6 +79,7 @@ E2E_CHROME=/usr/bin/google-chrome npm run e2e   # builds into .next-e2e, injects
 - **Wallets:** injected (MetaMask, Rabby, …) and Coinbase Wallet always. WalletConnect, MetaMask Mobile and Rainbow appear when `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set.
 - **Tabs:** Dashboard · Swap · Liquidity · Stake · Bridge · Vault · About.
 - The wallet connects only when you click **Connect wallet**.
+- **Vercel:** project `ascend-finance-v2` has Root Directory `web` and (until PR #1 merges) Production Branch `v2-rebuild`. CLI deploys must be run from the **repository root**, not `web/`. See `docs/DEPLOY.md`.
 - **Bridge fees are paid by the user** to Chainlink, in ETH/POL by default or LINK if chosen. Before you confirm, the bridge shows the live `getFee` quote, what the recipient receives (1:1), the estimated arrival (about 20–30 min) and the pool's current rate-limit capacity. Ascend never subsidises or marks up CCIP fees.
 
 ## Licensing
