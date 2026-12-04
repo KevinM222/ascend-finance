@@ -73,10 +73,16 @@ export function RequireDeployed({
             <button className={btnCls} disabled aria-describedby="launch-reason">
               {action ?? feature ?? "Continue"}
             </button>
-            <p id="launch-reason" data-testid="launch-reason" className="mt-2 text-center text-xs text-slate">
+            <p id="launch-reason" data-testid="launch-reason" className="mt-3 flex items-start justify-center gap-2 text-center text-sm leading-snug text-[#c3d3d0]">
+              <svg className="mt-0.5 shrink-0 text-warn" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                <rect x="3" y="7" width="10" height="7" rx="1.8" />
+                <path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" />
+              </svg>
+              <span>
               {liveElsewhere
                 ? `Live on ${other.name} now. On ${name} it opens once Ascend's contracts are published there.`
                 : `Opens once Ascend's contracts are published on ${name}. The readings here are live testnet data.`}
+              </span>
             </p>
           </div>
         </Card>

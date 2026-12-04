@@ -7,7 +7,11 @@ import { useViewChain } from "./ViewChain";
 
 /** RainbowKit modal; opens ONLY when the user clicks (no auto-connect, no popups on load). */
 export function ConnectButton() {
-  return <RKConnectButton label="Connect wallet" chainStatus="none" showBalance={false} accountStatus="address" />;
+  return (
+    <div className="rk-connect">
+      <RKConnectButton label="Connect wallet" chainStatus="none" showBalance={false} accountStatus="address" />
+    </div>
+  );
 }
 
 export function NetworkSelector() {

@@ -1,6 +1,6 @@
 import { test, expect, connect, approveAndRun, rowNumber, BANNED } from "./fixtures";
 
-const PAGES = ["/", "/swap", "/liquidity", "/stake", "/bridge", "/vault", "/about"];
+const PAGES = ["/", "/dashboard", "/swap", "/liquidity", "/stake", "/bridge", "/vault", "/about"];
 
 test.describe.configure({ mode: "serial" });
 
@@ -14,7 +14,7 @@ test("utility-only wording on every rendered page @mobile", async ({ page }) => 
 });
 
 test("onboarding + status dashboard before and after connecting", async ({ wallet: page }) => {
-  await page.goto("/");
+  await page.goto("/dashboard");
   await expect(page.getByTestId("get-started")).toContainText("Connect a wallet");
   await expect(page.getByText(/Connect a wallet to see your balances/).first()).toBeVisible();
   await connect(page);

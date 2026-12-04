@@ -9,7 +9,9 @@ import { ConnectButton } from "@/components/Wallet";
 import { ViewChainProvider } from "@/components/ViewChain";
 import { Footer, DISCLAIMER } from "@/components/Footer";
 import { RequireDeployed } from "@/components/Deployed";
-import { LegacyNotice, LEGACY_ASC } from "@/components/LegacyNotice";
+import { LegacyNotice, LegacyNoticeLink, LEGACY_ASC } from "@/components/LegacyNotice";
+import { Header, NAV } from "@/components/Header";
+import { Landing } from "@/components/Landing";
 import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
@@ -71,6 +73,46 @@ describe("legacy token notice", () => {
     expect(screen.getByRole("note")).toHaveTextContent(/legacy token notice/i);
     expect(screen.getByRole("note")).toHaveTextContent(/not.*the token used by this app/i);
     expect(screen.getByRole("link")).toHaveAttribute("href", `https://polygonscan.com/token/${LEGACY_ASC}`);
+  });
+});
+
+describe("legacy notice dismissal", () => {
+  it("dismisses for the session, and the footer link brings it back", () => {
+    window.sessionStorage.clear();
+    render(
+      <>
+        <LegacyNotice />
+        <LegacyNoticeLink />
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /dismiss legacy token notice/i }));
+    expect(screen.queryByRole("note")).toBeNull();
+    expect(window.sessionStorage.getItem("ascend:legacy-notice-dismissed")).toBe("1");
+    fireEvent.click(screen.getByRole("button", { name: /show the legacy asc token notice again/i }));
+    expect(screen.getByRole("note")).toHaveTextContent(/never send tokens to anyone claiming to/i);
+    window.sessionStorage.clear();
+  });
+});
+
+describe("header navigation", () => {
+  it("mobile menu lists every tab and Home", () => {
+    render(wrap(<Header />));
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const nav = screen.getByRole("navigation", { name: "Mobile" });
+    for (const n of NAV) expect(nav).toHaveTextContent(n.label);
+    expect(nav).toHaveTextContent("Home");
+    expect(nav).toHaveTextContent("Vault");
+    expect(nav).toHaveTextContent("About");
+  });
+});
+
+describe("landing", () => {
+  it("has a primary CTA, four feature tiles and utility-only copy", () => {
+    render(wrap(<Landing />));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/multichain defi tools/i);
+    expect(screen.getByTestId("cta-primary")).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByTestId("landing-tiles").querySelectorAll("a")).toHaveLength(4);
+    expect(screen.getByText(/ASC is a utility token, not an investment/i)).toBeInTheDocument();
   });
 });
 

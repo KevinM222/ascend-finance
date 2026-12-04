@@ -45,6 +45,6 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle?: stri
 export const inputCls =
   "w-full rounded-xl border border-line bg-black/35 px-3 py-2.5 font-mono text-sm text-white placeholder:text-slate/60 outline-none transition focus:border-cyan focus:bg-black/45 focus:ring-2 focus:ring-cyan/30";
 export const btnCls =
-  "brand-gradient btn-glow w-full rounded-xl px-4 py-2.5 font-semibold text-ink transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none";
+  "brand-gradient btn-glow w-full rounded-xl border border-transparent px-4 py-2.5 font-semibold text-ink transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:border-dashed disabled:border-line-strong disabled:bg-none disabled:bg-white/[0.06] disabled:text-slate disabled:shadow-none disabled:hover:brightness-100 disabled:active:translate-y-0";
 export const btnGhostCls =
-  "rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-sm text-sage transition hover:border-cyan hover:bg-cyan/10 hover:text-aqua disabled:opacity-40";
+  "rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-sm text-sage transition hover:border-cyan hover:bg-cyan/10 hover:text-aqua disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-slate disabled:hover:border-line disabled:hover:bg-transparent disabled:hover:text-slate";
