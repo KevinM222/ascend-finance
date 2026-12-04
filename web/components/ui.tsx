@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 
 export function Card({ title, children, right }: { title?: ReactNode; children: ReactNode; right?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-line bg-panel/80 p-5 shadow-lg shadow-black/20 backdrop-blur">
+    <section className="glass glass-float rounded-2xl p-4 sm:p-5">
       {(title || right) && (
         <div className="mb-4 flex items-center justify-between gap-3">
-          {title && <h2 className="font-display text-lg font-semibold text-sage">{title}</h2>}
+          {title && <h2 className="font-display text-lg font-semibold tracking-tight text-sage">{title}</h2>}
           {right}
         </div>
       )}
@@ -16,9 +16,9 @@ export function Card({ title, children, right }: { title?: ReactNode; children: 
 
 export function Row({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
-    <div className="flex items-center justify-between py-1.5 text-sm">
+    <div className="flex items-center justify-between gap-4 border-b border-white/5 py-2 text-sm last:border-b-0">
       <span className="text-slate">{label}</span>
-      <span className="font-mono text-mint-soft">{value}</span>
+      <span className="text-right font-mono text-mint-soft">{value}</span>
     </div>
   );
 }
@@ -26,25 +26,25 @@ export function Row({ label, value }: { label: ReactNode; value: ReactNode }) {
 export function Notice({ tone = "info", children }: { tone?: "info" | "warn" | "danger"; children: ReactNode }) {
   const cls =
     tone === "danger"
-      ? "border-danger/50 bg-danger/10 text-danger"
+      ? "border-danger/50 bg-danger/15 text-danger"
       : tone === "warn"
-        ? "border-warn/50 bg-warn/10 text-warn"
+        ? "border-warn/50 bg-warn/15 text-warn"
         : "border-cyan/40 bg-cyan/10 text-aqua";
-  return <div className={`rounded-xl border px-4 py-3 text-sm ${cls}`}>{children}</div>;
+  return <div className={`rounded-xl border px-4 py-3 text-sm backdrop-blur-md ${cls}`}>{children}</div>;
 }
 
 export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="mb-6">
-      <h1 className="font-display text-3xl font-semibold brand-text">{title}</h1>
-      {subtitle && <p className="mt-1 max-w-2xl text-sm text-slate">{subtitle}</p>}
+    <div className="mb-6 sm:mb-8">
+      <h1 className="font-display text-3xl font-semibold tracking-tight brand-text sm:text-4xl">{title}</h1>
+      {subtitle && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#b4c6c3] [text-shadow:0_1px_12px_rgba(3,7,16,0.9)] sm:text-base">{subtitle}</p>}
     </div>
   );
 }
 
 export const inputCls =
-  "w-full rounded-xl border border-line bg-ink px-3 py-2.5 font-mono text-sm text-white outline-none focus:border-cyan";
+  "w-full rounded-xl border border-line bg-black/35 px-3 py-2.5 font-mono text-sm text-white placeholder:text-slate/60 outline-none transition focus:border-cyan focus:bg-black/45 focus:ring-2 focus:ring-cyan/30";
 export const btnCls =
-  "brand-gradient w-full rounded-xl px-4 py-2.5 font-semibold text-ink transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40";
+  "brand-gradient btn-glow w-full rounded-xl px-4 py-2.5 font-semibold text-ink transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none";
 export const btnGhostCls =
-  "rounded-xl border border-line px-3 py-2 text-sm text-sage transition hover:border-cyan hover:text-aqua disabled:opacity-40";
+  "rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-sm text-sage transition hover:border-cyan hover:bg-cyan/10 hover:text-aqua disabled:opacity-40";

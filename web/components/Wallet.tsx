@@ -16,7 +16,7 @@ export function NetworkSelector() {
   return (
     <select
       aria-label="Network"
-      className="rounded-xl border border-line bg-ink px-3 py-2 text-sm text-sage outline-none focus:border-cyan"
+      className="rounded-xl border glass-bar border-line px-3 py-2 text-sm text-sage outline-none transition hover:border-cyan focus:border-cyan"
       value={wrongNetwork ? "" : chainId}
       disabled={isPending}
       onChange={(e) => {
