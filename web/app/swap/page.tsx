@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useAccount, useReadContract, useWriteContract } from "wagmi";
 import { ascendDexAbi } from "@/lib/abis";
 import { getAddresses } from "@/lib/contracts";
@@ -24,10 +24,13 @@ export default function SwapPage() {
   const [outIdx, setOut] = useState(defaults.outIdx);
   const [amount, setAmount] = useState("");
   // Re-apply defaults when the viewed chain changes (state otherwise stays at USDC/wrapped).
-  useEffect(() => {
+  // Adjusting state during render (not in an effect) is React's recommended pattern for this.
+  const [seenChain, setSeenChain] = useState(chainId);
+  if (seenChain !== chainId) {
+    setSeenChain(chainId);
     setIn(defaults.inIdx);
     setOut(defaults.outIdx);
-  }, [defaults]);
+  }
   const [slippageBps, setSlippage] = useState(50);
   const tIn = tokens[inIdx] ?? tokens[0];
   const tOut = tokens[outIdx] ?? tokens[1];
