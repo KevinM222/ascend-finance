@@ -42,6 +42,6 @@ Ambiguous choices made during the v2 build. "Kevin (2026-12-03)" marks items Kev
 | D-27 | Already-deployed contract source is **not** changed for non-critical findings (bytecode parity with the live testnet deployments). Findings without a critical/high impact are documented instead. | No Critical/High found on 2026-12-05. | Done |
 
 ## Open questions for Kevin
-1. When to merge `v2-rebuild` and move `ascendfinance.technology` from GitHub Pages to Vercel.
+1. ~~When to merge `v2-rebuild` and move `ascendfinance.technology` from GitHub Pages to Vercel.~~ Approved 2026-12-05 (`pt39u`). Merge and Vercel domain attach are done or in this cut-over; the apex waits on Namecheap DNS (records in `DEPLOY.md`).
 2. Safe signers: **two** more public addresses for the testnet 2-of-3 (deployer is the temporary third); 5 for mainnet (3-of-5). Plus an explicit go for `HandoffStart` (see `HANDOFF-DRYRUN.md`).
 3. The legacy pages still live at the apex carry APY/passive-income wording (SECURITY-REVIEW W-1): cut over, or take them down on `main` sooner?
