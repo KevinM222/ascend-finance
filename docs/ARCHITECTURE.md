@@ -13,14 +13,14 @@ Non-custodial multichain DeFi utilities on **Base Sepolia** and **Polygon Amoy**
 | `governance/AscendGovernor.sol` | OZ Governor + TimelockControl with an **immutable (target, selector) allowlist**; proposals with value or other calls revert at `propose`. | None (allowlist fixed at deploy). |
 | `vault/AscendVault.sol` | ERC-4626 USDC vault that supplies to an Aave v3 market. It holds aTokens: real Aave on Base Sepolia, a labelled `MockAaveV3Pool` on Amoy. Virtual-share offset 6, immutable deposit cap, liquidity-aware `maxWithdraw`, and a `redeemInKind` exit hatch. Interest = whatever the market pays, not promised. | None at all. |
 | `oracle/CrossRatePriceFeedConsumer.sol` | X/USD derived from two validated feeds sharing a base asset. On Amoy: POL/USD = LINK/USD ÷ LINK/POL, used for WPOL. | None. |
-| `ccip/AscendMessenger.sol` | CCIP sender/receiver mirroring a user's vault position cross-chain (data only; rejects token-carrying messages; refunds excess fee). | `setPeer` (until `lockPeers`). |
-| Chainlink `BurnMintTokenPool` | CCIP token pool for ASC on each chain, with inbound/outbound rate limits; registered in the live `TokenAdminRegistry`. | Pool owner: chain updates, rate limits. |
+| `ccip/AscendMessenger.sol` | CCIP sender/receiver mirroring a user's vault position cross-chain (data only; rejects token-carrying messages; refunds excess fee; no reentrancy guard needed: each call must fund its own fee and nothing is written after the router call). | `setPeer` (until `lockPeers`). |
+| Chainlink `BurnMintTokenPool` | CCIP token pool for ASC on each chain, with inbound/outbound rate limits (100k ASC bucket, ~100k/day refill, both directions); registered in the live `TokenAdminRegistry`. | Pool owner: chain updates, rate limits, router/RMN. Optional rate-limit admin (unset today). |
 
 ## Flows
 
 **Swap:** user → `AscendDEX.swapExactIn` (fee = base × (1 − tier discount)) → protocol cut (1/6 of fee) accrues in `protocolFees[token]` → anyone calls `distributeFees(token)` → `AscendStaking.notifyRewardAmount` streams it over 7 days to stakers.
 
-**ASC bridge (CCIP burn & mint):**
+**ASC bridge (CCIP burn & mint), both directions (verified live on 2026-12-05):** Amoy → Base paying native POL, Base → Amoy paying LINK; either chain can pay in its native token or LINK. The diagram shows Amoy → Base; Base → Amoy is the mirror image.
 ```
 User (Amoy) --approve ASC [+ approve LINK if paying in LINK]--> Router.ccipSend(Base selector, {tokenAmounts:[ASC], feeToken: 0x0 (POL, default) | LINK})
    OnRamp → BurnMintTokenPool(Amoy).lockOrBurn   [RMN curse check, outbound rate limit, burn]

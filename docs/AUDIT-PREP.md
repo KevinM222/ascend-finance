@@ -28,7 +28,9 @@ Commit to audit: the head of `v2-rebuild` at the time of engagement. Build with 
   - Staking: sum of stakes = `totalStaked`, staked ASC fully backed, rewards paid ≤ rewards funded, owed + paid ≤ funded (dust ≤ 10 wei).
   - DEX: `k` never decreases on a swap, the oracle guard never lets a swap push the price further outside the band, fee params stay within bounds, reserves + protocol fees are backed by balances.
   - Vault: `totalAssets` = idle + supplied, shares sum to supply, shares never worth more than assets, paid out ≤ paid in.
-- Fork tests (live Chainlink feeds, real Aave v3 on Base Sepolia, CCIP local simulator): need `BASE_SEPOLIA_RPC_URL` and `POLYGON_AMOY_RPC_URL`.
+- Fork tests (live Chainlink feeds, real Aave v3 on Base Sepolia, CCIP local simulator, **live-config check** `LiveConfigFork`, **handoff rehearsal** `HandoffFork`): need both `BASE_SEPOLIA_RPC_URL` and `POLYGON_AMOY_RPC_URL` (valid URLs; read-only).
+- Long campaign last run 2026-12-05: `FOUNDRY_INVARIANT_RUNS=1000 FOUNDRY_FUZZ_RUNS=5000 forge test --no-match-path 'test/fork/*'` → 91/91 passed.
+- Static analysis: slither 0.11.6 (command in README); triage in SECURITY-REVIEW.md.
 - Frontend: Vitest unit tests and Playwright e2e against anvil forks (`web/e2e`).
 
 ## 3. Trust assumptions
@@ -83,9 +85,11 @@ There is **no pause, blacklist, forced transfer, upgrade proxy or admin withdraw
 - [ ] **Safe 3-of-5** multisig (signers on separate hardware wallets, no single person holding more than one key) as the timelock proposer/canceller.
 - [ ] **TimelockController** with ≥ 2-day delay as the owner of the token, DEX, staking, messenger, every CCIP pool and the TokenAdminRegistry entry; the deployer renounces all roles (verify on-chain with `Handoff.s.sol` checks).
 - [ ] **Mint authority lock:** after the final CCIP pools are wired on every chain, call `AscendToken.lockMinters()` on each chain and verify `mintersLocked() == true`; call `AscendMessenger.lockPeers()`.
-- [ ] Production rate limits sized to expected volume; rate-limit admin set to the Safe.
+- [ ] Production rate limits sized to expected volume; decide rate-limit admin: unset (changes via 2-day timelock, the testnet handoff default) or the Safe (instant emergency throttle).
 - [ ] Oracle addresses re-checked against Chainlink's mainnet directory; sequencer uptime feed configured on L2s.
-- [ ] Longer invariant campaigns (`FOUNDRY_INVARIANT_RUNS ≥ 1000`) and a CCIP lane rehearsal on testnet with the final scripts.
+- [x] Longer invariant campaigns (1000 runs, 2026-12-05) and the CCIP lane exercised on testnet in both directions. Repeat both on the final audited commit.
+- [ ] Re-evaluate the transitive `npm audit` highs (needs wagmi 3) and add a nonce-based full CSP before mainnet.
+- [ ] Decide whether `setPriceFeed` and `setChainRateLimiterConfig` stay on the Governor allowlist (SECURITY-REVIEW M-2/M-3).
 - [ ] Bug bounty live before launch; incident runbook (RMN curse, Aave freeze, oracle outage).
 - [ ] Legal review of utility-only positioning; the wording test stays green.
 - [ ] `NetworkConfig.get()` intentionally reverts off testnet today. A mainnet config must be added in a separate, reviewed change.

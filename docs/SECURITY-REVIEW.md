@@ -16,7 +16,7 @@ The review had two parts:
 | Medium | unused-return | `PriceFeedConsumer` / `AscendDEX._checkOracle` tuple destructuring | False positive: the unused fields (roundId, answeredInRound, updatedAt in the guard) are intentionally ignored. Staleness is checked inside `getPrice()`. |
 | Medium | incorrect-equality | `totalStaked == 0`, `amount == 0`, `maxAssets == type(uint256).max` | False positive: these are guards and sentinels, not balance equality checks. |
 | Low | missing-zero-check | `AscendToken.setCCIPAdmin` | **Fixed**: it now reverts on zero. Constructor `owner_` is already checked by `Ownable`. The mock is out of scope. |
-| Low | reentrancy-events | `AscendMessenger.syncPosition` emits after `ccipSend` | Accepted. The router is a trusted immutable, the function has `nonReentrant`, and there is no state change after the call. |
+| Low | reentrancy-events | `AscendMessenger.syncPosition` emits after `ccipSend` | Accepted. The router is a trusted immutable. The function has no `nonReentrant` (an earlier version of this table said it did; corrected 2026-12-05), and none is needed: every call must supply its own `msg.value >= fee`, the refund is bounded by `msg.value`, and no state is written after the router call. Deployed bytecode is immutable, so the contract was not changed. |
 | Low | timestamp | staking periods, deadlines, oracle staleness | By design. Block timestamps are adequate at these granularities. |
 
 ## Manual findings
@@ -46,3 +46,45 @@ The review had two parts:
 - [ ] Independent audit (before mainnet).
 - [x] Invariant suites (token supply/mint authority, staking accounting, DEX k/oracle/fees, vault shares): `contracts/test/invariant/`.
 - [ ] Longer fuzz campaigns (≥1000 runs) before mainnet. See AUDIT-PREP.md.
+
+---
+
+# Security pass 2 — 2026-12-05 (post core-flow verification, testnets)
+
+Scope: all of `contracts/src`, the deploy/handoff scripts, the frontend (`web/`), the live Vercel site and the public apex. Internal, **not an audit**. No on-chain change was made.
+
+## Result in one line
+**No Critical or High findings in the contracts or the frontend.** One High *compliance* finding outside the code (W-1, the legacy site still live at the apex). Medium items are mainnet-design considerations; Low items are fixed or documented.
+
+## Evidence
+- `forge test --offline`: 91 unit/integration/invariant tests pass (7 fork tests skip without RPC env). With RPC env the fork tests also pass, including the new **`LiveConfigFork`** (live pools, registry, lanes, rate limits, messenger peers, DEX/staking wiring, and cross-chain supply == 10,000,000 ASC) and **`HandoffFork`** (the full handoff rehearsed on both live chains).
+- **Long campaign:** `FOUNDRY_INVARIANT_RUNS=1000 FOUNDRY_FUZZ_RUNS=5000 forge test --no-match-path 'test/fork/*'`: 91/91 passed, no counter-example (this satisfies the "≥1000 runs" checklist item for the testnet build).
+- **Slither 0.11.6 re-run on the current tree:** 17 findings, all in categories already triaged above (1 High-labelled reentrancy-balance in `AscendVault._withdraw`, 3 incorrect-equality, 4 unused-return, 2 missing-zero-check, 1 reentrancy-events, 6 timestamp). No new category and no new High/Medium issue.
+- `npm audit` (web): the remaining highs are transitive through wagmi/WalletConnect packages; the fix is a **wagmi 3 major upgrade**. Accepted for the testnet build, to be re-evaluated before mainnet (tracked in AUDIT-PREP).
+- Secret scan of the working tree and git history (key/mnemonic/password patterns, `ALCHEMY_API_KEY`, `.env*`): nothing found. The only `AKIA…` matches are false positives inside minified vendor strings.
+- Client bundle / env: the only env vars read by app code are `NEXT_PUBLIC_*` (enforced by `web/test/security.test.ts`). No private key, keystore password, or RPC key is referenced in `web/`.
+
+## Findings by severity
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| W-1 | **High (compliance, not code)** | `https://ascendfinance.technology` (GitHub Pages, branch `main`) still serves the pre-v2 pages `Staking.html`, `dex.html`, `whitepaper.html`: "Earn Rewards by Staking ASC", lock tiers of **2%–20% APY**, "passive income", and ASC price/"Total Value" widgets, wired to the old owner-custodial v1 contracts. This is exactly the yield/investment framing v2 removed. | **Open: needs Kevin.** Not fixable on this branch (it is `main`/Pages; DNS and PR #1 are off limits). Options: merge PR #1 + cut over (planned), or a minimal commit on `main` removing/replacing those pages now. |
+| M-2 | Medium (mainnet design) | The Governor allowlist includes `AscendDEX.setPriceFeed` and the pool's `setChainRateLimiterConfig`. A captured vote could, after the 2-day timelock (cancellable by the Safe), point a feed at a bad oracle (swaps then misprice or fail closed) or set a pool rate limit to 0 (bridge DoS). Neither can move user balances. | Accepted for testnet. Before mainnet: consider removing these two from the allowlist (Safe-only), raise quorum, and keep Safe CANCELLER. |
+| M-3 | Medium (mainnet design) | Per-chain governance with a tiny local ASC supply on the destination chain (Base starts with only what was bridged): voting power per chain is cheap to concentrate. | Accepted for testnet. Mainnet: Safe-only for sensitive setters, or a larger threshold; see M-2. |
+| M-4 | Medium (trust) | The CCIP pool owner can change router/remote-pool config. Bounded by the per-chain `MAX_SUPPLY` (100M), the 100k rate limits, the 2-day timelock and the Safe's cancel right, but it is the largest trust assumption after Chainlink itself. | Documented (AUDIT-PREP §3). Mitigated by the handoff end state. |
+| L-6 | Low | **Handoff script gaps** found in review: ASC's CCIP admin (deployer on both live chains) was not transferred; the pool rate-limit admin was not cleared; the role reads happened before `startBroadcast`; verification was thin. | **Fixed** in `Handoff.s.sol` (shared `HandoffOps` library, stronger `verify`) and covered by the fork rehearsal on both live chains. Not executed. |
+| L-7 | Low | **No security headers** on the live site (only HSTS): clickjacking and MIME-sniffing were possible. | **Fixed** in `web/next.config.ts`: `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; covered by `web/test/security.test.ts`. Takes effect on the next Vercel deploy of this branch. A full `script-src`/`connect-src` CSP needs nonces and a wallet/RPC/WalletConnect allowlist: **not** applied (would risk breaking wallets); follow-up before mainnet. |
+| L-8 | Low | Doc claimed `AscendMessenger.syncPosition` has `nonReentrant`. It does not (see Slither table). Harmless, immutable. | **Docs corrected.** |
+| L-9 | Low | `react-hooks/set-state-in-effect` lint error in the swap page (introduced by the Amoy default-pair fix). | **Fixed** (state is reset during render when the viewed chain changes). Lint, typecheck and tests are green. |
+| I-2 | Info | An oracle that goes stale makes swaps that worsen the price **fail closed**; withdrawals, unstaking and vault exits never touch oracles. | By design. |
+| I-3 | Info | `lockMinters` / `lockPeers` are irreversible and part of `HandoffStart`. | Requires Kevin's explicit go (HANDOFF-DRYRUN). |
+| I-4 | Info | Amoy vault runs on a labelled `MockAaveV3Pool` (no real Aave on Amoy). | Labelled on-chain and in the UI. |
+
+## Manual review notes (what was checked)
+- **Access control:** every `onlyOwner` function enumerated per contract and compared with OWNERSHIP.md; Vault, oracles and Governor have no owner; Governor allowlist is immutable and rejects value or non-allowlisted calls at `propose`.
+- **CCIP pool rate limits:** live state verified on-chain on both chains (enabled, both directions, bucket ≤ 100k, refill ≤ 1.157407… ASC/s, no rate-limit admin, exactly one remote pool, remote token = the other chain's ASC); pool is a minter; allowlist disabled (anyone may bridge their own ASC); RMN proxy and router match the chain config.
+- **Reentrancy:** `nonReentrant` on vault/DEX/staking entry points; messenger analysed above; no ERC-777-style hooks (ASC is plain ERC-20 + Permit + Votes); DEX rejects fee-on-transfer tokens.
+- **Oracle staleness:** answer > 0, round complete, not in the future, age ≤ heartbeat + 10 min, optional L2 sequencer + grace; cross-rate takes the older leg's timestamp; checked in `PriceFeedConsumer` and exercised by tests and the live-fork tests.
+- **Vault / Aave:** ERC-4626 offset 6; withdrawal path checks the market's return value and the real idle balance; `redeemInKind` exit hatch; Aave pause/freeze remains an external risk (L-1).
+- **DEX math:** x·y=k with fees applied on input, rounding in favour of the pool, `k` non-decreasing (invariant), protocol share bounded, oracle guard at 1e18 precision (L-5). Fuzzed at 5000 runs.
+- **Frontend:** wallet connects only on click; approvals are for the exact amount needed (no `maxUint256`); every write is pinned to the intended `chainId` (the wallet is asked to switch, never silently re-pointed) and approvals go through the shared `Tx` component; addresses come from the generated deployments file; no `dangerouslySetInnerHTML`; no secrets in the bundle.
+- **Known remaining (not code):** independent audit, wagmi 3 upgrade, nonce-based CSP, mainnet governance parameters.

@@ -10,6 +10,8 @@ Status as of 2026-12-03 (America/New_York). **Nothing in this file has been exec
 | https://ascend-finance-v2.vercel.app | **v2** (this rebuild) | Public production alias of Vercel project `ascend-finance-v2`. Kevin is using this while building. |
 | Preview deployments of that project | **v2** | Behind Vercel Authentication (sign-in required). |
 
+**Compliance note (finding W-1):** the legacy pages still served at the apex (`Staking.html`, `dex.html`, `whitepaper.html`) carry pre-v2 wording that v2 removed on purpose ("Earn Rewards by Staking ASC", 2%–20% APY lock tiers, "passive income"), and they point at the old owner-custodial v1 contracts. They are on `main`, which this branch must not change. Cut-over removes them from the apex; if the cut-over is delayed, the minimum safe step is a small commit on `main` that deletes or replaces those three pages (Kevin's call).
+
 Goal at Kevin's go: **both** `ascendfinance.technology` and `https://ascend-finance-v2.vercel.app` serve the same v2 app. The legacy site stays reachable at `https://legacy.ascendfinance.technology`.
 
 ## Current registrar and DNS (looked up 2026-12-03, not changed)
@@ -107,7 +109,7 @@ Do not set the Production Branch back to `main` before the merge: a Git producti
 `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set on the Vercel project for **Production** and **Preview** (public Reown client ID, not a secret). Redeploy after any change; Next inlines `NEXT_PUBLIC_*` at build time.
 
 ## Testnet contracts
-Not deployed yet: the deployer `0xd034068854612f7e98ea839df62B73ef5D464998` holds 1 POL on Amoy, 0 ETH on Base Sepolia and no LINK (2026-12-04). `scripts/deploy-testnets.sh` will not broadcast until the preflight passes on **both** chains (see README "Testnet deployment" for the exact amounts). Once funded, the script deploys, links and can be re-run safely.
+Deployed and linked on both chains (addresses: `deployments/README.md`). `scripts/deploy-testnets.sh` is gated by a preflight that must pass on **both** chains before anything is broadcast (see README "Testnet deployment" for amounts) and is safe to re-run.
 
 ### Getting testnet funds (no Ascend account needed)
 | Need | Source | Requirements (checked 2026-12-04) |
@@ -119,3 +121,5 @@ Not deployed yet: the deployer `0xd034068854612f7e98ea839df62B73ef5D464998` hold
 | Polygon Amoy POL | faucet.polygon.technology | Polygon faucet; small daily amounts. |
 | LINK (optional) | faucets.chain.link | Only needed for LINK-fee mode. |
 | Any of the above | Kevin's own testnet wallet | Fastest: send directly to the deployer address. |
+| Amoy POL when faucets are rate-limited | Ethereum Sepolia ETH → Uniswap V3 swap to Sepolia POL → Polygon **Plasma `DepositManager.depositERC20ForUser`** (the PoS `RootChainManager` has no POL mapping on Sepolia) | Worked on 2026-12-05 when two POL faucets locked the address for 24 h. Testnet only; amounts are small. |
+| LINK on Base Sepolia | faucets.chain.link | Needed only for LINK-fee mode; 25 LINK covers hundreds of bridges. |
