@@ -17,7 +17,7 @@ Both chains are deployed, linked and exercised; ASC bridges **both ways** (Amoy 
 transactions: [`deployments/README.md`](deployments/README.md). Frontend: https://ascend-finance-v2.vercel.app.
 The ownership handoff to the timelock + Safe is **prepared but not executed**: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md), [`docs/HANDOFF-DRYRUN.md`](docs/HANDOFF-DRYRUN.md).
 
-The pre-v2 static site and the Hardhat v1 project now live in `legacy/` for reference.
+The pre-v2 static site and the Hardhat v1 project were removed from the tree; they are preserved in git as tag `legacy-v1` and branch `legacy`.
 
 ## Layout
 ```
@@ -25,7 +25,6 @@ contracts/    Foundry: src/ (token, staking, dex, oracle, governance, vault, cci
 web/          Next.js 16 App Router + TypeScript + wagmi v2 + RainbowKit + viem + Tailwind v4 (+ Vitest)
 deployments/  <chainId>.json, public testnet addresses written by the deploy script
 docs/         ROADMAP, ARCHITECTURE, DECISIONS, DEPLOY, OWNERSHIP, HANDOFF-DRYRUN, MIGRATION, LICENSING, SECURITY-REVIEW, AUDIT-PREP
-legacy/       the original static site + AscendDEX (Hardhat v1), unchanged
 ```
 
 ## Contracts
@@ -100,4 +99,4 @@ E2E_CHROME=/usr/bin/google-chrome npm run e2e   # builds into .next-e2e, injects
 Ascend code is MIT. The Chainlink CCIP token-pool contracts are imported dependencies under BUSL-1.1 with Chainlink's CCIP use grant; see `docs/LICENSING.md` (not legal advice).
 
 ## Domains and cut-over
-See `docs/DEPLOY.md`. Cut-over is in progress (approved 2026-12-05): v2 is at https://ascend-finance-v2.vercel.app; the apex https://ascendfinance.technology still serves the preserved legacy site until Namecheap DNS is updated. After that, both the apex and the Vercel address serve v2, and the legacy site moves to https://legacy.ascendfinance.technology. The exact DNS records and iPhone steps are in `docs/DEPLOY.md`.
+See `docs/DEPLOY.md`. The cut-over is done: https://ascendfinance.technology and https://ascend-finance-v2.vercel.app serve v2 from Vercel (production branch `v2-rebuild`). The legacy site is gone from the live domain and preserved only as tag `legacy-v1` / branch `legacy`.

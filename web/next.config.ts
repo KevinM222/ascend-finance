@@ -9,6 +9,10 @@ import type { NextConfig } from "next";
 export const securityHeaders = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
   { key: "X-Frame-Options", value: "DENY" },
+  // Coinbase Smart Wallet (and WalletConnect-style) popups talk to us through window.opener. COOP
+  // "same-origin" would sever it ("window.opener is inaccessible"); "same-origin-allow-popups"
+  // keeps our isolation but lets popups we open keep their opener. Never use "same-origin" here.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },

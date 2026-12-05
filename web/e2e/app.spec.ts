@@ -1,4 +1,5 @@
-import { test, expect, connect, approveAndRun, rowNumber, BANNED } from "./fixtures";
+import { encodeFunctionData } from "viem";
+import { test, expect, connect, approveAndRun, rowNumber, anvil, BANNED, DEV } from "./fixtures";
 
 const PAGES = ["/", "/dashboard", "/swap", "/liquidity", "/stake", "/bridge", "/vault", "/about"];
 
@@ -52,6 +53,48 @@ test("swap ASC -> WPOL with quote, min-received and explorer link", async ({ wal
   await approveAndRun(page, /^Swap$/);
   await expect(main.getByText(/Confirmed on Polygon Amoy/).first()).toBeVisible();
   await expect(main.getByRole("link", { name: "View on explorer" }).first()).toHaveAttribute("href", /amoy\.polygonscan\.com\/tx\/0x/);
+});
+
+// Regression for the "deposit worked, withdraw did not" report (Coinbase smart wallet): withdraw with no
+// vault balance must be blocked with an explanation (not sent), and after a deposit, typing the deposited
+// amount (which is 1 base unit above maxWithdraw) must still exit cleanly via the redeem path.
+test("vault on Base Sepolia: no-balance withdraw is explained; deposit then withdraw the full amount", async ({ wallet: page }) => {
+  const FAUCET = "0xD9145b5F45Ad4519c7ACcD6E0A4A82e83bB8A6Dc";
+  const AAVE_USDC = "0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f";
+  const data = encodeFunctionData({
+    abi: [{ type: "function", name: "mint", stateMutability: "nonpayable", inputs: [{ name: "token", type: "address" }, { name: "to", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ type: "uint256" }] }],
+    functionName: "mint",
+    args: [AAVE_USDC, DEV, 1_000n * 10n ** 6n],
+  });
+  await anvil("eth_sendTransaction", [{ from: DEV, to: FAUCET, data }], 84532);
+  await page.goto("/vault");
+  await connect(page, 84532);
+  const main = page.locator("main");
+  await expect(main.getByRole("button", { name: "Max withdraw" })).toBeVisible();
+  await main.getByPlaceholder("USDC amount").fill("100");
+  await expect(main.getByText(/no vault balance yet/i).first()).toBeVisible();
+  await expect(main.getByRole("button", { name: "Withdraw", exact: true })).toBeDisabled();
+  await approveAndRun(page, /^Deposit$/);
+  await expect(main.getByText(/Confirmed on Base Sepolia/).first()).toBeVisible();
+  await expect.poll(() => rowNumber(page, "Withdrawable now")).toBeGreaterThan(99.99);
+  // Full amount typed exactly as deposited: this is the input that used to revert.
+  await main.getByPlaceholder("USDC amount").fill("100");
+  const withdraw = main.getByRole("button", { name: "Withdraw", exact: true });
+  await expect(withdraw).toBeEnabled();
+  await withdraw.click();
+  await expect.poll(() => rowNumber(page, "Withdrawable now")).toBeLessThan(0.01);
+});
+
+test("swap shows balance, pool depth and price impact before the wallet is asked", async ({ wallet: page }) => {
+  await page.goto("/swap");
+  await connect(page);
+  const main = page.locator("main");
+  await main.getByLabel("Token in").selectOption({ label: "ASC" });
+  await main.getByLabel("Token out").selectOption({ label: "WPOL" });
+  await main.getByPlaceholder("0.0").first().fill("1000");
+  await expect(main.getByText(/Balance: .* ASC/)).toBeVisible();
+  await expect(main.getByText(/Pool depth \(ASC \/ WPOL\)/)).toBeVisible();
+  await expect(main.getByText("Price impact")).toBeVisible();
 });
 
 test("add and remove liquidity (ratio auto-filled)", async ({ wallet: page }) => {
