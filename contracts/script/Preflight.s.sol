@@ -51,17 +51,21 @@ contract Preflight is Script {
         } catch {}
     }
 
-    function _liveFee(NetworkConfig.Config memory c, address asc, bool link) internal view returns (uint256) {
+    /// @dev staticcall so a revert (lane not configured yet) is a soft failure; no address(this) (forbidden in scripts).
+    function _liveFee(NetworkConfig.Config memory c, address asc, bool link) internal view returns (bool ok, uint256 fee) {
         Client.EVMTokenAmount[] memory ta = new Client.EVMTokenAmount[](1);
         ta[0] = Client.EVMTokenAmount({token: asc, amount: 1_000e18});
         Client.EVM2AnyMessage memory m = Client.EVM2AnyMessage({
-            receiver: abi.encode(address(this)),
+            receiver: abi.encode(address(0xdEaD)),
             data: "",
             tokenAmounts: ta,
             feeToken: link ? c.link : address(0),
             extraArgs: Client._argsToBytes(Client.GenericExtraArgsV2({gasLimit: 0, allowOutOfOrderExecution: true}))
         });
-        return IRouterClient(c.ccipRouter).getFee(c.remoteChainSelector, m);
+        (bool s, bytes memory ret) =
+            c.ccipRouter.staticcall(abi.encodeCall(IRouterClient.getFee, (c.remoteChainSelector, m)));
+        if (!s || ret.length != 32) return (false, 0);
+        return (true, abi.decode(ret, (uint256)));
     }
 
     struct R {
@@ -109,11 +113,12 @@ contract Preflight is Script {
 
     function _fee(R memory r, address asc) internal view {
         if (asc != address(0)) {
-            try this.liveFee(asc, r.payLink) returns (uint256 f) {
+            (bool ok, uint256 f) = _liveFee(NetworkConfig.get(block.chainid), asc, r.payLink);
+            if (ok) {
                 r.fee = f;
                 r.live = true;
                 return;
-            } catch {}
+            }
         }
         r.fee = r.amoy
             ? (r.payLink ? FEE_LINK_AMOY_TO_BASE : FEE_NATIVE_AMOY_TO_BASE)
@@ -141,10 +146,5 @@ contract Preflight is Script {
         }
         if (r.haveLink < r.needLink) console2.log("MISSING LINK (wei)", r.needLink - r.haveLink);
         console2.log(ok ? "PREFLIGHT OK" : "PREFLIGHT FAILED: do not deploy");
-    }
-
-    /// @dev external so a revert (e.g. lane not configured yet) can be caught
-    function liveFee(address asc, bool link) external view returns (uint256) {
-        return _liveFee(NetworkConfig.get(block.chainid), asc, link);
     }
 }
