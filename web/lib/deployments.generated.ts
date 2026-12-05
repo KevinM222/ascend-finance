@@ -11,5 +11,15 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
     "pool": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
     "timelock": "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481",
     "governor": "0x92732D7a03A827C8caC55dD1752169B6637F0a78"
+  },
+  "84532": {
+    "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
+    "staking": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "dex": "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481",
+    "vault": "0x32f8ff9728911aB63E0254Cc32a9a5EbBFd7795a",
+    "messenger": "0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed",
+    "pool": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
+    "timelock": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
+    "governor": "0x0389ddA7655A714bbe2049B25e05EfDe53d2c008"
   }
 };

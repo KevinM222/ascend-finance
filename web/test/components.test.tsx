@@ -124,35 +124,6 @@ describe("disclaimers & deployment gating", () => {
     expect(DISCLAIMER).toMatch(/non-custodial/);
   });
 
-  it("shows a launching-soon state with a disabled action and one reason when contracts are not deployed", () => {
-    render(
-      wrap(
-        <RequireDeployed chainId={84532} need={["dex"]} feature="Swap" summary="Swap tokens." action="Swap" preview={<p>preview</p>}>
-          <p>form</p>
-        </RequireDeployed>,
-      ),
-    );
-    expect(screen.queryByText("form")).not.toBeInTheDocument();
-    expect(screen.getByText("preview")).toBeInTheDocument();
-    expect(screen.getByText("Launching on testnet soon")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Swap" })).toBeDisabled();
-    expect(screen.getByTestId("launch-reason").textContent).toMatch(/Base Sepolia/);
-    expect(document.body.textContent).not.toMatch(/deployments\/|NEXT_PUBLIC|not deployed/);
-  });
-
-  it("keeps the Amoy bridge gated while Base Sepolia is not deployed, even though Amoy contracts exist", () => {
-    render(
-      wrap(
-        <RequireDeployed chainId={80002} need={["asc"]} gate="bridge" feature="Bridge ASC" action="Bridge">
-          <p>bridge form</p>
-        </RequireDeployed>,
-      ),
-    );
-    expect(screen.queryByText("bridge form")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Bridge" })).toBeDisabled();
-    expect(screen.getByTestId("launch-reason").textContent).toMatch(/live on Polygon Amoy.*Base Sepolia is deployed/);
-  });
-
   it("lights up address-only features (liquidity, vault) once deployed on Amoy", () => {
     render(
       wrap(

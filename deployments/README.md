@@ -4,15 +4,16 @@
 (public addresses only — never keys). `84532` = Base Sepolia, `80002` = Polygon Amoy.
 The web app reads these via `web/scripts/sync-deployments.mjs` → `web/lib/deployments.generated.ts`.
 
-## Status (2026-12-04)
+## Status (2026-12-04, 20:10 ET)
 
-- **80002 Polygon Amoy — deployed** (`80002.json`): ASC, BurnMintTokenPool (registered in the CCIP TokenAdminRegistry, pool set,
-  pool is an ASC minter), Staking, DEX (fee tiers + Chainlink feeds set), Vault (labelled mock lending market), Messenger,
-  Timelock, Governor, oracles. **Not yet done on Amoy:** remote-chain pool config + messenger peer (`ConfigureRemote`, needs Base),
-  seed liquidity, ownership handoff (`Handoff.s.sol`).
-- **84532 Base Sepolia — not deployed** (deployer balance 0).
-- The web app only lights up what is actually usable: vault + liquidity as soon as deployed; swap once a pool has liquidity;
-  stake once ASC is obtainable; bridge once both chains are deployed and the pool lane is linked (`useFeatureReady`).
+- **80002 Polygon Amoy and 84532 Base Sepolia: deployed** (`80002.json`, `84532.json`). ASC pools registered in each
+  chain's CCIP TokenAdminRegistry; `ConfigureRemote` run on both chains (pool lanes + messenger peers, 100k ASC/day rate limits).
+- Seeded: Amoy ASC/WPOL pool (500 ASC + 0.027 WPOL), 900 ASC staked, vault 8 USDC; Base USDC/WETH pool (3 USDC + 0.00216 WETH),
+  vault 40 Aave-test USDC.
+- ASC supply exists only on Amoy (home chain). Base gets ASC only via an Amoy → Base CCIP transfer.
+- Not done yet: ownership handoff (`Handoff.s.sol`).
+- The web app only lights up what is actually usable (`useFeatureReady`): swap needs a seeded pool, stake needs ASC in
+  circulation on that chain, bridge needs both chains deployed and the lane linked.
 
 ### Recovering a half-finished deploy
 `DeployAscend` writes `<chainId>.json` only at the end. If a run stops part-way (e.g. out of gas), the contracts that did land are in
