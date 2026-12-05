@@ -63,6 +63,7 @@ export default function StakePage() {
           chainId={chainId}
           need={["asc", "staking", "dex"]}
           feature="Stake ASC"
+          gate="stake"
           action="Stake"
           summary="Stake ASC to lower your swap fee. The more you stake, the bigger the discount."
           preview={<StakePreview />}

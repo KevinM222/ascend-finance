@@ -6,21 +6,13 @@ import { CHAIN_META, SUPPORTED_CHAINS, type SupportedChainId } from "@/lib/chain
 import { humanizeError } from "@/lib/errors";
 import { getAddresses, type AscendAddresses } from "@/lib/contracts";
 import { Card, Notice, btnCls } from "./ui";
+import { isFeatureDeployed, useFeatureReady, type FeatureKey } from "./live/readiness";
 
-export type FeatureKey = "swap" | "liquidity" | "stake" | "bridge" | "vault";
+export { FEATURE_NEEDS, useFeatureReady, useFeatureLiveChains, type FeatureKey } from "./live/readiness";
 
-/** Which Ascend contracts each feature needs. */
-export const FEATURE_NEEDS: Record<FeatureKey, (keyof AscendAddresses)[]> = {
-  swap: ["dex"],
-  liquidity: ["dex"],
-  stake: ["asc", "staking", "dex"],
-  bridge: ["asc"],
-  vault: ["vault", "messenger"],
-};
-
+/** Address-only check (contracts published). Prefer useFeatureReady for "actually usable". */
 export function isFeatureLive(chainId: SupportedChainId, feature: FeatureKey): boolean {
-  const a = getAddresses(chainId);
-  return FEATURE_NEEDS[feature].every((k) => !!a[k]);
+  return isFeatureDeployed(chainId, feature);
 }
 
 /**
@@ -38,6 +30,7 @@ export function RequireDeployed({
   preview,
   live,
   action,
+  gate,
 }: {
   chainId: SupportedChainId;
   need: (keyof AscendAddresses)[];
@@ -52,10 +45,13 @@ export function RequireDeployed({
   live?: ReactNode;
   /** Label of the primary action that will be enabled at launch. */
   action?: string;
+  /** Feature key for the "actually usable" check (pool liquidity, linked lane, ...). Omit to gate on addresses only. */
+  gate?: FeatureKey;
 }) {
   const a = getAddresses(chainId);
   const missing = need.filter((k) => !a[k]);
-  if (!missing.length) return <>{children}</>;
+  const readiness = useFeatureReady(chainId, gate ?? null);
+  if (!missing.length && (!gate || readiness.ready)) return <>{children}</>;
   const name = CHAIN_META[chainId].name;
   const other = CHAIN_META[CHAIN_META[chainId].remote];
   const otherAddrs = getAddresses(other.id);
@@ -79,7 +75,11 @@ export function RequireDeployed({
                 <path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" />
               </svg>
               <span>
-              {liveElsewhere
+              {!missing.length
+                ? readiness.loading
+                  ? "Checking on-chain status…"
+                  : readiness.reason
+                : liveElsewhere
                 ? `Live on ${other.name} now. On ${name} it opens once Ascend's contracts are published there.`
                 : `Opens once Ascend's contracts are published on ${name}. The readings here are live testnet data.`}
               </span>

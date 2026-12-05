@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CHAIN_META, SUPPORTED_CHAINS, type SupportedChainId } from "@/lib/chains";
-import { isFeatureLive, type FeatureKey } from "@/components/Deployed";
+import { CHAIN_META, type SupportedChainId } from "@/lib/chains";
+import { useFeatureLiveChains, type FeatureKey } from "@/components/Deployed";
 import { Pill, usd } from "@/components/live/Live";
 import { useNetworkPulse, usePrices } from "@/components/live/hooks";
 
@@ -110,7 +110,7 @@ function LaneStat() {
 }
 
 function FeatureTile({ t }: { t: (typeof TILES)[number] }) {
-  const liveOn = SUPPORTED_CHAINS.filter((c) => isFeatureLive(c.id, t.key));
+  const liveOn = useFeatureLiveChains(t.key).map((id) => ({ id }));
   return (
     <Link href={t.href} className="glass glass-float group flex flex-col rounded-2xl p-5">
       <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan/10 text-aqua ring-1 ring-cyan/25 transition group-hover:bg-cyan/20">{t.icon}</span>

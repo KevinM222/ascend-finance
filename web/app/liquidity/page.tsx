@@ -74,6 +74,7 @@ export default function LiquidityPage() {
           chainId={chainId}
           need={["dex"]}
           feature="Add liquidity"
+          gate="liquidity"
           action="Add liquidity"
           summary="Deposit two tokens into a pool and receive pool shares you can redeem at any time."
           preview={<LiquidityPreview chainId={chainId} />}

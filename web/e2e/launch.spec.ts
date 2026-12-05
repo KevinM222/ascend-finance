@@ -59,7 +59,7 @@ test("dashboard: feature status, live prices, lane fees for both chains @mobile"
     await expect(page.getByTestId(`lane-quote-${id}`)).toContainText(/\d\.\d+ (ETH|POL)/);
     await expect(page.getByTestId(`pulse-${id}`)).toBeVisible();
   }
-  await expect(page.getByText(/Connect a wallet to see your balances/)).toBeVisible();
+  await expect(page.getByText(/Connect a wallet to see your balances/).first()).toBeVisible();
 });
 
 test("landing: hero, live stats strip, feature tiles, primary CTA, utility-only wording @mobile", async ({ page }) => {
@@ -115,4 +115,18 @@ test("social preview meta and icons are present", async ({ page, request }) => {
   expect((await request.get(new URL(og!).pathname)).status()).toBe(200);
   for (const href of await page.locator('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]').evaluateAll((els) => els.map((e) => (e as HTMLLinkElement).href)))
     expect((await request.get(new URL(href).pathname)).status(), href).toBe(200);
+});
+
+// Polygon Amoy contracts are published (see /deployments/80002.json). Only features that are actually usable
+// there light up: the vault takes faucet USDC today; swap/stake wait for pool liquidity; the bridge waits for the Base side.
+test("Amoy: vault form is live, bridge stays gated until the lane is linked", async ({ page }) => {
+  await page.goto("/vault");
+  await page.getByLabel("Network").selectOption("80002");
+  await expect(page.getByTestId("launching-soon")).toHaveCount(0);
+  await expect(page.locator("main").getByText("MOCK lending market", { exact: false }).first()).toBeVisible();
+  await page.goto("/bridge");
+  await page.getByLabel("Network").selectOption("80002");
+  await expect(page.getByTestId("launching-soon")).toBeVisible();
+  await expect(page.getByTestId("launch-reason")).toContainText(/Base Sepolia/);
+  await expect(page.getByTestId("bridge-send")).toHaveCount(0);
 });

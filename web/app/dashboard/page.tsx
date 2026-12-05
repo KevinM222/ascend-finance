@@ -11,7 +11,7 @@ import { useViewChain } from "@/components/ViewChain";
 import { WrongNetwork } from "@/components/Deployed";
 import { GetStarted } from "@/components/GetStarted";
 import Link from "next/link";
-import { isFeatureLive, type FeatureKey } from "@/components/Deployed";
+import { useFeatureLiveChains, type FeatureKey } from "@/components/Deployed";
 import { LaneQuoteCard, Pill, PriceCard, PulseCard, WalletCard } from "@/components/live/Live";
 
 const FEATURES: { key: FeatureKey; href: string; title: string; line: string }[] = [
@@ -22,27 +22,27 @@ const FEATURES: { key: FeatureKey; href: string; title: string; line: string }[]
   { key: "vault", href: "/vault", title: "Vault", line: "Supply USDC to a lending market" },
 ];
 
+function FeatureCard({ f }: { f: (typeof FEATURES)[number] }) {
+  const liveOn = useFeatureLiveChains(f.key);
+  return (
+    <Link href={f.href} className="block rounded-xl border border-line bg-panel/70 p-3 transition hover:border-cyan">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold text-sage">{f.title}</span>
+      </div>
+      <p className="mt-1 text-xs text-slate">{f.line}</p>
+      <div className="mt-2">
+        {liveOn.length ? <Pill>live on {liveOn.map((id) => CHAIN_META[id].short).join(" & ")}</Pill> : <Pill tone="warn">launching soon</Pill>}
+      </div>
+    </Link>
+  );
+}
+
 function FeatureGrid() {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-testid="feature-grid">
-      {FEATURES.map((f) => {
-        const liveOn = SUPPORTED_CHAINS.filter((c) => isFeatureLive(c.id, f.key));
-        return (
-          <Link key={f.key} href={f.href} className="block rounded-xl border border-line bg-panel/70 p-3 transition hover:border-cyan">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-sage">{f.title}</span>
-            </div>
-            <p className="mt-1 text-xs text-slate">{f.line}</p>
-            <div className="mt-2">
-              {liveOn.length ? (
-                <Pill>live on {liveOn.map((c) => CHAIN_META[c.id].short).join(" & ")}</Pill>
-              ) : (
-                <Pill tone="warn">launching soon</Pill>
-              )}
-            </div>
-          </Link>
-        );
-      })}
+      {FEATURES.map((f) => (
+        <FeatureCard key={f.key} f={f} />
+      ))}
     </div>
   );
 }

@@ -144,6 +144,7 @@ export default function BridgePage() {
           chainId={chainId}
           need={["asc"]}
           feature="Bridge ASC"
+          gate="bridge"
           action="Bridge"
           summary="Move ASC between Base Sepolia and Polygon Amoy with Chainlink CCIP, straight from your wallet."
           preview={<BridgePreview chainId={chainId} />}

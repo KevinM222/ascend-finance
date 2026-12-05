@@ -51,6 +51,7 @@ export default function SwapPage() {
           chainId={chainId}
           need={["dex"]}
           feature="Swap"
+          gate="swap"
           action="Swap"
           summary="Swap testnet tokens against Ascend pools, with a slippage limit, a deadline and a Chainlink price guard on every trade."
           preview={<SwapPreview chainId={chainId} />}

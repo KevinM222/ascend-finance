@@ -57,6 +57,15 @@ export default function VaultPage() {
   });
   const dep = useWriteContract();
   const wd = useWriteContract();
+  const { data: peer } = useReadContract({
+    address: a.messenger,
+    abi: ascendMessengerAbi,
+    functionName: "peers",
+    args: [remote.ccipSelector],
+    chainId,
+    query: { enabled: !!a.messenger },
+  });
+  const linked = peer !== undefined && peer !== ZERO;
   const sync = useWriteContract();
   const kind = useWriteContract();
   const shares = r(4);
@@ -84,6 +93,7 @@ export default function VaultPage() {
           chainId={chainId}
           need={["vault", "messenger"]}
           feature="USDC vault"
+          gate="vault"
           action="Deposit"
           summary="Deposit USDC into a non-custodial vault that supplies it to a lending market. Withdraw any time."
           preview={<VaultPreview chainId={chainId} />}
@@ -137,7 +147,7 @@ export default function VaultPage() {
                 <NeedsWallet>
                   <button
                     className={btnCls}
-                    disabled={syncFee === undefined || sync.isPending}
+                    disabled={!linked || syncFee === undefined || sync.isPending}
                     onClick={() => sync.writeContract({ address: a.messenger!, abi: ascendMessengerAbi, functionName: "syncPosition", args: [remote.ccipSelector], value: syncFee!, chainId })}
                   >
                     Publish my position to {remote.short}
@@ -145,6 +155,7 @@ export default function VaultPage() {
                   <TxStatus hash={sync.data} error={sync.error} chainId={chainId} ccip />
                 </NeedsWallet>
               </div>
+              {peer !== undefined && !linked && <p className="mt-2 text-xs text-warn">Opens once {remote.name} is deployed and linked. Your deposits and withdrawals on this chain work now.</p>}
               <p className="mt-2 text-[11px] text-slate">Sends data only (your shares/assets snapshot). No tokens move across chains in this step.</p>
             </Card>
           </div>
