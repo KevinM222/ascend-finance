@@ -1,17 +1,19 @@
 # Deploy, domains, and cut-over
 
-Status as of 2026-12-05, 5:30 PM ET (America/New_York). Kevin approved the cut-over (`pt39u`). Work that does **not** need Namecheap is done; the apex still serves the legacy site until the Namecheap DNS records below are changed.
+Status as of 2026-12-05, evening ET (America/New_York): **cut-over is done.** `https://ascendfinance.technology` (and `www`, which redirects to it) and `https://ascend-finance-v2.vercel.app` serve the v2 app from Vercel. The old site is gone from the live domain: GitHub Pages is off and the `legacy/` folder and root `CNAME` were removed from `main`. It is preserved for reference only in git: tag `legacy-v1` and branch `legacy` (commit `71920b6`).
 
-## Live destinations today
-| URL | What it serves | Notes |
-|---|---|---|
-| https://ascendfinance.technology | **Still the legacy site** until Namecheap DNS is updated | GitHub Pages, now built from the frozen `legacy` branch (tag `legacy-v1`, commit `71920b6`). Custom domain still this hostname. |
-| https://www.ascendfinance.technology | Redirects to the apex (same legacy site) | CNAME still `kevin222.github.io`. After DNS, Vercel will 308-redirect `www` to the apex v2 app. |
-| https://ascend-finance-v2.vercel.app | **v2** | Public production alias of Vercel project `ascend-finance-v2`. Stays live. |
-| https://legacy.ascendfinance.technology | **Not live yet** | Needs a Namecheap CNAME (below), then the Pages custom domain is switched here. |
-| Preview deployments of that project | **v2** | Behind Vercel Authentication (sign-in required). |
+Vercel's production branch is `v2-rebuild`: pushing to it deploys to production. Keep `main` in sync through a PR from `v2-rebuild` (the local pre-push hook only allows pushing `v2-rebuild`, `v2-theme` and `v2-polish`).
 
-**Compliance note (finding W-1):** the legacy pages still served at the apex (`Staking.html`, `dex.html`, `whitepaper.html`) carry pre-v2 wording that v2 removed on purpose ("Earn Rewards by Staking ASC", 2%–20% APY lock tiers, "passive income"), and they point at the old owner-custodial v1 contracts. They are on `main`, which this branch must not change. Cut-over removes them from the apex; if the cut-over is delayed, the minimum safe step is a small commit on `main` that deletes or replaces those three pages (Kevin's call).
+## Wallet-popup header (Coinbase Smart Wallet)
+`web/next.config.ts` sends `Cross-Origin-Opener-Policy: same-origin-allow-popups` (pinned by `web/test/security.test.ts`). Never use `same-origin`: it severs `window.opener`, and Coinbase's keys.coinbase.com popup then shows "This app doesn't support Coinbase Wallet… window.opener is inaccessible". Do not add a Cross-Origin-Embedder-Policy header either. `web/scripts/probe-coinbase-popup.mjs <url>` opens the real popup headlessly and reports the opener state.
+
+## Smart-wallet notes (vault and swap)
+A smart wallet simulates every call when it builds the user operation. If the call would revert, the wallet only shows "Transaction preview unavailable / failed to estimate gas for user operation". So the UI now simulates first (`useSimulateContract`) and explains the revert in plain words:
+- Vault withdraw with no shares reverts `ERC4626ExceededMaxWithdraw`. Because of share/Aave rounding, `maxWithdraw` is typically 1 base unit below what was deposited, so typing the exact deposit into `withdraw()` also reverts. "Max withdraw" and the exact-deposit case redeem shares instead (`web/lib/vault.ts`).
+- A swap that moves the pool price away from the Chainlink price beyond 3% reverts `OracleDeviation`. On Base Sepolia the USDC/WETH pool is tiny and sits above the oracle price, so USDC→WETH is blocked and WETH→USDC is allowed. Rebalancing the pool or re-seeding it at the oracle price needs owner transactions (not done).
+- Regression coverage: `contracts/test/fork/SmartWalletFork.t.sol`, `web/test/vault.test.ts`, `web/test/swap.test.ts`, and the vault e2e in `web/e2e/app.spec.ts`.
+
+## Original cut-over plan (executed)
 
 Goal at Kevin's go: **both** `ascendfinance.technology` and `https://ascend-finance-v2.vercel.app` serve the same v2 app. The legacy site stays reachable at `https://legacy.ascendfinance.technology`.
 

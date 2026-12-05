@@ -1,8 +1,6 @@
 # CLI deploys from the repo root. The Vercel project Root Directory is `web/`,
 # so everything outside the Next app is unused and must not be uploaded.
-/legacy
 /contracts
 /docs
 /scripts
 /deployments
-/CNAME

@@ -15,6 +15,11 @@ describe("security headers", () => {
     expect(byKey["Content-Security-Policy"]).not.toMatch(/script-src|connect-src|default-src/);
   });
 
+  it("keeps wallet popups working: COOP is same-origin-allow-popups, never same-origin (Coinbase Smart Wallet needs window.opener)", () => {
+    expect(byKey["Cross-Origin-Opener-Policy"]).toBe("same-origin-allow-popups");
+    expect(securityHeaders.some((h) => h.key === "Cross-Origin-Embedder-Policy")).toBe(false);
+  });
+
   it("sets nosniff, a strict referrer policy and disables unused sensors", () => {
     expect(byKey["X-Content-Type-Options"]).toBe("nosniff");
     expect(byKey["Referrer-Policy"]).toBe("strict-origin-when-cross-origin");

@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { erc20Abi, type Address } from "viem";
-import { useAccount, useReadContract, useReadContracts, useWriteContract } from "wagmi";
+import { useAccount, useReadContract, useReadContracts, useSimulateContract, useWriteContract } from "wagmi";
 import { ascendMessengerAbi, ascendVaultAbi } from "@/lib/abis";
 import { CHAIN_META } from "@/lib/chains";
 import { getAddresses } from "@/lib/contracts";
-import { fmt, parseAmount } from "@/lib/format";
+import { fmt, parseAmount, trimUnits } from "@/lib/format";
+import { humanizeError, isRevertError } from "@/lib/errors";
+import { planWithdraw, type WithdrawPlan } from "@/lib/vault";
 import { Card, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
@@ -15,6 +17,43 @@ import { VaultPreview } from "@/components/live/Previews";
 import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
 
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
+
+/** Preflight (eth_call from the user's own account) so a call that would revert is never sent. */
+function DepositAction({ vault, chainId, account, assets, onWrite, pending }: { vault: Address; chainId: 84532 | 80002; account: Address; assets: bigint; onWrite: () => void; pending: boolean }) {
+  const sim = useSimulateContract({ address: vault, abi: ascendVaultAbi, functionName: "deposit", args: [assets, account], account, chainId });
+  const blocked = sim.isError && isRevertError(sim.error);
+  return (
+    <div>
+      <button className={btnCls} disabled={pending || blocked} onClick={onWrite}>
+        {pending ? "Confirm in wallet…" : "Deposit"}
+      </button>
+      {blocked && <p className="mt-2 text-xs text-warn" role="alert">{humanizeError(sim.error)}</p>}
+    </div>
+  );
+}
+
+function WithdrawAction({ vault, chainId, account, plan, onWrite, pending }: { vault: Address; chainId: 84532 | 80002; account: Address; plan: WithdrawPlan; onWrite: () => void; pending: boolean }) {
+  const w = useSimulateContract({
+    address: vault, abi: ascendVaultAbi, functionName: "withdraw",
+    args: [plan.kind === "withdraw" ? plan.assets : 0n, account, account], account, chainId,
+    query: { enabled: plan.kind === "withdraw" },
+  });
+  const r = useSimulateContract({
+    address: vault, abi: ascendVaultAbi, functionName: "redeem",
+    args: [plan.kind === "redeem" ? plan.shares : 0n, account, account], account, chainId,
+    query: { enabled: plan.kind === "redeem" },
+  });
+  const sim = plan.kind === "redeem" ? r : w;
+  const blocked = plan.kind !== "none" && sim.isError && isRevertError(sim.error);
+  return (
+    <div>
+      <button className={btnGhostCls} disabled={plan.kind === "none" || pending || blocked} onClick={onWrite}>
+        {pending ? "Confirm in wallet…" : "Withdraw"}
+      </button>
+      {blocked && <p className="mt-2 text-xs text-warn" role="alert">{humanizeError(sim.error)}</p>}
+    </div>
+  );
+}
 
 export default function VaultPage() {
   const { chainId, wrongNetwork } = useViewChain();
@@ -35,6 +74,7 @@ export default function VaultPage() {
       { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "maxDeposit", args: [u], chainId },
       { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "balanceOf", args: [u], chainId },
       { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "availableLiquidity", chainId },
+      { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "maxRedeem", args: [u], chainId },
     ],
     query: { enabled: !!a.vault },
   });
@@ -70,6 +110,23 @@ export default function VaultPage() {
   const kind = useWriteContract();
   const shares = r(4);
   const position = r(1);
+  const plan = planWithdraw({ amount: value, shares, maxWithdraw: position, maxRedeem: r(6) });
+  const noPosition = !!address && shares === 0n;
+  const depositMax = (() => {
+    const bal = r(0);
+    const room = r(3);
+    return bal === undefined ? undefined : room === undefined ? bal : bal < room ? bal : room;
+  })();
+  const withdrawMsg =
+    value && plan.kind === "none"
+      ? plan.reason === "no-position"
+        ? "This wallet has no vault balance yet — Deposit first (two steps: Approve, then Deposit). Withdraw unlocks once the Deposit confirms."
+        : plan.reason === "no-liquidity"
+          ? "The lending market has no spare cash right now. Use \u201cRedeem in kind\u201d below."
+          : plan.reason === "over-max"
+            ? `You can withdraw up to ${fmt(position, 6, 6)} USDC right now. Press \u201cMax withdraw\u201d.`
+            : undefined
+      : undefined;
 
   return (
     <div>
@@ -102,23 +159,62 @@ export default function VaultPage() {
           <div className="grid gap-4 md:grid-cols-2">
             <Card title={`Vault on ${m.name}`}>
               <Row label={`Wallet ${m.vaultAssetLabel}`} value={fmt(r(0), 6)} />
-              <Row label="Withdrawable now" value={fmt(position, 6)} />
+              <Row label="Withdrawable now" value={fmt(position, 6, 6)} />
               <Row label="Vault total (incl. supplied)" value={fmt(r(2), 6, 2)} />
               <Row label="Market liquidity available to the vault" value={fmt(r(5), 6, 2)} />
               <Row label="Deposit room (testnet cap)" value={fmt(r(3), 6, 2)} />
               <input className={`${inputCls} mt-3`} inputMode="decimal" placeholder="USDC amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="mt-2 flex gap-2 text-xs">
+                <button className={btnGhostCls} type="button" disabled={!depositMax} onClick={() => depositMax !== undefined && setAmount(trimUnits(depositMax, 6))}>
+                  Max deposit
+                </button>
+                <button className={btnGhostCls} type="button" disabled={!position} onClick={() => position !== undefined && setAmount(trimUnits(position, 6))}>
+                  Max withdraw
+                </button>
+              </div>
+              {noPosition && !value && (
+                <p className="mt-2 text-xs text-slate" role="note">
+                  You have no vault balance yet. To deposit: enter an amount, press Approve, wait for it to confirm, then press Deposit. Withdraw unlocks after the Deposit confirms.
+                </p>
+              )}
+              <div className="mt-3 grid grid-cols-2 items-start gap-2">
                 <NeedsWallet>
                   <ApproveGate token={m.vaultAsset} spender={a.vault} amount={value} chainId={chainId} symbol="USDC">
-                    <button className={btnCls} disabled={!value || dep.isPending} onClick={() => dep.writeContract({ address: a.vault!, abi: ascendVaultAbi, functionName: "deposit", args: [value!, address!], chainId })}>
-                      Deposit
-                    </button>
+                    {value && address ? (
+                      <DepositAction
+                        vault={a.vault!}
+                        chainId={chainId}
+                        account={address}
+                        assets={value}
+                        pending={dep.isPending}
+                        onWrite={() => dep.writeContract({ address: a.vault!, abi: ascendVaultAbi, functionName: "deposit", args: [value, address], chainId })}
+                      />
+                    ) : (
+                      <button className={btnCls} disabled>
+                        Deposit
+                      </button>
+                    )}
                   </ApproveGate>
-                  <button className={btnGhostCls} disabled={!value || wd.isPending} onClick={() => wd.writeContract({ address: a.vault!, abi: ascendVaultAbi, functionName: "withdraw", args: [value!, address!, address!], chainId })}>
-                    Withdraw
-                  </button>
+                  {address && a.vault ? (
+                    <WithdrawAction
+                      vault={a.vault}
+                      chainId={chainId}
+                      account={address}
+                      plan={plan}
+                      pending={wd.isPending}
+                      onWrite={() => {
+                        if (plan.kind === "redeem") wd.writeContract({ address: a.vault!, abi: ascendVaultAbi, functionName: "redeem", args: [plan.shares, address, address], chainId });
+                        else if (plan.kind === "withdraw") wd.writeContract({ address: a.vault!, abi: ascendVaultAbi, functionName: "withdraw", args: [plan.assets, address, address], chainId });
+                      }}
+                    />
+                  ) : null}
                 </NeedsWallet>
               </div>
+              {withdrawMsg && (
+                <p className="mt-2 text-xs text-warn" role="status">
+                  {withdrawMsg}
+                </p>
+              )}
               <TxStatus hash={dep.data} error={dep.error} chainId={chainId} />
               <TxStatus hash={wd.data} error={wd.error} chainId={chainId} />
               <TxStatus hash={kind.data} error={kind.error} chainId={chainId} />

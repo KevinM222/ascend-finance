@@ -1,11 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useAccount, useReadContract, useWriteContract } from "wagmi";
+import { erc20Abi, type Address } from "viem";
+import { useAccount, useReadContract, useSimulateContract, useWriteContract } from "wagmi";
 import { ascendDexAbi } from "@/lib/abis";
+import { humanizeError, isRevertError } from "@/lib/errors";
+import { checkSwapInputs, priceImpactBps } from "@/lib/swap";
 import { getAddresses } from "@/lib/contracts";
 import { defaultSwapPair, tokensFor } from "@/lib/tokens";
-import { applySlippage, deadlineFromNow, fmt, parseAmount } from "@/lib/format";
+import { applySlippage, deadlineFromNow, fmt, parseAmount, trimUnits } from "@/lib/format";
+import type { SupportedChainId } from "@/lib/chains";
 import { Card, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
@@ -13,6 +17,28 @@ import { PriceCard, PulseCard } from "@/components/live/Live";
 import { SwapPreview } from "@/components/live/Previews";
 import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
 import { TokenSelect } from "@/components/TokenSelect";
+
+/**
+ * Rendered only once allowance is sufficient. Simulates the exact swap from the user's account first:
+ * if the pool/price guard would revert, we say why instead of letting a smart wallet fail with
+ * "failed to estimate gas for user operation".
+ */
+function SwapAction({ dex, chainId, account, tIn, tOut, amountIn, minOut, onWrite, pending }: {
+  dex: Address; chainId: SupportedChainId; account: Address; tIn: Address; tOut: Address; amountIn: bigint; minOut: bigint; onWrite: () => void; pending: boolean;
+}) {
+  // Far-off, memoised deadline for the simulation only (the real tx gets a fresh 20-minute one).
+  const simDeadline = useMemo(() => deadlineFromNow(60), []);
+  const sim = useSimulateContract({ address: dex, abi: ascendDexAbi, functionName: "swapExactIn", args: [tIn, tOut, amountIn, minOut, account, simDeadline], account, chainId });
+  const blocked = sim.isError && isRevertError(sim.error);
+  return (
+    <div>
+      <button className={btnCls} disabled={pending || blocked} onClick={onWrite}>
+        {pending ? "Confirm in wallet…" : "Swap"}
+      </button>
+      {blocked && <p className="mt-2 text-xs text-warn" role="alert">{humanizeError(sim.error)}</p>}
+    </div>
+  );
+}
 
 export default function SwapPage() {
   const { chainId, wrongNetwork } = useViewChain();
@@ -49,6 +75,14 @@ export default function SwapPage() {
   const feeBps = q?.[1];
   const minOut = quoteOut !== undefined ? applySlippage(quoteOut, slippageBps) : undefined;
   const { writeContract, data: hash, isPending, error } = useWriteContract();
+  const { data: balance } = useReadContract({
+    address: tIn.address, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, chainId, query: { enabled: !!address },
+  });
+  const { data: reserves } = useReadContract({
+    address: dex, abi: ascendDexAbi, functionName: "getReserves", args: [tIn.address, tOut.address], chainId, query: { enabled: !!dex && !same },
+  });
+  const check = checkSwapInputs({ amountIn, balance, reserveIn: reserves?.[0], reserveOut: reserves?.[1] });
+  const impact = amountIn && reserves ? priceImpactBps(amountIn, reserves[0]) : 0;
 
   return (
     <div className="mx-auto max-w-lg">
@@ -67,7 +101,17 @@ export default function SwapPage() {
           live={<><PriceCard chainId={chainId} /><PulseCard chainId={chainId} /></>}
         >
           <Card>
-            <label className="text-xs text-slate">You pay</label>
+            <label className="flex justify-between text-xs text-slate">
+              <span>You pay</span>
+              <span>
+                Balance: {fmt(balance, tIn.decimals, 6)} {tIn.symbol}
+                {balance !== undefined && balance > 0n && (
+                  <button type="button" className="ml-2 underline hover:text-aqua" onClick={() => setAmount(trimUnits(balance, tIn.decimals, tIn.decimals))}>
+                    Max
+                  </button>
+                )}
+              </span>
+            </label>
             <div className="mt-1 flex gap-2">
               <input className={inputCls} inputMode="decimal" placeholder="0.0" value={amount} onChange={(e) => setAmount(e.target.value)} />
               <TokenSelect label="Token in" tokens={tokens} value={inIdx} onChange={setIn} />
@@ -83,6 +127,8 @@ export default function SwapPage() {
               <TokenSelect label="Token out" tokens={tokens} value={outIdx} onChange={setOut} />
             </div>
             <div className="mt-4">
+              <Row label={`Pool depth (${tIn.symbol} / ${tOut.symbol})`} value={reserves ? `${fmt(reserves[0], tIn.decimals, 4)} / ${fmt(reserves[1], tOut.decimals, 4)}` : "—"} />
+              <Row label="Price impact" value={amountIn && reserves ? `${(impact / 100).toFixed(2)}%` : "—"} />
               <Row label="Your fee" value={feeBps !== undefined ? `${(Number(feeBps) / 100).toFixed(2)}%` : "—"} />
               <Row label={`Minimum received (${slippageBps / 100}% slippage)`} value={minOut !== undefined ? fmt(minOut, tOut.decimals, 6) : "—"} />
               <div className="mt-2 flex items-center gap-2 text-xs text-slate">
@@ -95,25 +141,39 @@ export default function SwapPage() {
               </div>
             </div>
             {quoteError && amountIn && <p className="mt-2 text-xs text-danger">No quote: pool may be empty or missing.</p>}
+            {!check.ok && check.reason === "balance" && <p className="mt-2 text-xs text-warn" role="alert">Your {tIn.symbol} balance is lower than this amount, so the swap would fail. Lower the amount or use Max.</p>}
+            {!check.ok && check.reason === "pool" && <p className="mt-2 text-xs text-warn" role="alert">There is no liquidity for this pair on this network yet. Try the pair that has a pool.</p>}
+            {!check.ok && check.reason === "impact" && <p className="mt-2 text-xs text-warn" role="alert">This pool is small: your trade is more than half of its {tIn.symbol} reserve. Try a much smaller amount.</p>}
+            {check.ok && impact > 500 && <p className="mt-2 text-xs text-warn" role="status">This pool is small, so this trade moves the price by about {(impact / 100).toFixed(1)}%.</p>}
             {same && <p className="mt-2 text-xs text-warn">Choose two different tokens.</p>}
             <div className="mt-4">
               <NeedsWallet>
                 <ApproveGate token={tIn.address} spender={dex} amount={amountIn} chainId={chainId} symbol={tIn.symbol}>
-                  <button
-                    className={btnCls}
-                    disabled={!amountIn || minOut === undefined || isPending || same}
-                    onClick={() =>
-                      writeContract({
-                        address: dex!,
-                        abi: ascendDexAbi,
-                        functionName: "swapExactIn",
-                        args: [tIn.address, tOut.address, amountIn!, minOut!, address!, deadlineFromNow(20)],
-                        chainId,
-                      })
-                    }
-                  >
-                    {isPending ? "Confirm in wallet…" : "Swap"}
-                  </button>
+                  {amountIn && minOut !== undefined && address && dex && check.ok && !same ? (
+                    <SwapAction
+                      dex={dex}
+                      chainId={chainId}
+                      account={address}
+                      tIn={tIn.address}
+                      tOut={tOut.address}
+                      amountIn={amountIn}
+                      minOut={minOut}
+                      pending={isPending}
+                      onWrite={() =>
+                        writeContract({
+                          address: dex,
+                          abi: ascendDexAbi,
+                          functionName: "swapExactIn",
+                          args: [tIn.address, tOut.address, amountIn, minOut, address, deadlineFromNow(20)],
+                          chainId,
+                        })
+                      }
+                    />
+                  ) : (
+                    <button className={btnCls} disabled>
+                      Swap
+                    </button>
+                  )}
                 </ApproveGate>
                 <TxStatus hash={hash} error={error} chainId={chainId} />
               </NeedsWallet>
