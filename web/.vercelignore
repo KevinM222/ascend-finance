@@ -1,0 +1,5 @@
+.next-e2e
+e2e/.deployments
+e2e/.logs
+test-results
+playwright-report

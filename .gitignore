@@ -1,1 +1,15 @@
 frontend/
+# v2 build artifacts
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/lib/
+web/node_modules/
+web/.next/
+.env
+.env.*
+
+# Vercel CLI link (project settings live on the Vercel project, not in git)
+.vercel/
+.vercel
+.env*
