@@ -19,3 +19,19 @@ export function tokensFor(chainId: SupportedChainId): TokenInfo[] {
   if (asc) list.push({ symbol: "ASC", address: asc, decimals: 18 });
   return list;
 }
+
+/**
+ * Default swap pair for the UI. Prefer a pair that actually has a seeded pool on that
+ * testnet: ASC/WPOL on Amoy (USDC/WPOL has no pool), USDC/WETH on Base Sepolia.
+ */
+export function defaultSwapPair(tokens: TokenInfo[], chainId: SupportedChainId): { inIdx: number; outIdx: number } {
+  const idx = (symbol: string) => tokens.findIndex((t) => t.symbol === symbol);
+  const wrapped = idx(chainId === 80002 ? "WPOL" : "WETH");
+  const asc = idx("ASC");
+  const usdc = idx("USDC");
+  if (chainId === 80002 && asc >= 0 && wrapped >= 0) return { inIdx: asc, outIdx: wrapped };
+  if (usdc >= 0 && wrapped >= 0) return { inIdx: usdc, outIdx: wrapped };
+  if (tokens.length >= 2) return { inIdx: 0, outIdx: 1 };
+  return { inIdx: 0, outIdx: 0 };
+}
+

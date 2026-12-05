@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAccount, useReadContract, useWriteContract } from "wagmi";
 import { ascendDexAbi } from "@/lib/abis";
 import { getAddresses } from "@/lib/contracts";
-import { tokensFor } from "@/lib/tokens";
+import { defaultSwapPair, tokensFor } from "@/lib/tokens";
 import { applySlippage, deadlineFromNow, fmt, parseAmount } from "@/lib/format";
 import { Card, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
@@ -19,9 +19,15 @@ export default function SwapPage() {
   const { address } = useAccount();
   const dex = getAddresses(chainId).dex;
   const tokens = useMemo(() => tokensFor(chainId), [chainId]);
-  const [inIdx, setIn] = useState(0);
-  const [outIdx, setOut] = useState(1);
+  const defaults = useMemo(() => defaultSwapPair(tokens, chainId), [tokens, chainId]);
+  const [inIdx, setIn] = useState(defaults.inIdx);
+  const [outIdx, setOut] = useState(defaults.outIdx);
   const [amount, setAmount] = useState("");
+  // Re-apply defaults when the viewed chain changes (state otherwise stays at USDC/wrapped).
+  useEffect(() => {
+    setIn(defaults.inIdx);
+    setOut(defaults.outIdx);
+  }, [defaults]);
   const [slippageBps, setSlippage] = useState(50);
   const tIn = tokens[inIdx] ?? tokens[0];
   const tOut = tokens[outIdx] ?? tokens[1];
