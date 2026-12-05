@@ -1,0 +1,166 @@
+"use client";
+
+import { useState } from "react";
+import { erc20Abi, type Address } from "viem";
+import { useAccount, useReadContract, useReadContracts, useWriteContract } from "wagmi";
+import { ascendMessengerAbi, ascendVaultAbi } from "@/lib/abis";
+import { CHAIN_META } from "@/lib/chains";
+import { getAddresses } from "@/lib/contracts";
+import { fmt, parseAmount } from "@/lib/format";
+import { Card, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
+import { useViewChain } from "@/components/ViewChain";
+import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
+import { AaveMarketCard, PulseCard } from "@/components/live/Live";
+import { VaultPreview } from "@/components/live/Previews";
+import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
+
+const ZERO: Address = "0x0000000000000000000000000000000000000000";
+
+export default function VaultPage() {
+  const { chainId, wrongNetwork } = useViewChain();
+  const { address } = useAccount();
+  const m = CHAIN_META[chainId];
+  const remote = CHAIN_META[m.remote];
+  const a = getAddresses(chainId);
+  const u = address ?? ZERO;
+  const [amount, setAmount] = useState("");
+  const value = parseAmount(amount, 6);
+
+  const { data } = useReadContracts({
+    allowFailure: true,
+    contracts: [
+      { address: m.vaultAsset, abi: erc20Abi, functionName: "balanceOf", args: [u], chainId },
+      { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "maxWithdraw", args: [u], chainId },
+      { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "totalAssets", chainId },
+      { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "maxDeposit", args: [u], chainId },
+      { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "balanceOf", args: [u], chainId },
+      { address: a.vault ?? ZERO, abi: ascendVaultAbi, functionName: "availableLiquidity", chainId },
+    ],
+    query: { enabled: !!a.vault },
+  });
+  const r = (i: number) => (data?.[i]?.status === "success" ? (data[i].result as bigint) : undefined);
+  const { data: remotePos } = useReadContract({
+    address: a.messenger,
+    abi: ascendMessengerAbi,
+    functionName: "remotePositions",
+    args: address ? [address, remote.ccipSelector] : undefined,
+    chainId,
+    query: { enabled: !!a.messenger && !!address },
+  });
+  const { data: syncFee } = useReadContract({
+    address: a.messenger,
+    abi: ascendMessengerAbi,
+    functionName: "quoteSync",
+    args: address ? [remote.ccipSelector, address] : undefined,
+    chainId,
+    query: { enabled: !!a.messenger && !!address },
+  });
+  const dep = useWriteContract();
+  const wd = useWriteContract();
+  const { data: peer } = useReadContract({
+    address: a.messenger,
+    abi: ascendMessengerAbi,
+    functionName: "peers",
+    args: [remote.ccipSelector],
+    chainId,
+    query: { enabled: !!a.messenger },
+  });
+  const linked = peer !== undefined && peer !== ZERO;
+  const sync = useWriteContract();
+  const kind = useWriteContract();
+  const shares = r(4);
+  const position = r(1);
+
+  return (
+    <div>
+      <PageHeader
+        title="USDC Vault"
+        subtitle="A non-custodial ERC-4626 vault that supplies USDC to a lending market. Withdraw any time; no admin can move vault assets. Any interest is whatever the underlying market pays — variable, possibly zero, and not promised by Ascend."
+      />
+      {a.vault && (
+      <div className={`mb-4 rounded-xl border px-4 py-3 text-sm ${m.lendingIsMock ? "border-warn/60 bg-warn/10 text-warn" : "border-line bg-ink/60 text-sage"}`}>
+        <strong>Lending market on {m.name}:</strong> {m.lendingMarketLabel}.{" "}
+        {m.lendingIsMock
+          ? "Aave v3 has no deployment on Polygon Amoy, so this vault uses a clearly labelled mock market that only exists to exercise the flow. It accrues nothing on its own."
+          : "Deposits are supplied to Aave v3's public testnet market; the vault holds the resulting aTokens."}{" "}
+        Vault asset: <strong>{m.vaultAssetLabel}</strong> — get it from {m.vaultAssetSource}
+      </div>
+      )}
+      {wrongNetwork ? (
+        <WrongNetwork />
+      ) : (
+        <RequireDeployed
+          chainId={chainId}
+          need={["vault", "messenger"]}
+          feature="USDC vault"
+          gate="vault"
+          action="Deposit"
+          summary="Deposit USDC into a non-custodial vault that supplies it to a lending market. Withdraw any time."
+          preview={<VaultPreview chainId={chainId} />}
+          live={chainId === 84532 ? <><AaveMarketCard /><PulseCard chainId={chainId} /></> : <PulseCard chainId={chainId} />}
+        >
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card title={`Vault on ${m.name}`}>
+              <Row label={`Wallet ${m.vaultAssetLabel}`} value={fmt(r(0), 6)} />
+              <Row label="Withdrawable now" value={fmt(position, 6)} />
+              <Row label="Vault total (incl. supplied)" value={fmt(r(2), 6, 2)} />
+              <Row label="Market liquidity available to the vault" value={fmt(r(5), 6, 2)} />
+              <Row label="Deposit room (testnet cap)" value={fmt(r(3), 6, 2)} />
+              <input className={`${inputCls} mt-3`} inputMode="decimal" placeholder="USDC amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <NeedsWallet>
+                  <ApproveGate token={m.vaultAsset} spender={a.vault} amount={value} chainId={chainId} symbol="USDC">
+                    <button className={btnCls} disabled={!value || dep.isPending} onClick={() => dep.writeContract({ address: a.vault!, abi: ascendVaultAbi, functionName: "deposit", args: [value!, address!], chainId })}>
+                      Deposit
+                    </button>
+                  </ApproveGate>
+                  <button className={btnGhostCls} disabled={!value || wd.isPending} onClick={() => wd.writeContract({ address: a.vault!, abi: ascendVaultAbi, functionName: "withdraw", args: [value!, address!, address!], chainId })}>
+                    Withdraw
+                  </button>
+                </NeedsWallet>
+              </div>
+              <TxStatus hash={dep.data} error={dep.error} chainId={chainId} />
+              <TxStatus hash={wd.data} error={wd.error} chainId={chainId} />
+              <TxStatus hash={kind.data} error={kind.error} chainId={chainId} />
+              <details className="mt-3 text-xs text-slate">
+                <summary className="cursor-pointer text-sage">Exit even if the market is fully borrowed</summary>
+                <p className="mt-2">
+                  If the lending market temporarily lacks cash, &ldquo;Withdrawable now&rdquo; can be lower than your position. &ldquo;Redeem in kind&rdquo; burns all your vault shares and sends you your
+                  pro-rata receipt tokens (aTokens) directly, which you can redeem on the market later.
+                </p>
+                <NeedsWallet>
+                  <button
+                    className={`${btnGhostCls} mt-2`}
+                    disabled={!shares || kind.isPending}
+                    onClick={() => kind.writeContract({ address: a.vault!, abi: ascendVaultAbi, functionName: "redeemInKind", args: [shares!, address!, address!], chainId })}
+                  >
+                    Redeem all shares in kind
+                  </button>
+                </NeedsWallet>
+              </details>
+            </Card>
+            <Card title="Cross-chain position (CCIP)">
+              <Row label={`Mirrored from ${remote.name}: assets`} value={remotePos ? fmt(remotePos[1], 6) : "—"} />
+              <Row label="Snapshot time" value={remotePos && remotePos[2] > 0n ? new Date(Number(remotePos[2]) * 1000).toLocaleString() : "—"} />
+              <Row label={`Fee to publish this chain's position (${m.nativeSymbol})`} value={syncFee !== undefined ? fmt(syncFee, 18, 6) : "—"} />
+              <div className="mt-3">
+                <NeedsWallet>
+                  <button
+                    className={btnCls}
+                    disabled={!linked || syncFee === undefined || sync.isPending}
+                    onClick={() => sync.writeContract({ address: a.messenger!, abi: ascendMessengerAbi, functionName: "syncPosition", args: [remote.ccipSelector], value: syncFee!, chainId })}
+                  >
+                    Publish my position to {remote.short}
+                  </button>
+                  <TxStatus hash={sync.data} error={sync.error} chainId={chainId} ccip />
+                </NeedsWallet>
+              </div>
+              {peer !== undefined && !linked && <p className="mt-2 text-xs text-warn">Opens once {remote.name} is deployed and linked. Your deposits and withdrawals on this chain work now.</p>}
+              <p className="mt-2 text-[11px] text-slate">Sends data only (your shares/assets snapshot). No tokens move across chains in this step.</p>
+            </Card>
+          </div>
+        </RequireDeployed>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,249 @@
+@import "tailwindcss";
+
+/*
+ * Ascend v2 theme.
+ * Brand (from the original logo + site): deep navy, cyan → mint gradient.
+ * Space layer: the nebula from the original Staking page (violet / crimson / blue) over a deep-space
+ * gradient, with a canvas starfield (components/SpaceBackground.tsx). Panels are translucent glass.
+ */
+@theme {
+  --color-ink: #050b14;
+  --color-space: #030710;
+  --color-panel: #0c1a26;
+  --color-panel-2: #16293a;
+  --color-line: rgba(134, 255, 253, 0.16);
+  --color-line-strong: rgba(134, 255, 253, 0.34);
+  --color-charcoal: #242e38;
+  /* muted text: >= 7:1 on the darkest glass, so it stays AA over the nebula too */
+  --color-slate: #9fb3b0;
+  --color-cyan: #34dadb;
+  --color-aqua: #86fffd;
+  --color-mint: #7ce1a1;
+  --color-mint-soft: #b9fdd4;
+  --color-sage: #d8e2c1;
+  --color-violet: #8a2be2;
+  --color-orchid: #c58bff;
+  --color-danger: #ff8a8a;
+  --color-warn: #ffc857;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-poppins), var(--font-inter), ui-sans-serif, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --glass-bg: rgba(10, 22, 34, 0.58);
+  --glass-bg-strong: rgba(8, 18, 29, 0.78);
+  --glass-border: rgba(160, 235, 245, 0.16);
+  --glow-cyan: rgba(52, 218, 219, 0.35);
+}
+
+html {
+  background: var(--color-space);
+}
+body {
+  background: transparent; /* the fixed .space-bg layer shows through */
+  color: #e9f6f3;
+}
+
+body {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(52, 218, 219, 0.35);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-aqua);
+  outline-offset: 2px;
+}
+
+/* slim themed scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(134, 255, 253, 0.28) transparent;
+}
+
+/* ---- Space background (fixed, behind everything) ---- */
+.space-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 700px at 82% -8%, rgba(52, 218, 219, 0.16), transparent 62%),
+    radial-gradient(900px 600px at -8% 18%, rgba(138, 43, 226, 0.18), transparent 60%),
+    radial-gradient(1000px 700px at 50% 120%, rgba(124, 225, 161, 0.1), transparent 60%),
+    linear-gradient(180deg, #02050c 0%, #060f1c 55%, #040a14 100%);
+}
+.space-nebula {
+  position: absolute;
+  inset: -4%;
+  background: url("/space/nebula.webp") center / cover no-repeat;
+  opacity: 0.72;
+  filter: saturate(1.1);
+  transform: translate3d(0, var(--space-shift, 0px), 0) scale(1.06);
+  will-change: transform;
+  animation: nebula-drift 160s ease-in-out infinite alternate;
+}
+/* vignette: darkens the edges + keeps content areas calm so text stays readable */
+.space-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    /* calm centre column (where text lives), nebula glows at the sides */
+    linear-gradient(90deg, transparent 0%, rgba(3, 7, 16, 0.46) 24%, rgba(3, 7, 16, 0.46) 76%, transparent 100%),
+    radial-gradient(ellipse at 50% 38%, rgba(3, 7, 16, 0.25) 0%, rgba(3, 7, 16, 0.55) 70%, rgba(3, 7, 16, 0.85) 100%),
+    linear-gradient(180deg, rgba(3, 7, 16, 0.5), rgba(3, 7, 16, 0.12) 30%, rgba(3, 7, 16, 0.5));
+}
+.space-stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@keyframes nebula-drift {
+  from {
+    translate: -1.2% 0;
+    scale: 1;
+  }
+  to {
+    translate: 1.2% -0.8%;
+    scale: 1.05;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .space-nebula {
+    animation: none;
+  }
+}
+
+/* ---- Glass ---- */
+.glass {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0) 38%),
+    var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 18px 50px -18px rgba(0, 0, 0, 0.75),
+    0 0 0 1px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+.glass-float {
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .glass-float:hover {
+    transform: translateY(-2px);
+    border-color: var(--color-line-strong);
+    box-shadow:
+      0 24px 60px -18px rgba(0, 0, 0, 0.8),
+      0 0 40px -12px var(--glow-cyan),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+}
+/* no blur support / data-saver: fall back to a more opaque panel so contrast holds */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass-bg-strong);
+  }
+}
+.glass-bar {
+  background: linear-gradient(180deg, rgba(6, 14, 24, 0.82), rgba(6, 14, 24, 0.62));
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+}
+
+/* ---- Brand helpers ---- */
+/* in the components layer so Tailwind utilities (e.g. disabled:bg-none) can override them */
+@layer components {
+  .brand-gradient {
+    background-image: linear-gradient(90deg, var(--color-cyan), var(--color-mint));
+  }
+  .btn-glow {
+    box-shadow: 0 8px 24px -10px var(--glow-cyan), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .btn-glow:not(:disabled):hover {
+    box-shadow: 0 10px 30px -8px rgba(52, 218, 219, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+}
+.brand-text {
+  background-image: linear-gradient(90deg, var(--color-aqua), var(--color-mint));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.nav-glow-line {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(138, 43, 226, 0.7), rgba(52, 218, 219, 0.85), rgba(124, 225, 161, 0.7), transparent);
+  box-shadow: 0 0 14px rgba(52, 218, 219, 0.45);
+}
+.logo-glow {
+  filter: drop-shadow(0 0 10px rgba(52, 218, 219, 0.45));
+}
+/* fade at the edges of the horizontally scrollable mobile nav */
+.nav-fade {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent 100%);
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* native <select> popups follow the dark scheme */
+select option {
+  background: #0c1a26;
+  color: #e9f6f3;
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --glass-bg: rgba(6, 14, 22, 0.88);
+    --glass-border: rgba(160, 235, 245, 0.4);
+  }
+  .space-nebula {
+    opacity: 0.25;
+  }
+}
+
+/* ---- Landing hero ---- */
+.hero-orbit {
+  animation: orbit-spin 60s linear infinite;
+}
+.hero-orbit-2 {
+  animation-duration: 90s;
+  animation-direction: reverse;
+}
+@keyframes orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-orbit {
+    animation: none;
+  }
+}
+
+/* keep the connect button on one line on narrow phones */
+.rk-connect button {
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .rk-connect button {
+    font-size: 14px !important;
+    height: 40px !important;
+    padding: 0 12px !important;
+  }
+}
