@@ -165,7 +165,7 @@ Do not set the Production Branch back to `main` before the merge: a Git producti
 `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` is set on the Vercel project for **Production** and **Preview** (public Reown client ID, not a secret). Redeploy after any change; Next inlines `NEXT_PUBLIC_*` at build time.
 
 ## Testnet contracts
-Deployed and linked on both chains (addresses: `deployments/README.md`). `scripts/deploy-testnets.sh` is gated by a preflight that must pass on **both** chains before anything is broadcast (see README "Testnet deployment" for amounts) and is safe to re-run.
+Deployed and linked on all seven chains (addresses, lane matrix and the `--skip-simulation --gas-estimate-multiplier 125` deploy note for Sepolia-family chains: `deployments/README.md`). Add a chain with `forge script script/Deploy.s.sol:DeployAscend --rpc-url <alias> --keystore ... --broadcast --skip-simulation --gas-estimate-multiplier 125`, then `ConfigureRemote` on every chain that shares a lane with it. `scripts/deploy-testnets.sh` is gated by a preflight that must pass on **both** chains before anything is broadcast (see README "Testnet deployment" for amounts) and is safe to re-run.
 
 ### Getting testnet funds (no Ascend account needed)
 | Need | Source | Requirements (checked 2026-12-04) |
