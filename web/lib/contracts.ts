@@ -1,5 +1,5 @@
 import { isAddress, type Address } from "viem";
-import { baseSepolia, polygonAmoy } from "viem/chains";
+import { arbitrumSepolia, baseSepolia, lineaSepolia, optimismSepolia, polygonAmoy, robinhoodTestnet, sepolia } from "viem/chains";
 import type { SupportedChainId } from "./chains";
 import { DEPLOYMENTS } from "./deployments.generated";
 
@@ -39,6 +39,12 @@ const ADDRESSES: Record<SupportedChainId, AscendAddresses> = {
     messenger: addr(process.env.NEXT_PUBLIC_POLYGON_AMOY_MESSENGER),
     pool: addr(process.env.NEXT_PUBLIC_POLYGON_AMOY_POOL),
   },
+  // Newer chains read /deployments only (no per-address env overrides).
+  [sepolia.id]: {},
+  [arbitrumSepolia.id]: {},
+  [optimismSepolia.id]: {},
+  [lineaSepolia.id]: {},
+  [robinhoodTestnet.id]: {},
 };
 
 export function getAddresses(chainId: SupportedChainId): AscendAddresses {

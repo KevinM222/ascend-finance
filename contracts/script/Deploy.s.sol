@@ -171,7 +171,13 @@ contract DeployAscend is Script {
         if (reg.getPool(address(d.asc)) != address(d.pool)) reg.setPool(address(d.asc), address(d.pool));
     }
 
+    /// @dev Chains with no Chainlink feeds (Robinhood Chain Testnet): no oracle guard, no vault, no messenger.
+    function _noFeeds(NetworkConfig.Config memory c) internal pure returns (bool) {
+        return c.usdcUsdFeed == address(0);
+    }
+
     function _deployOracles(NetworkConfig.Config memory c, Deployed memory d) internal {
+        if (_noFeeds(c)) return;
         address a = _have("UsdcUsdOracle");
         d.usdcFeed = a != address(0)
             ? PriceFeedConsumer(a)
@@ -199,10 +205,12 @@ contract DeployAscend is Script {
         d.staking = a != address(0) ? AscendStaking(a) : new AscendStaking(IERC20(address(d.asc)), deployer);
         a = _have("DEX");
         d.dex = a != address(0) ? AscendDEX(a) : new AscendDEX(IAscendStaking(address(d.staking)), deployer);
-        if (address(d.dex.priceFeeds(c.usdc)) != address(d.usdcFeed)) d.dex.setPriceFeed(c.usdc, d.usdcFeed);
-        // WETH: ETH/USD. WPOL: POL/USD derived from LINK/USD and LINK/POL — DECISIONS D-13.
-        if (address(d.dex.priceFeeds(c.wrappedNative)) != address(d.nativeFeed)) {
-            d.dex.setPriceFeed(c.wrappedNative, d.nativeFeed);
+        if (!_noFeeds(c)) {
+            if (address(d.dex.priceFeeds(c.usdc)) != address(d.usdcFeed)) d.dex.setPriceFeed(c.usdc, d.usdcFeed);
+            // WETH: ETH/USD. WPOL: POL/USD derived from LINK/USD and LINK/POL — DECISIONS D-13.
+            if (address(d.dex.priceFeeds(c.wrappedNative)) != address(d.nativeFeed)) {
+                d.dex.setPriceFeed(c.wrappedNative, d.nativeFeed);
+            }
         }
         if (d.dex.tiers().length == 0) {
             AscendDEX.Tier[] memory tiers = new AscendDEX.Tier[](3);
@@ -213,11 +221,13 @@ contract DeployAscend is Script {
         }
         address[3] memory rt = [c.usdc, c.wrappedNative, address(d.asc)];
         for (uint256 i; i < 3; i++) {
+            if (rt[i] == address(0)) continue; // no USDC on feed-less chains
             if (!d.staking.isRewardToken(rt[i])) d.staking.addRewardToken(rt[i]);
         }
     }
 
     function _deployVault(NetworkConfig.Config memory c, address deployer, Deployed memory d) internal {
+        if (_noFeeds(c)) return; // vault needs a USDC asset + USD feed; messenger needs the vault
         address v = _have("Vault");
         if (v != address(0)) {
             d.vault = AscendVault(v);
@@ -295,56 +305,74 @@ contract DeployAscend is Script {
     }
 }
 
-/// @notice Step 2 (after BOTH chains are deployed): link CCIP pools + messengers with rate limits.
-///   Addresses default to ../deployments/<local>.json and ../deployments/<remote>.json; env
-///   LOCAL_POOL, LOCAL_MESSENGER, REMOTE_POOL, REMOTE_TOKEN, REMOTE_MESSENGER override them.
+/// @notice Step 2 (after the chains are deployed): link CCIP pools + messengers with rate limits.
+///   For every remote chain in NetworkConfig.lanes(local) whose deployment file exists (or only
+///   REMOTE_CHAIN_ID if set). Addresses come from ../deployments/<chainId>.json; env LOCAL_POOL,
+///   LOCAL_MESSENGER override the local ones.
 ///   RL_CAPACITY / RL_RATE (ASC wei; default 100_000 ASC bucket, refills ~1.16 ASC/s ≈ 100k/day)
 ///   Idempotent: already-applied chain config / peer is skipped, so it is safe to re-run.
+///   NEVER locks peers and never hands over ownership.
 contract ConfigureRemote is Script {
-    function _fromFile(uint256 chainId, string memory key, string memory envKey) internal view returns (address) {
-        address e = vm.envOr(envKey, address(0));
-        if (e != address(0)) return e;
-        string memory j = vm.readFile(
-            string.concat(vm.envOr("DEPLOYMENTS_DIR", string("../deployments")), "/", vm.toString(chainId), ".json")
-        );
-        return vm.parseJsonAddress(j, string.concat(".", key));
+    function _file(uint256 chainId) internal view returns (string memory) {
+        return string.concat(vm.envOr("DEPLOYMENTS_DIR", string("../deployments")), "/", vm.toString(chainId), ".json");
+    }
+
+    function _opt(uint256 chainId, string memory key) internal view returns (address) {
+        try vm.readFile(_file(chainId)) returns (string memory j) {
+            string memory k = string.concat(".", key);
+            if (!vm.keyExistsJson(j, k)) return address(0);
+            return vm.parseJsonAddress(j, k);
+        } catch {
+            return address(0);
+        }
+    }
+
+    function _local(uint256 chainId, string memory key, string memory envKey) internal view returns (address a) {
+        a = vm.envOr(envKey, address(0));
+        if (a == address(0)) a = _opt(chainId, key);
     }
 
     function run() external {
-        NetworkConfig.Config memory c = NetworkConfig.get(block.chainid);
-        uint256 remoteId =
-            block.chainid == NetworkConfig.BASE_SEPOLIA ? NetworkConfig.POLYGON_AMOY : NetworkConfig.BASE_SEPOLIA;
-        TokenPool localPool = TokenPool(_fromFile(block.chainid, "TokenPool", "LOCAL_POOL"));
-        AscendMessenger localMessenger =
-            AscendMessenger(payable(_fromFile(block.chainid, "Messenger", "LOCAL_MESSENGER")));
-        address remotePool = _fromFile(remoteId, "TokenPool", "REMOTE_POOL");
-        address remoteToken = _fromFile(remoteId, "ASC", "REMOTE_TOKEN");
-        address remoteMessenger = _fromFile(remoteId, "Messenger", "REMOTE_MESSENGER");
+        uint256[] memory remotes = NetworkConfig.lanes(block.chainid);
+        uint256 only = vm.envOr("REMOTE_CHAIN_ID", uint256(0));
+        TokenPool localPool = TokenPool(_local(block.chainid, "TokenPool", "LOCAL_POOL"));
+        AscendMessenger localMessenger = AscendMessenger(payable(_local(block.chainid, "Messenger", "LOCAL_MESSENGER")));
 
         uint128 cap = uint128(vm.envOr("RL_CAPACITY", uint256(100_000e18)));
         uint128 rate = uint128(vm.envOr("RL_RATE", uint256(1_157_407_407_407_407_407))); // 100k/day
         RateLimiter.Config memory rl = RateLimiter.Config({isEnabled: true, capacity: cap, rate: rate});
 
         vm.startBroadcast();
-        if (!localPool.isSupportedChain(c.remoteChainSelector)) {
-            bytes[] memory remotePools = new bytes[](1);
-            remotePools[0] = abi.encode(remotePool);
-            TokenPool.ChainUpdate[] memory u = new TokenPool.ChainUpdate[](1);
-            u[0] = TokenPool.ChainUpdate({
-                remoteChainSelector: c.remoteChainSelector,
-                remotePoolAddresses: remotePools,
-                remoteTokenAddress: abi.encode(remoteToken),
-                outboundRateLimiterConfig: rl,
-                inboundRateLimiterConfig: rl
-            });
-            localPool.applyChainUpdates(new uint64[](0), u);
-        } else {
-            console2.log("pool already linked to remote chain; skipping");
-        }
-        if (localMessenger.peers(c.remoteChainSelector) != remoteMessenger) {
-            localMessenger.setPeer(c.remoteChainSelector, remoteMessenger);
-        } else {
-            console2.log("messenger peer already set; skipping");
+        for (uint256 i; i < remotes.length; i++) {
+            uint256 rid = remotes[i];
+            if (only != 0 && rid != only) continue;
+            address remotePool = _opt(rid, "TokenPool");
+            address remoteToken = _opt(rid, "ASC");
+            if (remotePool == address(0) || remoteToken == address(0)) {
+                console2.log("skip: no deployment file for chain", rid);
+                continue;
+            }
+            uint64 sel = NetworkConfig.get(rid).chainSelector;
+            if (!localPool.isSupportedChain(sel)) {
+                bytes[] memory remotePools = new bytes[](1);
+                remotePools[0] = abi.encode(remotePool);
+                TokenPool.ChainUpdate[] memory u = new TokenPool.ChainUpdate[](1);
+                u[0] = TokenPool.ChainUpdate({
+                    remoteChainSelector: sel,
+                    remotePoolAddresses: remotePools,
+                    remoteTokenAddress: abi.encode(remoteToken),
+                    outboundRateLimiterConfig: rl,
+                    inboundRateLimiterConfig: rl
+                });
+                localPool.applyChainUpdates(new uint64[](0), u);
+                console2.log("pool linked to chain", rid);
+            } else {
+                console2.log("pool already linked to chain", rid);
+            }
+            address remoteMessenger = _opt(rid, "Messenger");
+            if (address(localMessenger) != address(0) && remoteMessenger != address(0)) {
+                if (localMessenger.peers(sel) != remoteMessenger) localMessenger.setPeer(sel, remoteMessenger);
+            }
         }
         vm.stopBroadcast();
     }

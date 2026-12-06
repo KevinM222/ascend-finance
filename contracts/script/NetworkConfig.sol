@@ -7,16 +7,25 @@ pragma solidity 0.8.24;
 ///     https://docs.chain.link/ccip/directory/testnet  (API: docs.chain.link/api/ccip/v1/chains?environment=testnet)
 ///   - Data Feeds: https://docs.chain.link/data-feeds/price-feeds/addresses (reference-data-directory)
 ///   - USDC: Circle testnet USDC; WETH / WPOL: router.getWrappedNative()
+/// Chain list (7): Base Sepolia, Polygon Amoy (original pair) + Ethereum Sepolia, Arbitrum Sepolia, OP Sepolia,
+///   Linea Sepolia, Robinhood Chain Testnet. CCIP lanes verified against the directory API on 2026-12-06:
+///   all pairs exist except Linea<->{Arbitrum Sepolia, Base Sepolia, Polygon Amoy, Robinhood} and
+///   Robinhood<->{OP Sepolia, Linea}. See lanes().
 /// Mainnet chain ids are intentionally absent — every script reverts there.
 library NetworkConfig {
     uint256 internal constant BASE_SEPOLIA = 84532;
     uint256 internal constant POLYGON_AMOY = 80002;
+    uint256 internal constant ETHEREUM_SEPOLIA = 11155111;
+    uint256 internal constant ARBITRUM_SEPOLIA = 421614;
+    uint256 internal constant OP_SEPOLIA = 11155420;
+    uint256 internal constant LINEA_SEPOLIA = 59141;
+    uint256 internal constant ROBINHOOD_TESTNET = 46630;
 
     struct Config {
         string name;
         bool isHomeChain; // ASC initial supply is minted here
         uint64 chainSelector;
-        uint64 remoteChainSelector;
+        uint64 remoteChainSelector; // DEFAULT remote only (used by single-lane helper scripts); see lanes()
         address ccipRouter;
         address rmnProxy;
         address tokenAdminRegistry;
@@ -96,8 +105,196 @@ library NetworkConfig {
                 linkNativeFeed: 0x408D97c89c141e60872C0835e18Dd1E670CD8781, // "LINK/MATIC" (=LINK/POL), heartbeat 3600s
                 linkNativeMaxAge: 3_600 + 600
             });
+        } else if (chainId == ETHEREUM_SEPOLIA) {
+            c = Config({
+                name: "Ethereum Sepolia",
+                isHomeChain: false,
+                chainSelector: 16015286601757825753,
+                remoteChainSelector: 10344971235874465080, // default remote: Base Sepolia
+                ccipRouter: 0x0BF3dE8c5D3e8A2B34D2BEeB17ABfCeBaf363A59,
+                rmnProxy: 0xba3f6251de62dED61Ff98590cB2fDf6871FbB991,
+                tokenAdminRegistry: 0x95F29FEE11c5C55d26cCcf1DB6772DE953B37B82,
+                registryModuleOwnerCustom: 0xa3c796d480638d7476792230da1E2ADa86e031b0,
+                link: 0x779877A7B0D9E8603169DdbD7836e478b4624789,
+                wrappedNative: 0x097D90c9d3E0B50Ca60e1ae45F6A81010f9FB534,
+                usdc: 0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238,
+                usdcUsdFeed: 0xA2F78ab2355fe2f984D808B5CeE7FD0A93D5270E, // heartbeat 86400s
+                usdcUsdMaxAge: 86_400 + 3_600,
+                ethUsdFeed: 0x694AA1769357215DE4FAC081bf1f309aDC325306, // heartbeat 3600s
+                ethUsdMaxAge: 3_600 + 600,
+                sequencerUptimeFeed: address(0),
+                vaultAsset: 0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238, // Circle USDC; MOCK lending market
+                aavePool: address(0),
+                aaveAToken: address(0),
+                linkUsdFeed: address(0),
+                linkUsdMaxAge: 0,
+                linkNativeFeed: address(0),
+                linkNativeMaxAge: 0
+            });
+        } else if (chainId == ARBITRUM_SEPOLIA) {
+            c = Config({
+                name: "Arbitrum Sepolia",
+                isHomeChain: false,
+                chainSelector: 3478487238524512106,
+                remoteChainSelector: 10344971235874465080,
+                ccipRouter: 0x2a9C5afB0d0e4BAb2BCdaE109EC4b0c4Be15a165,
+                rmnProxy: 0x9527E2d01A3064ef6b50c1Da1C0cC523803BCFF2,
+                tokenAdminRegistry: 0x8126bE56454B628a88C17849B9ED99dd5a11Bd2f,
+                registryModuleOwnerCustom: 0xaD417c0611dBD225471D31F056b8B6beC1CBC153,
+                link: 0xb1D4538B4571d411F07960EF2838Ce337FE1E80E,
+                wrappedNative: 0xE591bf0A0CF924A0674d7792db046B23CEbF5f34,
+                usdc: 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d,
+                usdcUsdFeed: 0x0153002d20B96532C639313c2d54c3dA09109309, // heartbeat 86400s
+                usdcUsdMaxAge: 86_400 + 3_600,
+                ethUsdFeed: 0xd30e2101a97dcbAeBCBC04F14C3f624E67A35165, // heartbeat 120s
+                ethUsdMaxAge: 120 + 300,
+                sequencerUptimeFeed: address(0),
+                vaultAsset: 0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d,
+                aavePool: address(0),
+                aaveAToken: address(0),
+                linkUsdFeed: address(0),
+                linkUsdMaxAge: 0,
+                linkNativeFeed: address(0),
+                linkNativeMaxAge: 0
+            });
+        } else if (chainId == OP_SEPOLIA) {
+            c = Config({
+                name: "OP Sepolia",
+                isHomeChain: false,
+                chainSelector: 5224473277236331295,
+                remoteChainSelector: 10344971235874465080,
+                ccipRouter: 0x114A20A10b43D4115e5aeef7345a1A71d2a60C57,
+                rmnProxy: 0xb40A3109075965cc09E93719e33E748abf680dAe,
+                tokenAdminRegistry: 0x1d702b1FA12F347f0921C722f9D9166F00DEB67A,
+                registryModuleOwnerCustom: 0x6AfeDdaE519bA02985B4DD027b3f22298e1D828D,
+                link: 0xE4aB69C077896252FAFBD49EFD26B5D171A32410,
+                wrappedNative: 0x4200000000000000000000000000000000000006,
+                usdc: 0x5fd84259d66Cd46123540766Be93DFE6D43130D7,
+                usdcUsdFeed: 0x6e44e50E3cc14DD16e01C590DC1d7020cb36eD4C, // heartbeat 1200s
+                usdcUsdMaxAge: 1_200 + 600,
+                ethUsdFeed: 0x61Ec26aA57019C486B10502285c5A3D4A4750AD7, // heartbeat 1200s
+                ethUsdMaxAge: 1_200 + 600,
+                sequencerUptimeFeed: address(0),
+                vaultAsset: 0x5fd84259d66Cd46123540766Be93DFE6D43130D7,
+                aavePool: address(0),
+                aaveAToken: address(0),
+                linkUsdFeed: address(0),
+                linkUsdMaxAge: 0,
+                linkNativeFeed: address(0),
+                linkNativeMaxAge: 0
+            });
+        } else if (chainId == LINEA_SEPOLIA) {
+            c = Config({
+                name: "Linea Sepolia",
+                isHomeChain: false,
+                chainSelector: 5719461335882077547,
+                remoteChainSelector: 16015286601757825753, // default remote: Ethereum Sepolia (Linea has lanes only to Sepolia + OP Sepolia)
+                ccipRouter: 0xB4431A6c63F72916151fEA2864DBB13b8ce80E8a,
+                rmnProxy: 0xb550D73F428C08441E4d92d762CceE5F39b1c608,
+                tokenAdminRegistry: 0x5B5179082056227721031C2ef1c45049864D0149,
+                registryModuleOwnerCustom: 0xeabcDfdc6dA2c66144f150CbD1eDa54c842B67B3,
+                link: address(0), // not used: fees are paid in native
+                wrappedNative: 0x06565ed324Ee9fb4DB0FF80B7eDbE4Cb007555a3,
+                usdc: 0xFEce4462D57bD51A6A552365A011b95f0E16d9B7,
+                usdcUsdFeed: 0x0ddB6F6D80479aDF3708e7CDd70bEc7aF3efdfc0, // heartbeat 86400s
+                usdcUsdMaxAge: 86_400 + 3_600,
+                ethUsdFeed: 0x0B553921D3282250f0FB1D1EF2aA71365A7624bc, // heartbeat 86400s
+                ethUsdMaxAge: 86_400 + 3_600,
+                sequencerUptimeFeed: address(0),
+                vaultAsset: 0xFEce4462D57bD51A6A552365A011b95f0E16d9B7,
+                aavePool: address(0),
+                aaveAToken: address(0),
+                linkUsdFeed: address(0),
+                linkUsdMaxAge: 0,
+                linkNativeFeed: address(0),
+                linkNativeMaxAge: 0
+            });
+        } else if (chainId == ROBINHOOD_TESTNET) {
+            // CCIP-supported, but Chainlink publishes NO testnet data feeds for it (only mainnet), and there is
+            // no Circle USDC. The deploy script therefore skips the vault + messenger and the DEX oracle guard
+            // on this chain (see DeployAscend.noFeeds). Bridge ASC works through the token pool.
+            c = Config({
+                name: "Robinhood Chain Testnet",
+                isHomeChain: false,
+                chainSelector: 2032988798112970440,
+                remoteChainSelector: 10344971235874465080,
+                ccipRouter: 0x30D197C6F5bE050D5525dD94d01760FaCdB67e7C,
+                rmnProxy: 0x934c1B8f6913070528CC24081E0b78d57D3A97A3,
+                tokenAdminRegistry: 0xad4c7a1430D140Fc5121C0697B2f7Efc655c0070,
+                registryModuleOwnerCustom: 0x00094197A82faDE614C214CFE27719dEDa898686,
+                link: address(0),
+                wrappedNative: 0x7943e237c7F95DA44E0301572D358911207852Fa,
+                usdc: address(0),
+                usdcUsdFeed: address(0),
+                usdcUsdMaxAge: 0,
+                ethUsdFeed: address(0),
+                ethUsdMaxAge: 0,
+                sequencerUptimeFeed: address(0),
+                vaultAsset: address(0),
+                aavePool: address(0),
+                aaveAToken: address(0),
+                linkUsdFeed: address(0),
+                linkUsdMaxAge: 0,
+                linkNativeFeed: address(0),
+                linkNativeMaxAge: 0
+            });
         } else {
             revert UnsupportedChain(chainId);
         }
+    }
+
+    /// @notice Remote chains this chain has a CCIP lane to (both directions exist in the Chainlink directory).
+    function lanes(uint256 chainId) internal pure returns (uint256[] memory r) {
+        if (chainId == BASE_SEPOLIA || chainId == POLYGON_AMOY) {
+            // fully connected except Linea
+            r = new uint256[](4);
+            r[0] = chainId == BASE_SEPOLIA ? POLYGON_AMOY : BASE_SEPOLIA;
+            r[1] = ETHEREUM_SEPOLIA;
+            r[2] = ARBITRUM_SEPOLIA;
+            r[3] = OP_SEPOLIA;
+            r = _plus(r, ROBINHOOD_TESTNET);
+        } else if (chainId == ETHEREUM_SEPOLIA) {
+            r = new uint256[](6);
+            r[0] = BASE_SEPOLIA;
+            r[1] = POLYGON_AMOY;
+            r[2] = ARBITRUM_SEPOLIA;
+            r[3] = OP_SEPOLIA;
+            r[4] = LINEA_SEPOLIA;
+            r[5] = ROBINHOOD_TESTNET;
+        } else if (chainId == ARBITRUM_SEPOLIA) {
+            r = new uint256[](5);
+            r[0] = BASE_SEPOLIA;
+            r[1] = POLYGON_AMOY;
+            r[2] = ETHEREUM_SEPOLIA;
+            r[3] = OP_SEPOLIA;
+            r[4] = ROBINHOOD_TESTNET;
+        } else if (chainId == OP_SEPOLIA) {
+            r = new uint256[](5);
+            r[0] = BASE_SEPOLIA;
+            r[1] = POLYGON_AMOY;
+            r[2] = ETHEREUM_SEPOLIA;
+            r[3] = ARBITRUM_SEPOLIA;
+            r[4] = LINEA_SEPOLIA;
+        } else if (chainId == LINEA_SEPOLIA) {
+            r = new uint256[](2);
+            r[0] = ETHEREUM_SEPOLIA;
+            r[1] = OP_SEPOLIA;
+        } else if (chainId == ROBINHOOD_TESTNET) {
+            r = new uint256[](4);
+            r[0] = BASE_SEPOLIA;
+            r[1] = POLYGON_AMOY;
+            r[2] = ETHEREUM_SEPOLIA;
+            r[3] = ARBITRUM_SEPOLIA;
+        } else {
+            revert UnsupportedChain(chainId);
+        }
+    }
+
+    function _plus(uint256[] memory a, uint256 x) private pure returns (uint256[] memory r) {
+        r = new uint256[](a.length + 1);
+        for (uint256 i; i < a.length; i++) {
+            r[i] = a[i];
+        }
+        r[a.length] = x;
     }
 }

@@ -111,7 +111,7 @@ export function AaveMarketCard() {
   );
 }
 
-/** The connected wallet's real balances on both testnets. */
+/** The connected wallet's real balances on the selected testnet. */
 export function WalletCard({ address }: { address?: Address }) {
   const [chain, setChain] = useState<SupportedChainId>(SUPPORTED_CHAINS[0].id);
   const m = CHAIN_META[chain];
@@ -137,7 +137,7 @@ export function WalletCard({ address }: { address?: Address }) {
       }
     >
       {!address ? (
-        <p className="text-sm text-slate">Connect a wallet to see your balances on Base Sepolia and Polygon Amoy.</p>
+        <p className="text-sm text-slate">Connect a wallet to see your balances on Ascend's supported testnets.</p>
       ) : (
         <div data-testid={`wallet-${chain}`}>
           <Row label={`${m.nativeSymbol} (gas)`} value={w.native === undefined ? <Skeleton /> : fmt(w.native, 18, 5)} />

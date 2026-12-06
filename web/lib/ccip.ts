@@ -1,6 +1,6 @@
 import { concat, encodeAbiParameters, zeroAddress, type Address, type Hex } from "viem";
 import type { SupportedChainId } from "./chains";
-import { baseSepolia, polygonAmoy } from "viem/chains";
+import { arbitrumSepolia, baseSepolia, lineaSepolia, optimismSepolia, polygonAmoy, robinhoodTestnet, sepolia } from "viem/chains";
 
 /** Client.GENERIC_EXTRA_ARGS_V2_TAG = bytes4(keccak256("CCIP EVMExtraArgsV2")) */
 export const GENERIC_EXTRA_ARGS_V2_TAG: Hex = "0x181dcf10";
@@ -54,8 +54,13 @@ export function receivedAmount(sent: bigint): bigint {
  * so these are labelled estimates, not commitments.
  */
 export const ESTIMATED_ARRIVAL: Record<SupportedChainId, { minutes: [number, number]; note: string }> = {
-  [baseSepolia.id]: { minutes: [20, 30], note: "Waits for Base Sepolia finality (~18 min), then Chainlink delivers on Polygon Amoy." },
-  [polygonAmoy.id]: { minutes: [20, 30], note: "Waits for Polygon Amoy finality (~17 min), then Chainlink delivers on Base Sepolia." },
+  [baseSepolia.id]: { minutes: [20, 30], note: "Waits for Base Sepolia finality (~18 min), then Chainlink delivers on the destination chain." },
+  [polygonAmoy.id]: { minutes: [20, 30], note: "Waits for Polygon Amoy finality (~17 min), then Chainlink delivers on the destination chain." },
+  [sepolia.id]: { minutes: [15, 25], note: "Waits for Ethereum Sepolia finality (~13 min), then Chainlink delivers on the destination chain." },
+  [arbitrumSepolia.id]: { minutes: [20, 35], note: "Waits for Arbitrum Sepolia finality (follows Ethereum Sepolia), then Chainlink delivers on the destination chain." },
+  [optimismSepolia.id]: { minutes: [20, 35], note: "Waits for OP Sepolia finality (follows Ethereum Sepolia), then Chainlink delivers on the destination chain." },
+  [lineaSepolia.id]: { minutes: [20, 60], note: "Waits for Linea Sepolia finality, which can take longer than other testnets, then Chainlink delivers on the destination chain." },
+  [robinhoodTestnet.id]: { minutes: [20, 40], note: "Waits for Robinhood Chain Testnet finality (an Arbitrum Orbit chain on Ethereum Sepolia), then Chainlink delivers on the destination chain." },
 };
 
 export function etaLabel(source: SupportedChainId): string {

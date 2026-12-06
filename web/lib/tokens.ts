@@ -1,4 +1,4 @@
-import type { Address } from "viem";
+import { zeroAddress, type Address } from "viem";
 import { CHAIN_META, type SupportedChainId } from "./chains";
 import { getAddresses } from "./contracts";
 
@@ -14,9 +14,9 @@ export function tokensFor(chainId: SupportedChainId): TokenInfo[] {
   const list: TokenInfo[] = [
     { symbol: "USDC", address: m.usdc, decimals: 6 },
     { symbol: m.wrappedNativeSymbol, address: m.wrappedNative, decimals: 18 },
-  ];
+  ].filter((t) => t.address !== zeroAddress); // Robinhood testnet has no USDC
   // On Base Sepolia the vault uses Aave's test USDC, which is a different token from Circle USDC.
-  if (m.vaultAsset.toLowerCase() !== m.usdc.toLowerCase()) {
+  if (m.vaultAsset !== zeroAddress && m.vaultAsset.toLowerCase() !== m.usdc.toLowerCase()) {
     list.push({ symbol: "USDC (Aave testnet)", address: m.vaultAsset, decimals: 6 });
   }
   const asc = getAddresses(chainId).asc;

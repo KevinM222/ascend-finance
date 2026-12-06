@@ -96,7 +96,7 @@ export function WrongNetwork() {
   const { switchChain, isPending, error } = useSwitchChain();
   return (
     <Notice tone="danger">
-      <p>Your wallet is on an unsupported network. Ascend runs on testnets only: switch to Base Sepolia or Polygon Amoy.</p>
+      <p>Your wallet is on an unsupported network. Ascend runs on testnets only: switch to one of the supported testnets (Base, Polygon Amoy, Ethereum Sepolia, Arbitrum Sepolia, OP Sepolia, Linea Sepolia or Robinhood Chain Testnet).</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {SUPPORTED_CHAINS.map((c) => (
           <button

@@ -23,4 +23,71 @@ contract DeployScriptTest is Test {
         assertEq(p.remoteChainSelector, b.chainSelector);
         assertTrue(p.isHomeChain != b.isHomeChain);
     }
+
+    // ---- seven-chain mesh ----
+    function _all() internal pure returns (uint256[7] memory ids) {
+        ids = [
+            NetworkConfig.BASE_SEPOLIA,
+            NetworkConfig.POLYGON_AMOY,
+            NetworkConfig.ETHEREUM_SEPOLIA,
+            NetworkConfig.ARBITRUM_SEPOLIA,
+            NetworkConfig.OP_SEPOLIA,
+            NetworkConfig.LINEA_SEPOLIA,
+            NetworkConfig.ROBINHOOD_TESTNET
+        ];
+    }
+
+    function _has(uint256[] memory a, uint256 x) internal pure returns (bool) {
+        for (uint256 i; i < a.length; i++) {
+            if (a[i] == x) return true;
+        }
+        return false;
+    }
+
+    function test_LanesAreMutualAndSelfFree() public pure {
+        uint256[7] memory ids = _all();
+        for (uint256 i; i < 7; i++) {
+            uint256[] memory l = NetworkConfig.lanes(ids[i]);
+            assertFalse(_has(l, ids[i]), "no self lane");
+            for (uint256 j; j < l.length; j++) {
+                assertTrue(_has(NetworkConfig.lanes(l[j]), ids[i]), "lane must be mutual");
+                assertTrue(NetworkConfig.get(l[j]).chainSelector != 0, "remote configured");
+            }
+        }
+    }
+
+    function test_DirectoryLaneFacts() public pure {
+        // Chainlink CCIP directory, 2026-12-06: Linea only reaches Ethereum Sepolia + OP Sepolia;
+        // Robinhood does not reach OP Sepolia or Linea.
+        uint256[] memory linea = NetworkConfig.lanes(NetworkConfig.LINEA_SEPOLIA);
+        assertEq(linea.length, 2);
+        assertTrue(_has(linea, NetworkConfig.ETHEREUM_SEPOLIA) && _has(linea, NetworkConfig.OP_SEPOLIA));
+        uint256[] memory rh = NetworkConfig.lanes(NetworkConfig.ROBINHOOD_TESTNET);
+        assertFalse(_has(rh, NetworkConfig.OP_SEPOLIA));
+        assertFalse(_has(rh, NetworkConfig.LINEA_SEPOLIA));
+    }
+
+    function test_SelectorsAndRoutersUniqueAndHomeChainSingle() public pure {
+        uint256[7] memory ids = _all();
+        uint256 homes;
+        for (uint256 i; i < 7; i++) {
+            NetworkConfig.Config memory a = NetworkConfig.get(ids[i]);
+            if (a.isHomeChain) homes++;
+            assertTrue(a.ccipRouter != address(0) && a.rmnProxy != address(0) && a.tokenAdminRegistry != address(0));
+            for (uint256 j = i + 1; j < 7; j++) {
+                NetworkConfig.Config memory b = NetworkConfig.get(ids[j]);
+                assertTrue(a.chainSelector != b.chainSelector, "unique selector");
+                assertTrue(a.ccipRouter != b.ccipRouter, "unique router");
+            }
+        }
+        assertEq(homes, 1, "ASC supply is minted on exactly one chain");
+    }
+
+    function test_FeedlessChainIsExplicit() public pure {
+        // Robinhood testnet has no Chainlink data feeds and no USDC: deploy skips vault, messenger, oracle guard.
+        NetworkConfig.Config memory r = NetworkConfig.get(NetworkConfig.ROBINHOOD_TESTNET);
+        assertEq(r.usdcUsdFeed, address(0));
+        NetworkConfig.Config memory s = NetworkConfig.get(NetworkConfig.ETHEREUM_SEPOLIA);
+        assertTrue(s.usdcUsdFeed != address(0) && s.ethUsdFeed != address(0));
+    }
 }
