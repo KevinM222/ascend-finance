@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { erc20Abi, type Address } from "viem";
-import { useAccount, useBalance, useReadContract, useReadContracts, useSimulateContract, useWriteContract } from "wagmi";
+import { useAccount, useBalance, useReadContract, useReadContracts, useSimulateContract } from "wagmi";
 import { ascendMessengerAbi, ascendVaultAbi } from "@/lib/abis";
 import { CHAIN_META } from "@/lib/chains";
 import { getAddresses } from "@/lib/contracts";
@@ -15,7 +15,7 @@ import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
 import { AaveMarketCard, PulseCard } from "@/components/live/Live";
 import { VaultPreview } from "@/components/live/Previews";
-import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
+import { ApproveGate, NeedsWallet, TxStatus, useAppWrite } from "@/components/Tx";
 
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
 
@@ -97,8 +97,8 @@ export default function VaultPage() {
     chainId,
     query: { enabled: !!a.messenger && !!address },
   });
-  const dep = useWriteContract();
-  const wd = useWriteContract();
+  const dep = useAppWrite();
+  const wd = useAppWrite();
   const { data: peer } = useReadContract({
     address: a.messenger,
     abi: ascendMessengerAbi,
@@ -108,8 +108,8 @@ export default function VaultPage() {
     query: { enabled: !!a.messenger },
   });
   const linked = peer !== undefined && peer !== ZERO;
-  const sync = useWriteContract();
-  const kind = useWriteContract();
+  const sync = useAppWrite();
+  const kind = useAppWrite();
   const shares = r(4);
   const position = r(1);
   const plan = planWithdraw({ amount: value, shares, maxWithdraw: position, maxRedeem: r(6) });
@@ -225,9 +225,9 @@ export default function VaultPage() {
                   {withdrawMsg}
                 </p>
               )}
-              <TxStatus hash={dep.data} error={dep.error} chainId={chainId} />
-              <TxStatus hash={wd.data} error={wd.error} chainId={chainId} />
-              <TxStatus hash={kind.data} error={kind.error} chainId={chainId} />
+              <TxStatus hash={dep.data} error={dep.error} chainId={chainId} onRetry={dep.reset} />
+              <TxStatus hash={wd.data} error={wd.error} chainId={chainId} onRetry={wd.reset} />
+              <TxStatus hash={kind.data} error={kind.error} chainId={chainId} onRetry={kind.reset} />
               <details className="mt-3 text-xs text-slate">
                 <summary className="cursor-pointer text-sage">Exit even if the market is fully borrowed</summary>
                 <p className="mt-2">
@@ -263,7 +263,7 @@ export default function VaultPage() {
                       {syncFeeMsg} The messenger charges this fee in {m.nativeSymbol} only (it cannot be paid in LINK).
                     </p>
                   )}
-                  <TxStatus hash={sync.data} error={sync.error} chainId={chainId} ccip />
+                  <TxStatus hash={sync.data} error={sync.error} chainId={chainId} ccip onRetry={sync.reset} />
                 </NeedsWallet>
               </div>
               {peer !== undefined && !linked && <p className="mt-2 text-xs text-warn">Opens once {remote.name} is deployed and linked. Your deposits and withdrawals on this chain work now.</p>}

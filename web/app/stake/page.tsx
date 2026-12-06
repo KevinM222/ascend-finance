@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { erc20Abi, type Address } from "viem";
-import { useAccount, useReadContract, useReadContracts, useWriteContract } from "wagmi";
+import { useAccount, useReadContract, useReadContracts } from "wagmi";
 import { ascendDexAbi, ascendStakingAbi } from "@/lib/abis";
 import { getAddresses } from "@/lib/contracts";
 import { tokensFor } from "@/lib/tokens";
@@ -12,7 +12,7 @@ import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
 import { PriceCard, PulseCard } from "@/components/live/Live";
 import { StakePreview } from "@/components/live/Previews";
-import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
+import { ApproveGate, NeedsWallet, TxStatus, useAppWrite } from "@/components/Tx";
 
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
 
@@ -46,9 +46,9 @@ export default function StakePage() {
     contracts: known.map((t) => ({ address: a.staking ?? ZERO, abi: ascendStakingAbi, functionName: "earned", args: [u, t.address], chainId }) as const),
     query: { enabled: !!a.staking && !!address },
   });
-  const stake = useWriteContract();
-  const withdraw = useWriteContract();
-  const claim = useWriteContract();
+  const stake = useAppWrite();
+  const withdraw = useAppWrite();
+  const claim = useAppWrite();
 
   return (
     <div>
@@ -98,8 +98,8 @@ export default function StakePage() {
                   </button>
                 </NeedsWallet>
               </div>
-              <TxStatus hash={stake.data} error={stake.error} chainId={chainId} />
-              <TxStatus hash={withdraw.data} error={withdraw.error} chainId={chainId} />
+              <TxStatus hash={stake.data} error={stake.error} chainId={chainId} onRetry={stake.reset} />
+              <TxStatus hash={withdraw.data} error={withdraw.error} chainId={chainId} onRetry={withdraw.reset} />
               <p className="mt-2 text-[11px] text-slate">Adding to your stake restarts the 24h discount-eligibility timer (prevents flash-staking).</p>
             </Card>
             <Card title="Fee-discount tiers">
@@ -117,7 +117,7 @@ export default function StakePage() {
                   <button className={btnCls} disabled={claim.isPending} onClick={() => claim.writeContract({ address: a.staking!, abi: ascendStakingAbi, functionName: "getReward", chainId })}>
                     Claim
                   </button>
-                  <TxStatus hash={claim.data} error={claim.error} chainId={chainId} />
+                  <TxStatus hash={claim.data} error={claim.error} chainId={chainId} onRetry={claim.reset} />
                 </NeedsWallet>
               </div>
               <div className="mt-4">
