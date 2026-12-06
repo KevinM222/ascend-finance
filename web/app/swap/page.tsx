@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { erc20Abi, type Address } from "viem";
-import { useAccount, useReadContract, useSimulateContract, useWriteContract } from "wagmi";
+import { useAccount, useReadContract, useSimulateContract } from "wagmi";
 import { ascendDexAbi } from "@/lib/abis";
 import { humanizeError, isRevertError } from "@/lib/errors";
 import { checkSwapInputs, flipPayAmount, impactTier, priceImpactBps } from "@/lib/swap";
@@ -15,7 +15,7 @@ import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
 import { PriceCard, PulseCard } from "@/components/live/Live";
 import { SwapPreview } from "@/components/live/Previews";
-import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
+import { ApproveGate, NeedsWallet, TxStatus, WrapNativeHint, useAppWrite } from "@/components/Tx";
 import { TokenSelect } from "@/components/TokenSelect";
 
 /**
@@ -81,7 +81,7 @@ export default function SwapPage() {
   const quoteOut = q?.[0];
   const feeBps = q?.[1];
   const minOut = quoteOut !== undefined ? applySlippage(quoteOut, slippageBps) : undefined;
-  const { writeContract, data: hash, isPending, error } = useWriteContract();
+  const { writeContract, data: hash, isPending, error, reset } = useAppWrite();
   const { data: balance } = useReadContract({
     address: tIn.address, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, chainId, query: { enabled: !!address },
   });
@@ -217,7 +217,8 @@ export default function SwapPage() {
                   )}
                 </ApproveGate>
                 )}
-                <TxStatus hash={hash} error={error} chainId={chainId} />
+                <WrapNativeHint chainId={chainId} token={tIn.address} needed={amountIn} />
+                <TxStatus hash={hash} error={error} chainId={chainId} onRetry={reset} />
               </NeedsWallet>
             </div>
           </Card>

@@ -12,7 +12,6 @@ import {
   useBalance,
   useAccount,
   useReadContract,
-  useWriteContract,
 } from "wagmi";
 import { ccipRouterAbi } from "@/lib/abis";
 import { tokenPoolAbi } from "@/lib/tokenPoolAbi";
@@ -33,7 +32,7 @@ import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
 import { PulseCard } from "@/components/live/Live";
 import { BridgePreview } from "@/components/live/Previews";
-import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
+import { ApproveGate, NeedsWallet, TxStatus, useAppWrite } from "@/components/Tx";
 
 export default function BridgePage() {
   const { chainId, wrongNetwork } = useViewChain();
@@ -95,7 +94,7 @@ export default function BridgePage() {
     chainId,
     query: { enabled: !!message, refetchInterval: 30_000 },
   });
-  const send = useWriteContract();
+  const send = useAppWrite();
 
   const blocker = bridgeBlocker({
     amount: value,
@@ -314,12 +313,7 @@ export default function BridgePage() {
                     )}
                   </ApproveGate>
                 )}
-                <TxStatus
-                  hash={send.data}
-                  error={send.error}
-                  chainId={chainId}
-                  ccip
-                />
+                <TxStatus hash={send.data} error={send.error} chainId={chainId} ccip onRetry={send.reset} />
                 {send.data && (
                   <p className="mt-1 text-xs text-slate">
                     Sent from {src.name}. Your ASC should arrive on {dst.name}{" "}

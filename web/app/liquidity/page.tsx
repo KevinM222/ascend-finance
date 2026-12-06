@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useAccount, useReadContract, useWriteContract } from "wagmi";
+import { useAccount, useReadContract } from "wagmi";
 import { ascendDexAbi } from "@/lib/abis";
 import { getAddresses } from "@/lib/contracts";
 import { tokensFor } from "@/lib/tokens";
@@ -11,7 +11,7 @@ import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
 import { PriceCard, PulseCard } from "@/components/live/Live";
 import { LiquidityPreview } from "@/components/live/Previews";
-import { ApproveGate, NeedsWallet, TxStatus } from "@/components/Tx";
+import { ApproveGate, NeedsWallet, TxStatus, WrapNativeHint, useAppWrite } from "@/components/Tx";
 import { TokenSelect } from "@/components/TokenSelect";
 
 export default function LiquidityPage() {
@@ -44,8 +44,8 @@ export default function LiquidityPage() {
   const { data: pool } = useReadContract({ address: dex, abi: ascendDexAbi, functionName: "pools", args: id ? [id] : undefined, chainId, query: { enabled: enabled && !!id } });
   const totalShares = pool?.[2];
   const shares = parseAmount(sharesIn, 0);
-  const add = useWriteContract();
-  const rem = useWriteContract();
+  const add = useAppWrite();
+  const rem = useAppWrite();
 
   // Existing pool: fill the other side at the current ratio so the 1% min-amount check passes.
   const hasPool = !!reserves && reserves[0] > 0n && reserves[1] > 0n;
@@ -121,7 +121,9 @@ export default function LiquidityPage() {
                       ? "Amounts are matched to the pool's current ratio automatically; any excess of one token stays in your wallet."
                       : "No pool yet for this pair: your amounts set the starting price."}
                   </p>
-                  <TxStatus hash={add.data} error={add.error} chainId={chainId} />
+                  <WrapNativeHint chainId={chainId} token={tA.address} needed={a} />
+                  <WrapNativeHint chainId={chainId} token={tB.address} needed={b} />
+                  <TxStatus hash={add.data} error={add.error} chainId={chainId} onRetry={add.reset} />
                 </NeedsWallet>
               </div>
             </Card>
@@ -151,7 +153,7 @@ export default function LiquidityPage() {
                   >
                     {rem.isPending ? "Confirm in wallet…" : "Remove liquidity"}
                   </button>
-                  <TxStatus hash={rem.data} error={rem.error} chainId={chainId} />
+                  <TxStatus hash={rem.data} error={rem.error} chainId={chainId} onRetry={rem.reset} />
                 </NeedsWallet>
               </div>
             </Card>
