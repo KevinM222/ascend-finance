@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { erc20Abi, type Address } from "viem";
-import { useAccount, useReadContract, useReadContracts, useSimulateContract, useWriteContract } from "wagmi";
+import { useAccount, useBalance, useReadContract, useReadContracts, useSimulateContract, useWriteContract } from "wagmi";
 import { ascendMessengerAbi, ascendVaultAbi } from "@/lib/abis";
 import { CHAIN_META } from "@/lib/chains";
 import { getAddresses } from "@/lib/contracts";
 import { fmt, parseAmount, trimUnits } from "@/lib/format";
 import { humanizeError, isRevertError } from "@/lib/errors";
 import { planWithdraw, type WithdrawPlan } from "@/lib/vault";
+import { nativeFeeShortfall } from "@/lib/bridge";
 import { Card, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
@@ -64,6 +65,7 @@ export default function VaultPage() {
   const u = address ?? ZERO;
   const [amount, setAmount] = useState("");
   const value = parseAmount(amount, 6);
+  const { data: nativeBal } = useBalance({ address, chainId, query: { enabled: !!address } });
 
   const { data } = useReadContracts({
     allowFailure: true,
@@ -112,6 +114,8 @@ export default function VaultPage() {
   const position = r(1);
   const plan = planWithdraw({ amount: value, shares, maxWithdraw: position, maxRedeem: r(6) });
   const noPosition = !!address && shares === 0n;
+  const overDeposit = !!(value && r(0) !== undefined && value > r(0)!);
+  const syncFeeMsg = nativeFeeShortfall(syncFee, address ? nativeBal?.value : undefined, m.nativeSymbol);
   const depositMax = (() => {
     const bal = r(0);
     const room = r(3);
@@ -179,6 +183,11 @@ export default function VaultPage() {
               )}
               <div className="mt-3 grid grid-cols-2 items-start gap-2">
                 <NeedsWallet>
+                  {overDeposit ? (
+                    <button className={btnCls} disabled>
+                      Insufficient USDC balance
+                    </button>
+                  ) : (
                   <ApproveGate token={m.vaultAsset} spender={a.vault} amount={value} chainId={chainId} symbol="USDC">
                     {value && address ? (
                       <DepositAction
@@ -195,6 +204,7 @@ export default function VaultPage() {
                       </button>
                     )}
                   </ApproveGate>
+                  )}
                   {address && a.vault ? (
                     <WithdrawAction
                       vault={a.vault}
@@ -243,11 +253,16 @@ export default function VaultPage() {
                 <NeedsWallet>
                   <button
                     className={btnCls}
-                    disabled={!linked || syncFee === undefined || sync.isPending}
+                    disabled={!linked || syncFee === undefined || sync.isPending || !!syncFeeMsg}
                     onClick={() => sync.writeContract({ address: a.messenger!, abi: ascendMessengerAbi, functionName: "syncPosition", args: [remote.ccipSelector], value: syncFee!, chainId })}
                   >
-                    Publish my position to {remote.short}
+                    {syncFeeMsg ? `Need ${m.nativeSymbol} for the fee` : `Publish my position to ${remote.short}`}
                   </button>
+                  {syncFeeMsg && (
+                    <p className="mt-2 text-xs text-warn" role="alert">
+                      {syncFeeMsg} The messenger charges this fee in {m.nativeSymbol} only (it cannot be paid in LINK).
+                    </p>
+                  )}
                   <TxStatus hash={sync.data} error={sync.error} chainId={chainId} ccip />
                 </NeedsWallet>
               </div>

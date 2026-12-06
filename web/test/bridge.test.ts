@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeAbiParameters, zeroAddress } from "viem";
-import { bridgeBlocker } from "@/lib/bridge";
+import { bridgeBlocker, nativeFeeShortfall } from "@/lib/bridge";
 import { buildAscTransferMessage, etaLabel, receivedAmount } from "@/lib/ccip";
 import { humanizeError } from "@/lib/errors";
 
@@ -35,7 +35,7 @@ describe("bridgeBlocker", () => {
     expect(bridgeBlocker({ ...base, amount: 10n, ascBalance: 50n, rateLimitEnabled: true, rateLimitTokens: 5n })).toMatch(/rate-limit/));
   it("waits for a fee quote", () => expect(bridgeBlocker({ ...base, amount: 1n, ascBalance: 5n })).toMatch(/quote/));
   it("flags not enough native for the fee", () =>
-    expect(bridgeBlocker({ ...base, amount: 1n, ascBalance: 5n, fee: 10n, nativeBalance: 9n })).toMatch(/Not enough POL/));
+    expect(bridgeBlocker({ ...base, amount: 1n, ascBalance: 5n, fee: 10n, nativeBalance: 9n })).toMatch(/This step needs.*test POL.*wallet has/));
   it("flags not enough LINK for the fee", () =>
     expect(bridgeBlocker({ ...base, feeMode: "link", amount: 1n, ascBalance: 5n, fee: 10n, linkBalance: 1n })).toMatch(/LINK/));
   it("is ready when everything is covered", () =>
@@ -48,4 +48,19 @@ describe("humanizeError", () => {
   it("handles rate limit", () => expect(humanizeError({ message: "TokenRateLimitReached(1,2,3)" })).toMatch(/rate limit/));
   it("falls back to shortMessage", () => expect(humanizeError({ shortMessage: "weird" })).toBe("weird"));
   it("undefined for no error", () => expect(humanizeError(undefined)).toBeUndefined());
+});
+
+
+describe("nativeFeeShortfall (paymaster does not cover msg.value)", () => {
+  it("explains the exact fee vs the wallet balance", () => {
+    const m = nativeFeeShortfall(110000000000000n, 0n, "ETH");
+    expect(m).toMatch(/0\.00011 test ETH/);
+    expect(m).toMatch(/wallet has 0/);
+    expect(m).toMatch(/gas sponsor/i);
+  });
+  it("is silent when the wallet can cover the fee or data is still loading", () => {
+    expect(nativeFeeShortfall(1n, 1n, "ETH")).toBeUndefined();
+    expect(nativeFeeShortfall(undefined, 0n, "ETH")).toBeUndefined();
+    expect(nativeFeeShortfall(1n, undefined, "ETH")).toBeUndefined();
+  });
 });
