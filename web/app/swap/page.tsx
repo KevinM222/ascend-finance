@@ -5,7 +5,7 @@ import { erc20Abi, type Address } from "viem";
 import { useAccount, useReadContract, useSimulateContract, useWriteContract } from "wagmi";
 import { ascendDexAbi } from "@/lib/abis";
 import { humanizeError, isRevertError } from "@/lib/errors";
-import { checkSwapInputs, priceImpactBps } from "@/lib/swap";
+import { checkSwapInputs, flipPayAmount, impactTier, priceImpactBps } from "@/lib/swap";
 import { getAddresses } from "@/lib/contracts";
 import { defaultSwapPair, tokensFor } from "@/lib/tokens";
 import { applySlippage, deadlineFromNow, fmt, parseAmount, trimUnits } from "@/lib/format";
@@ -58,10 +58,17 @@ export default function SwapPage() {
     setOut(defaults.outIdx);
   }
   const [slippageBps, setSlippage] = useState(50);
+  const [impactAck, setImpactAck] = useState(false);
+  const [ackKey, setAckKey] = useState("");
   const tIn = tokens[inIdx] ?? tokens[0];
   const tOut = tokens[outIdx] ?? tokens[1];
   const amountIn = parseAmount(amount, tIn.decimals);
   const same = tIn.address === tOut.address;
+  const impactKey = `${tIn.address}-${tOut.address}-${amount}`;
+  if (ackKey !== impactKey) {
+    setAckKey(impactKey);
+    setImpactAck(false);
+  }
 
   const { data: q, error: quoteError } = useReadContract({
     address: dex,
@@ -78,11 +85,16 @@ export default function SwapPage() {
   const { data: balance } = useReadContract({
     address: tIn.address, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, chainId, query: { enabled: !!address },
   });
+  const { data: outBalance } = useReadContract({
+    address: tOut.address, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, chainId, query: { enabled: !!address && !same },
+  });
   const { data: reserves } = useReadContract({
     address: dex, abi: ascendDexAbi, functionName: "getReserves", args: [tIn.address, tOut.address], chainId, query: { enabled: !!dex && !same },
   });
   const check = checkSwapInputs({ amountIn, balance, reserveIn: reserves?.[0], reserveOut: reserves?.[1] });
   const impact = amountIn && reserves ? priceImpactBps(amountIn, reserves[0]) : 0;
+  const tier = impactTier(impact);
+  const ready = !!amountIn && minOut !== undefined && !!address && !!dex && check.ok && !same && (tier !== "warn" || impactAck);
 
   return (
     <div className="mx-auto max-w-lg">
@@ -117,7 +129,16 @@ export default function SwapPage() {
               <TokenSelect label="Token in" tokens={tokens} value={inIdx} onChange={setIn} />
             </div>
             <div className="my-3 flex justify-center">
-              <button className={btnGhostCls} aria-label="Flip" onClick={() => { setIn(outIdx); setOut(inIdx); }}>
+              <button
+                className={btnGhostCls}
+                aria-label="Flip"
+                onClick={() => {
+                  setAmount(flipPayAmount(quoteOut, tOut.decimals, outBalance));
+                  setImpactAck(false);
+                  setIn(outIdx);
+                  setOut(inIdx);
+                }}
+              >
                 ⇅
               </button>
             </div>
@@ -143,13 +164,33 @@ export default function SwapPage() {
             {quoteError && amountIn && <p className="mt-2 text-xs text-danger">No quote: pool may be empty or missing.</p>}
             {!check.ok && check.reason === "balance" && <p className="mt-2 text-xs text-warn" role="alert">Your {tIn.symbol} balance is lower than this amount, so the swap would fail. Lower the amount or use Max.</p>}
             {!check.ok && check.reason === "pool" && <p className="mt-2 text-xs text-warn" role="alert">There is no liquidity for this pair on this network yet. Try the pair that has a pool.</p>}
-            {!check.ok && check.reason === "impact" && <p className="mt-2 text-xs text-warn" role="alert">This pool is small: your trade is more than half of its {tIn.symbol} reserve. Try a much smaller amount.</p>}
-            {check.ok && impact > 500 && <p className="mt-2 text-xs text-warn" role="status">This pool is small, so this trade moves the price by about {(impact / 100).toFixed(1)}%.</p>}
+            {!check.ok && check.reason === "impact" && (
+              <p className="mt-2 text-xs text-danger" role="alert">
+                Price impact is {(impact / 100).toFixed(1)}% (over 50%). This trade is blocked — try a much smaller amount.
+              </p>
+            )}
+            {check.ok && tier === "warn" && (
+              <div className="mt-2 text-xs text-danger" role="alert">
+                <p>Price impact is about {(impact / 100).toFixed(1)}%. This is a large move relative to the pool.</p>
+                <label className="mt-1 flex items-center gap-2">
+                  <input type="checkbox" checked={impactAck} onChange={(e) => setImpactAck(e.target.checked)} />
+                  I understand, and I still want to swap.
+                </label>
+              </div>
+            )}
+            {check.ok && tier === "ok" && impact > 500 && (
+              <p className="mt-2 text-xs text-warn" role="status">This pool is small, so this trade moves the price by about {(impact / 100).toFixed(1)}%.</p>
+            )}
             {same && <p className="mt-2 text-xs text-warn">Choose two different tokens.</p>}
             <div className="mt-4">
               <NeedsWallet>
+                {!check.ok && check.reason === "balance" ? (
+                  <button className={btnCls} disabled>
+                    Insufficient {tIn.symbol} balance
+                  </button>
+                ) : (
                 <ApproveGate token={tIn.address} spender={dex} amount={amountIn} chainId={chainId} symbol={tIn.symbol}>
-                  {amountIn && minOut !== undefined && address && dex && check.ok && !same ? (
+                  {ready ? (
                     <SwapAction
                       dex={dex}
                       chainId={chainId}
@@ -175,6 +216,7 @@ export default function SwapPage() {
                     </button>
                   )}
                 </ApproveGate>
+                )}
                 <TxStatus hash={hash} error={error} chainId={chainId} />
               </NeedsWallet>
             </div>
