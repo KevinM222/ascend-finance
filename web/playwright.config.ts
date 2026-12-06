@@ -21,10 +21,13 @@ export default defineConfig({
     launchOptions: { args: ["--disable-dev-shm-usage"], ...(process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {}) },
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /launch\.spec/ },
-    { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /@mobile/, testIgnore: /launch\.spec/ },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /(launch|live)\.spec/ },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /@mobile/, testIgnore: /(launch|live)\.spec/ },
     // Pre-launch state: a normal build with NO Ascend addresses, reading live public testnets
     // (`npm run e2e:launch`, server URL in E2E_LAUNCH_URL).
+    ...(process.env.E2E_LIVE_URL
+      ? [{ name: "live", testMatch: /live\.spec/, use: { ...devices["Desktop Chrome"], baseURL: process.env.E2E_LIVE_URL } }]
+      : []),
     ...(process.env.E2E_LAUNCH_URL
       ? [
           { name: "launch-desktop", testMatch: /launch\.spec/, use: { ...devices["Desktop Chrome"], baseURL: process.env.E2E_LAUNCH_URL } },
@@ -32,7 +35,7 @@ export default defineConfig({
         ]
       : []),
   ],
-  webServer: process.env.E2E_LAUNCH_URL ? undefined : {
+  webServer: process.env.E2E_LAUNCH_URL || process.env.E2E_LIVE_URL ? undefined : {
     // Without E2E_REUSE, build + start via e2e/rebuild.sh-equivalent steps (restores tsconfig after build).
     command: `cp tsconfig.json /tmp/ascend-tsconfig.bak && NEXT_DIST_DIR=.next-e2e npx next build; s=$?; cp /tmp/ascend-tsconfig.bak tsconfig.json; [ $s -eq 0 ] && NEXT_DIST_DIR=.next-e2e npx next start -p ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,
