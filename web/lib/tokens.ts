@@ -15,6 +15,10 @@ export function tokensFor(chainId: SupportedChainId): TokenInfo[] {
     { symbol: "USDC", address: m.usdc, decimals: 6 },
     { symbol: m.wrappedNativeSymbol, address: m.wrappedNative, decimals: 18 },
   ];
+  // On Base Sepolia the vault uses Aave's test USDC, which is a different token from Circle USDC.
+  if (m.vaultAsset.toLowerCase() !== m.usdc.toLowerCase()) {
+    list.push({ symbol: "USDC (Aave testnet)", address: m.vaultAsset, decimals: 6 });
+  }
   const asc = getAddresses(chainId).asc;
   if (asc) list.push({ symbol: "ASC", address: asc, decimals: 18 });
   return list;
