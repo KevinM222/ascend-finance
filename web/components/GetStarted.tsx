@@ -43,7 +43,7 @@ export function GetStarted() {
         <Step n={1} done={isConnected} title="Connect a wallet">
           Use the Connect button at the top. Ascend never holds your funds; every action is a transaction you sign.
         </Step>
-        <Step n={2} done={onTestnet} title="Switch to Base Sepolia or Polygon Amoy">
+        <Step n={2} done={onTestnet} title="Switch to a supported testnet (Base, Polygon Amoy, Sepolia, Arbitrum, OP, Linea or Robinhood)">
           Your wallet will be prompted to switch if needed.
         </Step>
         <Step n={3} done={hasGas} title={`Get a little test gas (${sym})`}>

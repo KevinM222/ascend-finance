@@ -1,10 +1,10 @@
 import { connectorsForWallets } from "@rainbow-me/rainbowkit";
 import { coinbaseWallet, injectedWallet, metaMaskWallet, rainbowWallet, walletConnectWallet } from "@rainbow-me/rainbowkit/wallets";
 import { createConfig, http } from "wagmi";
-import { base, baseSepolia, polygon, polygonAmoy } from "viem/chains";
+import { arbitrumSepolia, base, baseSepolia, lineaSepolia, optimismSepolia, polygon, polygonAmoy, robinhoodTestnet, sepolia } from "viem/chains";
 
 /**
- * Wallet chains: Base + Polygon and their CCIP testnets, so any wallet on these networks is
+ * Wallet chains: the seven CCIP testnets (Base, Polygon Amoy, Ethereum, Arbitrum, OP, Linea Sepolia, Robinhood Chain) plus Base/Polygon mainnet, so any wallet on these networks is
  * recognised. App ACTIONS are testnet-only (see lib/chains.ts SUPPORTED_CHAINS); on Base/Polygon
  * mainnet the UI shows "unsupported network" and offers to switch to a testnet.
  *
@@ -26,11 +26,16 @@ const connectors = connectorsForWallets(
 );
 
 export const wagmiConfig = createConfig({
-  chains: [baseSepolia, polygonAmoy, base, polygon],
+  chains: [baseSepolia, polygonAmoy, sepolia, arbitrumSepolia, optimismSepolia, lineaSepolia, robinhoodTestnet, base, polygon],
   connectors,
   transports: {
     [baseSepolia.id]: http(process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL || undefined),
     [polygonAmoy.id]: http(process.env.NEXT_PUBLIC_POLYGON_AMOY_RPC_URL || "https://polygon-amoy-bor-rpc.publicnode.com"),
+    [sepolia.id]: http(process.env.NEXT_PUBLIC_SEPOLIA_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com"),
+    [arbitrumSepolia.id]: http(process.env.NEXT_PUBLIC_ARBITRUM_SEPOLIA_RPC_URL || "https://sepolia-rollup.arbitrum.io/rpc"),
+    [optimismSepolia.id]: http(process.env.NEXT_PUBLIC_OP_SEPOLIA_RPC_URL || "https://sepolia.optimism.io"),
+    [lineaSepolia.id]: http(process.env.NEXT_PUBLIC_LINEA_SEPOLIA_RPC_URL || "https://rpc.sepolia.linea.build"),
+    [robinhoodTestnet.id]: http(process.env.NEXT_PUBLIC_ROBINHOOD_TESTNET_RPC_URL || "https://rpc.testnet.chain.robinhood.com"),
     [base.id]: http(),
     [polygon.id]: http(),
   },

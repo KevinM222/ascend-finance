@@ -13,7 +13,7 @@ const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ascendfinance.technology";
 const TITLE = "Ascend Finance — non-custodial multichain DeFi tools";
 const DESCRIPTION =
-  "Swap with Chainlink price protection, bridge ASC between Base and Polygon over CCIP, and stake ASC for lower swap fees. Non-custodial, live on Base Sepolia and Polygon Amoy testnets.";
+  "Swap with Chainlink price protection, bridge ASC across seven testnets over CCIP, and stake ASC for lower swap fees. Non-custodial, live on Base, Polygon Amoy, Ethereum, Arbitrum, OP, Linea and Robinhood Chain testnets.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

@@ -53,7 +53,7 @@ describe("wallet list", () => {
     expect(ids).toMatch(/injected/);
     expect(ids).toMatch(/coinbase/);
     expect(ids).not.toMatch(/walletconnect/);
-    expect(wagmiConfig.chains.map((c) => c.id)).toEqual([84532, 80002, 8453, 137]);
+    expect(wagmiConfig.chains.map((c) => c.id)).toEqual([84532, 80002, 11155111, 421614, 11155420, 59141, 46630, 8453, 137]);
     vi.unstubAllEnvs();
   });
 

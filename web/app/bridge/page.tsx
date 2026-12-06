@@ -15,7 +15,7 @@ import {
 } from "wagmi";
 import { ccipRouterAbi } from "@/lib/abis";
 import { tokenPoolAbi } from "@/lib/tokenPoolAbi";
-import { CHAIN_META } from "@/lib/chains";
+import { CHAIN_META, type SupportedChainId } from "@/lib/chains";
 import { getAddresses } from "@/lib/contracts";
 import {
   ESTIMATED_ARRIVAL,
@@ -38,11 +38,13 @@ export default function BridgePage() {
   const { chainId, wrongNetwork } = useViewChain();
   const { address } = useAccount();
   const src = CHAIN_META[chainId];
-  const dst = CHAIN_META[src.remote];
+  const [dstSel, setDstSel] = useState<SupportedChainId | null>(null);
+  const dst = CHAIN_META[dstSel !== null && src.lanes.includes(dstSel) ? dstSel : src.remote];
   const { asc, pool } = getAddresses(chainId);
   const [amount, setAmount] = useState("");
   const [to, setTo] = useState("");
-  const [feeMode, setFeeMode] = useState<FeeMode>("native");
+  const [feeModeSel, setFeeMode] = useState<FeeMode>("native");
+  const feeMode: FeeMode = src.link === zeroAddress ? "native" : feeModeSel; // no LINK on Linea / Robinhood testnets
   const value = parseAmount(amount, 18);
   const badRecipient = to !== "" && !isAddress(to);
   const receiver = (to && isAddress(to) ? to : address) as Address | undefined;
@@ -134,7 +136,7 @@ export default function BridgePage() {
     <div className="mx-auto max-w-lg">
       <PageHeader
         title="Bridge ASC"
-        subtitle="Move ASC between Base Sepolia and Polygon Amoy with Chainlink CCIP (burn on source, mint on destination, rate-limited token pools). You send directly to the Chainlink router; no Ascend contract holds your tokens."
+        subtitle="Move ASC between Ascend's seven testnets with Chainlink CCIP (burn on source, mint on destination, rate-limited token pools). You send directly to the Chainlink router; no Ascend contract holds your tokens."
       />
       {wrongNetwork ? (
         <WrongNetwork />
@@ -145,13 +147,27 @@ export default function BridgePage() {
           feature="Bridge ASC"
           gate="bridge"
           action="Bridge"
-          summary="Move ASC between Base Sepolia and Polygon Amoy with Chainlink CCIP, straight from your wallet."
+          summary="Move ASC between Ascend's seven testnets with Chainlink CCIP, straight from your wallet."
           preview={<BridgePreview chainId={chainId} />}
           live={<><PulseCard chainId={chainId} /><PulseCard chainId={dst.id} /></>}
         >
           <Card>
             <Row label="From" value={src.name} />
-            <Row label="To" value={dst.name} />
+            <div className="flex items-center justify-between gap-3 py-1 text-sm">
+              <label htmlFor="bridge-dest" className="text-slate">To</label>
+              <select
+                id="bridge-dest"
+                data-testid="bridge-dest"
+                aria-label="Destination chain"
+                className="rounded-xl border border-line bg-black/35 px-3 py-1.5 text-sm text-sage outline-none focus:border-cyan"
+                value={dst.id}
+                onChange={(e) => setDstSel(Number(e.target.value) as SupportedChainId)}
+              >
+                {src.lanes.map((id) => (
+                  <option key={id} value={id}>{CHAIN_META[id].name}</option>
+                ))}
+              </select>
+            </div>
             <Row
               label="Your ASC"
               value={address ? fmt(bal, 18) : "connect wallet"}
@@ -205,7 +221,7 @@ export default function BridgePage() {
                 Pay the CCIP fee with
               </legend>
               <div className="mt-1 grid grid-cols-2 gap-2" role="radiogroup">
-                {(["native", "link"] as const).map((m) => (
+                {(src.link === zeroAddress ? (["native"] as const) : (["native", "link"] as const)).map((m) => (
                   <button
                     key={m}
                     role="radio"

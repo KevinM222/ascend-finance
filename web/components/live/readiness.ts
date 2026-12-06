@@ -102,7 +102,10 @@ export function useFeatureReady(chainId: SupportedChainId, feature: FeatureKey |
 
 /** Chains where a feature is genuinely usable (for status chips). Fixed hook count: one per supported chain. */
 export function useFeatureLiveChains(feature: FeatureKey): SupportedChainId[] {
-  const r0 = useFeatureReady(SUPPORTED_CHAINS[0].id, feature);
-  const r1 = useFeatureReady(SUPPORTED_CHAINS[1].id, feature);
-  return [r0.ready ? SUPPORTED_CHAINS[0].id : null, r1.ready ? SUPPORTED_CHAINS[1].id : null].filter((x): x is SupportedChainId => x !== null);
+  // SUPPORTED_CHAINS is a module constant, so the number of hooks never changes between renders.
+  const ready = SUPPORTED_CHAINS.map((c) => {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    return useFeatureReady(c.id, feature).ready ? c.id : null;
+  });
+  return ready.filter((x): x is SupportedChainId => x !== null);
 }

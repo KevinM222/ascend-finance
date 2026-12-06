@@ -182,7 +182,7 @@ export function NeedsWallet({ children }: { children: ReactNode }) {
   if (!isConnected)
     return (
       <p className="rounded-xl border border-dashed border-line px-3 py-3 text-center text-sm text-slate">
-        Connect a wallet (top right) to continue. Any EVM wallet works on Base Sepolia and Polygon Amoy.
+        Connect a wallet (top right) to continue. Any EVM wallet works on Ascend's seven supported testnets.
       </p>
     );
   return <>{children}</>;

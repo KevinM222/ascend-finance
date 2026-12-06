@@ -36,6 +36,10 @@ abstract contract DeploymentsReader is Script {
 contract BridgeASC is DeploymentsReader {
     function run() external returns (bytes32 messageId) {
         NetworkConfig.Config memory c = NetworkConfig.get(block.chainid);
+        // DEST_CHAIN_ID selects the destination lane (default: the chain's default remote)
+        uint64 destSelector = vm.envOr("DEST_CHAIN_ID", uint256(0)) == 0
+            ? c.remoteChainSelector
+            : NetworkConfig.get(vm.envUint("DEST_CHAIN_ID")).chainSelector;
         address asc = _addr(block.chainid, "ASC");
         (, address sender,) = vm.readCallers();
         uint256 amount = vm.envOr("AMOUNT", uint256(1_000e18));
@@ -51,14 +55,14 @@ contract BridgeASC is DeploymentsReader {
             extraArgs: Client._argsToBytes(Client.GenericExtraArgsV2({gasLimit: 0, allowOutOfOrderExecution: true}))
         });
         IRouterClient router = IRouterClient(c.ccipRouter);
-        uint256 fee = router.getFee(c.remoteChainSelector, m);
+        uint256 fee = router.getFee(destSelector, m);
         vm.startBroadcast();
         IERC20(asc).approve(address(router), amount);
         if (m.feeToken != address(0)) {
             IERC20(c.link).approve(address(router), fee);
-            messageId = router.ccipSend(c.remoteChainSelector, m);
+            messageId = router.ccipSend(destSelector, m);
         } else {
-            messageId = router.ccipSend{value: fee}(c.remoteChainSelector, m);
+            messageId = router.ccipSend{value: fee}(destSelector, m);
         }
         vm.stopBroadcast();
         console2.log("CCIP fee (wei of fee token)", fee);

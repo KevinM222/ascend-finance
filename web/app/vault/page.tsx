@@ -4,7 +4,7 @@ import { useState } from "react";
 import { erc20Abi, type Address } from "viem";
 import { useAccount, useBalance, useReadContract, useReadContracts, useSimulateContract } from "wagmi";
 import { ascendMessengerAbi, ascendVaultAbi } from "@/lib/abis";
-import { CHAIN_META } from "@/lib/chains";
+import { CHAIN_META, type SupportedChainId } from "@/lib/chains";
 import { getAddresses } from "@/lib/contracts";
 import { fmt, parseAmount, trimUnits } from "@/lib/format";
 import { humanizeError, isRevertError } from "@/lib/errors";
@@ -20,7 +20,7 @@ import { ApproveGate, NeedsWallet, TxStatus, useAppWrite } from "@/components/Tx
 const ZERO: Address = "0x0000000000000000000000000000000000000000";
 
 /** Preflight (eth_call from the user's own account) so a call that would revert is never sent. */
-function DepositAction({ vault, chainId, account, assets, onWrite, pending }: { vault: Address; chainId: 84532 | 80002; account: Address; assets: bigint; onWrite: () => void; pending: boolean }) {
+function DepositAction({ vault, chainId, account, assets, onWrite, pending }: { vault: Address; chainId: SupportedChainId; account: Address; assets: bigint; onWrite: () => void; pending: boolean }) {
   const sim = useSimulateContract({ address: vault, abi: ascendVaultAbi, functionName: "deposit", args: [assets, account], account, chainId });
   const blocked = sim.isError && isRevertError(sim.error);
   return (
@@ -33,7 +33,7 @@ function DepositAction({ vault, chainId, account, assets, onWrite, pending }: { 
   );
 }
 
-function WithdrawAction({ vault, chainId, account, plan, onWrite, pending }: { vault: Address; chainId: 84532 | 80002; account: Address; plan: WithdrawPlan; onWrite: () => void; pending: boolean }) {
+function WithdrawAction({ vault, chainId, account, plan, onWrite, pending }: { vault: Address; chainId: SupportedChainId; account: Address; plan: WithdrawPlan; onWrite: () => void; pending: boolean }) {
   const w = useSimulateContract({
     address: vault, abi: ascendVaultAbi, functionName: "withdraw",
     args: [plan.kind === "withdraw" ? plan.assets : 0n, account, account], account, chainId,
@@ -138,11 +138,16 @@ export default function VaultPage() {
         title="USDC Vault"
         subtitle="A non-custodial ERC-4626 vault that supplies USDC to a lending market. Withdraw any time; no admin can move vault assets. Any interest is whatever the underlying market pays — variable, possibly zero, and not promised by Ascend."
       />
+      {!m.hasVault && (
+        <div className="mb-4 rounded-xl border border-warn/60 bg-warn/10 px-4 py-3 text-sm text-warn" data-testid="no-vault">
+          <strong>No vault on {m.name}.</strong> {m.vaultAssetSource} Use Base Sepolia, Polygon Amoy, Ethereum Sepolia, Arbitrum Sepolia, OP Sepolia or Linea Sepolia for the vault.
+        </div>
+      )}
       {a.vault && (
       <div className={`mb-4 rounded-xl border px-4 py-3 text-sm ${m.lendingIsMock ? "border-warn/60 bg-warn/10 text-warn" : "border-line bg-ink/60 text-sage"}`}>
         <strong>Lending market on {m.name}:</strong> {m.lendingMarketLabel}.{" "}
         {m.lendingIsMock
-          ? "Aave v3 has no deployment on Polygon Amoy, so this vault uses a clearly labelled mock market that only exists to exercise the flow. It accrues nothing on its own."
+          ? "Aave v3 is wired only on Base Sepolia, so on this chain the vault uses a clearly labelled mock market that only exists to exercise the flow. It accrues nothing on its own."
           : "Deposits are supplied to Aave v3's public testnet market; the vault holds the resulting aTokens."}{" "}
         Vault asset: <strong>{m.vaultAssetLabel}</strong> — get it from {m.vaultAssetSource}
       </div>

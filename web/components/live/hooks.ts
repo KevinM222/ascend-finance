@@ -34,17 +34,20 @@ export interface FeedReading {
 export function usePrices(chainId: SupportedChainId) {
   const f = FEEDS[chainId];
   const keys = ["ethUsd", "linkUsd", "usdcUsd", "linkNative"] as const;
+  const present = keys.filter((k) => !!f[k]);
   const q = useReadContracts({
     allowFailure: true,
-    contracts: keys.map((k) => ({ address: f[k].address, abi: aggregatorAbi, functionName: "latestRoundData", chainId }) as const),
-    query: { refetchInterval: 60_000 },
+    contracts: present.map((k) => ({ address: f[k]!.address, abi: aggregatorAbi, functionName: "latestRoundData", chainId }) as const),
+    query: { refetchInterval: 60_000, enabled: present.length > 0 },
   });
-  const readings: FeedReading[] = keys.map((k, i) => {
-    const r = q.data?.[i];
-    if (r?.status !== "success") return { key: k, pair: f[k].pair, stale: false };
+  const readings: FeedReading[] = keys.map((k) => {
+    const info = f[k];
+    const idx = present.indexOf(k);
+    const r = idx >= 0 ? q.data?.[idx] : undefined;
+    if (!info || r?.status !== "success") return { key: k, pair: info?.pair ?? k, stale: false };
     const [, answer, , updatedAt] = r.result as readonly [bigint, bigint, bigint, bigint, bigint];
     const ts = Number(updatedAt);
-    return { key: k, pair: f[k].pair, usd: to18(answer, f[k].decimals), updatedAt: ts, stale: isStale(ts, f[k].heartbeat) };
+    return { key: k, pair: info.pair, usd: to18(answer, info.decimals), updatedAt: ts, stale: isStale(ts, info.heartbeat) };
   });
   const by = Object.fromEntries(readings.map((r) => [r.key, r])) as Record<(typeof keys)[number], FeedReading>;
   const nativeUsd =
@@ -53,7 +56,7 @@ export function usePrices(chainId: SupportedChainId) {
       : by.linkUsd.usd !== undefined && by.linkNative.usd !== undefined
         ? deriveNativeUsd(by.linkUsd.usd, by.linkNative.usd)
         : undefined;
-  return { readings, by, nativeUsd, isLoading: q.isLoading, isError: q.isError && !q.data, refetch: q.refetch };
+  return { readings, by, nativeUsd, isLoading: present.length > 0 && q.isLoading, isError: q.isError && !q.data, refetch: q.refetch };
 }
 
 /** Block height, gas price and CCIP lane health for one chain. */
