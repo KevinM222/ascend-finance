@@ -13,6 +13,10 @@ A smart wallet simulates every call when it builds the user operation. If the ca
 - A swap that moves the pool price away from the Chainlink price beyond 3% reverts `OracleDeviation`. On Base Sepolia the USDC/WETH pool is tiny and sits above the oracle price, so USDC→WETH is blocked and WETH→USDC is allowed. Rebalancing the pool or re-seeding it at the oracle price needs owner transactions (not done).
 - Regression coverage: `contracts/test/fork/SmartWalletFork.t.sol`, `web/test/vault.test.ts`, `web/test/swap.test.ts`, and the vault e2e in `web/e2e/app.spec.ts`.
 
+
+## Base Sepolia pools (2026-12-05, evening ET)
+The USDC/WETH pool was rebalanced to the Chainlink price and deepened so 1–5 USDC swaps stay inside the 3% oracle guard. An Aave-test-USDC/WETH pool (same USDC/USD feed) and an ASC/Aave-test-USDC pool (no ASC feed, so no price guard) were also seeded. The swap token list includes "USDC (Aave testnet)" on Base only. Details and transaction hashes are in the 2026-12-05 evening report.
+
 ## Original cut-over plan (executed)
 
 Goal at Kevin's go: **both** `ascendfinance.technology` and `https://ascend-finance-v2.vercel.app` serve the same v2 app. The legacy site stays reachable at `https://legacy.ascendfinance.technology`.
