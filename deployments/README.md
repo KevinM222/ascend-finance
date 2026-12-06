@@ -72,6 +72,22 @@ All pairs have lanes in both directions, **except** Linea Sepolia ↔ {Arbitrum 
 - Gas on the new L2s came from the deployer's Sepolia ETH through the official bridges (Arbitrum Inbox `depositEth`, OP `OptimismPortal`, Linea L1 message service, Robinhood Delayed Inbox).
 - `ConfigureRemote` now links every lane in `NetworkConfig.lanes(chain)` whose deployment file exists (`REMOTE_CHAIN_ID=<id>` for one). `BridgeASC` takes `DEST_CHAIN_ID`.
 
+### Live bridge checks on the new chains (2026-12-06, ET; ASC, native-fee)
+Confirmed by destination ASC balances (deployer `0xd034…4998`). Track any message at `https://ccip.chain.link/msg/<messageId>`. Testnet delivery is typically 20–30 minutes (source finality).
+
+| Direction | ASC | CCIP messageId | Status (as of 1:26 PM ET) |
+|---|---|---|---|
+| Base Sepolia → Ethereum Sepolia | 10 | `0x35278d3d1df7b6a8034588d0def26f37c335070bfc8146064c19b63b3b0b4883` | delivered (balance landed ~1:04 PM ET) |
+| Base Sepolia → Arbitrum Sepolia | 5 | `0x4dc11e96ffa9a904bc6aae907f405ee566d5079e21f78b23608c09273f63316a` | delivered (balance landed ~1:09 PM ET) |
+| Base Sepolia → OP Sepolia | 5 | `0xfa3be9f987effa9af451a014a83aa79cef26d3419705af4359dc6ec646e4007c` | delivered (balance landed ~1:09 PM ET) |
+| Base Sepolia → Robinhood Testnet | 5 | `0xc1951c0af7bb964f3bfc0ffed9051d3b1e5ce67c089be4fff401dfdb07cc40a9` | delivered (balance landed ~1:09 PM ET) |
+| Ethereum Sepolia → Base Sepolia | 5 | `0xf538ad8fc674953f88629d57b4f026bb26325a1914a2e0c2027a03549dbef091` | delivered (src `0x6cd8296a132f7c7b8adbe81cb6dd80127098225240d59f44297e136ccae55ccc`; balance landed ~1:26 PM ET) |
+| Ethereum Sepolia → Linea Sepolia | 3 | `0xe17ed8e532c31282e48670677a67ed7b80fabbad1de856740c3b170d467d0ae1` | delivered (src `0x272794cab7fff9268a257c56a70e9dbd831c518bf3b7bf6fbce7356435fb3a31`; balance landed ~1:26 PM ET) |
+| Arbitrum Sepolia → Base Sepolia | 2 | `0x68ddca8f1766a3fd2f3029311d262e5d3100434e91196671e116a91f494b448a` | in flight (src `0x8e14e94a863c47ecf7a015132a8ef9412eb95ccb462369f673655ec90ebd026d`) |
+| OP Sepolia → Base Sepolia | 2 | `0x09c0e80ddccb5a7f284144525150245a55b882de8c24428855518604c7b01f69` | in flight (src `0xc5131afe3042e5957d1908540781eb1b55f6fba933d392737ed89367896c4ca8`) |
+| OP Sepolia → Linea Sepolia | 1 | `0x7dcbe58864a6fdcb3ee00e2479ccedcf9acac63b1165bb4008f212b628b8fdbb` | in flight (src `0xd8e9a2cdd94867b4df9925c895be926b454baaee701f9763da369a14ac81d7b1`) |
+| Robinhood Testnet → Base Sepolia | 2 | `0x70caa71dd3538ddae8a93dd384524ef0344ad74251541f915ee91d00320308c6` | in flight (src `0xda99e3e6aa17b8046be315ade0e5e2728da6094bea4f206689e41df34cb956fb`) |
+
 ## Status (2026-12-05, ET)
 
 - **Both chains deployed, linked and exercised end to end.** ASC pools are registered in each chain's CCIP TokenAdminRegistry; both
