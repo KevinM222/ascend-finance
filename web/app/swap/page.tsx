@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { erc20Abi, type Address } from "viem";
 import { useAccount, useReadContract, useSimulateContract } from "wagmi";
@@ -161,6 +162,12 @@ export default function SwapPage() {
                 ))}
               </div>
             </div>
+            {!same && reserves && reserves[0] === 0n && reserves[1] === 0n && (
+              <p className="mt-2 text-xs text-warn" role="status" data-testid="no-pool">
+                No pool yet for {tIn.symbol} / {tOut.symbol} on this network, so it can&apos;t be swapped. Pick a pair with liquidity, or{" "}
+                <Link className="underline hover:text-aqua" href="/liquidity">add liquidity</Link> to create it.
+              </p>
+            )}
             {quoteError && amountIn && <p className="mt-2 text-xs text-danger">No quote: pool may be empty or missing.</p>}
             {!check.ok && check.reason === "balance" && <p className="mt-2 text-xs text-warn" role="alert">Your {tIn.symbol} balance is lower than this amount, so the swap would fail. Lower the amount or use Max.</p>}
             {!check.ok && check.reason === "pool" && <p className="mt-2 text-xs text-warn" role="alert">There is no liquidity for this pair on this network yet. Try the pair that has a pool.</p>}
