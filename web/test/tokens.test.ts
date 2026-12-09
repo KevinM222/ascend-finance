@@ -17,6 +17,15 @@ describe("defaultSwapPair", () => {
   });
 });
 
+describe("defaultSwapPair on the newer testnets", () => {
+  it.each([11155111, 421614, 11155420, 59141, 46630] as const)("defaults chain %i to ASC / WETH (the seeded pool)", (id) => {
+    const tokens = tokensFor(id);
+    const { inIdx, outIdx } = defaultSwapPair(tokens, id);
+    expect(tokens[inIdx]?.symbol).toBe("ASC");
+    expect(tokens[outIdx]?.symbol).toBe("WETH");
+  });
+});
+
 describe("tokensFor", () => {
   it("lists Aave test USDC on Base Sepolia as a distinct token from Circle USDC", () => {
     const tokens = tokensFor(84532);

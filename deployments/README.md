@@ -83,10 +83,10 @@ Confirmed by destination ASC balances (deployer `0xd034…4998`). Track any mess
 | Base Sepolia → Robinhood Testnet | 5 | `0xc1951c0af7bb964f3bfc0ffed9051d3b1e5ce67c089be4fff401dfdb07cc40a9` | delivered (balance landed ~1:09 PM ET) |
 | Ethereum Sepolia → Base Sepolia | 5 | `0xf538ad8fc674953f88629d57b4f026bb26325a1914a2e0c2027a03549dbef091` | delivered (src `0x6cd8296a132f7c7b8adbe81cb6dd80127098225240d59f44297e136ccae55ccc`; balance landed ~1:26 PM ET) |
 | Ethereum Sepolia → Linea Sepolia | 3 | `0xe17ed8e532c31282e48670677a67ed7b80fabbad1de856740c3b170d467d0ae1` | delivered (src `0x272794cab7fff9268a257c56a70e9dbd831c518bf3b7bf6fbce7356435fb3a31`; balance landed ~1:26 PM ET) |
-| Arbitrum Sepolia → Base Sepolia | 2 | `0x68ddca8f1766a3fd2f3029311d262e5d3100434e91196671e116a91f494b448a` | in flight (src `0x8e14e94a863c47ecf7a015132a8ef9412eb95ccb462369f673655ec90ebd026d`) |
-| OP Sepolia → Base Sepolia | 2 | `0x09c0e80ddccb5a7f284144525150245a55b882de8c24428855518604c7b01f69` | in flight (src `0xc5131afe3042e5957d1908540781eb1b55f6fba933d392737ed89367896c4ca8`) |
-| OP Sepolia → Linea Sepolia | 1 | `0x7dcbe58864a6fdcb3ee00e2479ccedcf9acac63b1165bb4008f212b628b8fdbb` | in flight (src `0xd8e9a2cdd94867b4df9925c895be926b454baaee701f9763da369a14ac81d7b1`) |
-| Robinhood Testnet → Base Sepolia | 2 | `0x70caa71dd3538ddae8a93dd384524ef0344ad74251541f915ee91d00320308c6` | in flight (src `0xda99e3e6aa17b8046be315ade0e5e2728da6094bea4f206689e41df34cb956fb`) |
+| Arbitrum Sepolia → Base Sepolia | 2 | `0x68ddca8f1766a3fd2f3029311d262e5d3100434e91196671e116a91f494b448a` | delivered (src `0x8e14e94a863c47ecf7a015132a8ef9412eb95ccb462369f673655ec90ebd026d`; dest tx `0x736edd4b9fe1257fe11e421f7207745c0d9767d8f337a55877cfa737bc34e347`; confirmed via CCIP explorer API 2026-12-09) |
+| OP Sepolia → Base Sepolia | 2 | `0x09c0e80ddccb5a7f284144525150245a55b882de8c24428855518604c7b01f69` | delivered (src `0xc5131afe3042e5957d1908540781eb1b55f6fba933d392737ed89367896c4ca8`; dest tx `0x75f9e5b6801373fc3d9960d28b695c3107c6280f6a00de1c16a3995c75fc2ea8`; confirmed via CCIP explorer API 2026-12-09) |
+| OP Sepolia → Linea Sepolia | 1 | `0x7dcbe58864a6fdcb3ee00e2479ccedcf9acac63b1165bb4008f212b628b8fdbb` | delivered (src `0xd8e9a2cdd94867b4df9925c895be926b454baaee701f9763da369a14ac81d7b1`; dest tx `0xfc8facf716d05a4b99a2e93c5c9bfa1383a8b8c7468f32ad8537db6b4188a0d1`; confirmed via CCIP explorer API 2026-12-09) |
+| Robinhood Testnet → Base Sepolia | 2 | `0x70caa71dd3538ddae8a93dd384524ef0344ad74251541f915ee91d00320308c6` | delivered (src `0xda99e3e6aa17b8046be315ade0e5e2728da6094bea4f206689e41df34cb956fb`; dest tx `0xae71d6d718572ec759abda7ab03c74f10ec799d9d724b3b715090733ef80e3cd`; confirmed via CCIP explorer API 2026-12-09) |
 
 ## Status (2026-12-05, ET)
 
