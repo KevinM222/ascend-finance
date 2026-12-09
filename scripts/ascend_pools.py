@@ -72,8 +72,16 @@ def redact(s):
     return "\n".join(l for l in str(s).splitlines() if "alchemy" not in l.lower() and "http" not in l.lower())[:300]
 
 
+TRANSIENT = ("chain id from fork endpoint", "timed out", "connection", "429", "503", "502", "error sending request")
+
+
 def cast(*args, rpc, check=True, timeout=120):
-    r = subprocess.run(["cast", *args, "--rpc-url", rpc], capture_output=True, text=True, timeout=timeout)
+    # Reads retry twice on flaky public RPCs; `send` never retries here (a retry could double-send).
+    for attempt in range(1 if args and args[0] == "send" else 3):
+        r = subprocess.run(["cast", *args, "--rpc-url", rpc], capture_output=True, text=True, timeout=timeout)
+        if r.returncode == 0 or not any(t in (r.stderr or "").lower() for t in TRANSIENT):
+            break
+        time.sleep(2 + 3 * attempt)
     if r.returncode != 0 and check:
         raise RuntimeError(redact(r.stderr or r.stdout))
     return r.stdout.strip()
