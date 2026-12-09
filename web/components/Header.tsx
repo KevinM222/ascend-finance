@@ -8,6 +8,7 @@ import { ConnectButton, NetworkSelector } from "./Wallet";
 
 export const NAV = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/portfolio", label: "Portfolio" },
   { href: "/swap", label: "Swap" },
   { href: "/liquidity", label: "Liquidity" },
   { href: "/stake", label: "Stake" },
@@ -30,8 +31,8 @@ export function Header() {
 
   return (
     <header className="glass-bar sticky top-0 z-30" onKeyDown={(e) => e.key === "Escape" && setOpenFor(null)}>
-      <div className="mx-auto flex max-w-6xl items-center gap-x-3 px-4 py-2.5 sm:py-3 lg:gap-x-4">
-        <Link href="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5" aria-label="Ascend home">
+      <div className="mx-auto flex max-w-6xl items-center gap-x-2 px-3 py-2.5 sm:gap-x-3 sm:px-4 sm:py-3 lg:gap-x-4">
+        <Link href="/" className="group flex min-h-11 shrink-0 items-center gap-2 sm:gap-2.5" aria-label="Ascend home">
           <Image src="/logo-mark.webp" alt="" width={40} height={40} className="logo-glow h-9 w-9 transition-transform group-hover:scale-105 sm:h-10 sm:w-10" priority />
           <span className="font-display text-xl font-semibold tracking-tight brand-text">Ascend</span>
           <span className="rounded-md border border-warn/50 bg-warn/10 px-1 py-0.5 text-[9px] sm:px-1.5 sm:text-[10px] font-semibold uppercase tracking-wide text-warn">Testnet</span>
@@ -43,7 +44,7 @@ export function Header() {
               key={n.href}
               href={n.href}
               aria-current={isActive(path, n.href) ? "page" : undefined}
-              className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition ${isActive(path, n.href) ? "bg-cyan/15 text-aqua shadow-[inset_0_0_0_1px_rgba(52,218,219,0.35)]" : "text-slate hover:bg-white/5 hover:text-sage"}`}
+              className={`whitespace-nowrap rounded-lg px-1.5 py-2 text-sm font-medium transition xl:px-2 ${isActive(path, n.href) ? "bg-cyan/15 text-aqua shadow-[inset_0_0_0_1px_rgba(52,218,219,0.35)]" : "text-slate hover:bg-white/5 hover:text-sage"}`}
             >
               {n.label}
             </Link>
@@ -51,8 +52,8 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <div className="hidden lg:block">
-            <NetworkSelector />
+          <div className="hidden xl:block">
+            <NetworkSelector className="w-40" />
           </div>
           <ConnectButton />
           <button
@@ -61,7 +62,7 @@ export function Header() {
             aria-controls="mobile-menu"
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpenFor(open ? null : path)}
-            className="flex h-10 items-center gap-2 rounded-xl border border-line bg-white/[0.04] px-3 text-sm font-medium text-sage transition hover:border-cyan hover:text-aqua lg:hidden"
+            className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-white/[0.04] px-3 text-sm font-medium text-sage transition hover:border-cyan hover:text-aqua lg:hidden"
           >
             <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               {open ? <path d="M4 4l10 10M14 4L4 14" /> : <path d="M3 5h12M3 9h12M3 13h12" />}
@@ -73,15 +74,15 @@ export function Header() {
 
       {/* Mobile: always show which testnet you're looking at (the full selector lives in the desktop bar). */}
       {!open && path !== "/" && (
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pb-2 lg:hidden" data-testid="mobile-network">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pb-2 xl:hidden" data-testid="mobile-network">
           <span className="text-[11px] uppercase tracking-wide text-slate">Viewing</span>
-          <NetworkSelector label="Viewing network" className="py-1.5 text-xs" />
+          <NetworkSelector label="Viewing network" className="min-h-11 py-1.5 text-xs" />
         </div>
       )}
       {open && (
         <div id="mobile-menu" className="mx-auto max-w-6xl px-4 pb-4 lg:hidden">
           <nav aria-label="Mobile" className="glass grid grid-cols-2 gap-2 rounded-2xl p-3">
-            <Link href="/" className="col-span-2 rounded-xl px-3 py-3 text-sm font-medium text-sage hover:bg-white/5">
+            <Link href="/" className="col-span-2 min-h-11 rounded-xl px-3 py-3 text-sm font-medium text-sage hover:bg-white/5">
               Home
             </Link>
             {NAV.map((n) => (
@@ -89,7 +90,7 @@ export function Header() {
                 key={n.href}
                 href={n.href}
                 aria-current={isActive(path, n.href) ? "page" : undefined}
-                className={`rounded-xl px-3 py-3 text-sm font-medium transition ${isActive(path, n.href) ? "bg-cyan/15 text-aqua shadow-[inset_0_0_0_1px_rgba(52,218,219,0.35)]" : "text-sage hover:bg-white/5"}`}
+                className={`min-h-11 rounded-xl px-3 py-3 text-sm font-medium transition ${isActive(path, n.href) ? "bg-cyan/15 text-aqua shadow-[inset_0_0_0_1px_rgba(52,218,219,0.35)]" : "text-sage hover:bg-white/5"}`}
               >
                 {n.label}
               </Link>

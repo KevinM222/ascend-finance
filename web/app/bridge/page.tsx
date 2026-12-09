@@ -170,7 +170,7 @@ export default function BridgePage() {
                 id="bridge-dest"
                 data-testid="bridge-dest"
                 aria-label="Destination chain"
-                className="rounded-xl border border-line bg-black/35 px-3 py-1.5 text-sm text-sage outline-none focus:border-cyan"
+                className="min-h-11 rounded-xl border border-line bg-black/35 px-3 py-1.5 text-sm text-sage outline-none focus:border-cyan"
                 value={dst.id}
                 onChange={(e) => setDstSel(Number(e.target.value) as SupportedChainId)}
               >
@@ -239,7 +239,7 @@ export default function BridgePage() {
                     aria-checked={feeMode === m}
                     data-testid={`fee-${m}`}
                     onClick={() => setFeeMode(m)}
-                    className={`rounded-xl border px-3 py-2 text-sm transition ${feeMode === m ? "border-cyan bg-cyan/10 text-aqua" : "border-line text-slate hover:text-sage"}`}
+                    className={`min-h-11 rounded-xl border px-3 py-2 text-sm transition ${feeMode === m ? "border-cyan bg-cyan/10 text-aqua" : "border-line text-slate hover:text-sage"}`}
                   >
                     {m === "native" ? `${src.nativeSymbol} (default)` : "LINK"}
                   </button>

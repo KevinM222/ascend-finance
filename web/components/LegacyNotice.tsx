@@ -40,10 +40,10 @@ export function LegacyNotice() {
     <div role="note" className="border-b border-warn/30 bg-[#2a2210]/85 px-3 py-1.5 text-xs leading-snug text-warn backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-start gap-2">
         <details className="min-w-0 flex-1 [&>summary]:list-none [&>summary::-webkit-details-marker]:hidden">
-          <summary className="cursor-pointer truncate sm:text-center">
+          <summary className="flex min-h-11 cursor-pointer items-center truncate sm:min-h-0 sm:justify-center sm:text-center"><span className="min-w-0 truncate">
             <strong>Legacy token notice:</strong> the earlier ASC token on Polygon mainnet is <strong>not</strong> the token used by this app.{" "}
             <span className="whitespace-nowrap underline">Details</span>
-          </summary>
+          </span></summary>
           <p className="mx-auto mt-2 max-w-4xl pb-1 text-left sm:text-center">
             The earlier ASC token on Polygon mainnet (
             <a className="underline" href={`https://polygonscan.com/token/${LEGACY_ASC}`} target="_blank" rel="noreferrer">
@@ -57,7 +57,7 @@ export function LegacyNotice() {
           type="button"
           onClick={() => setDismissed(true)}
           aria-label="Dismiss legacy token notice"
-          className="-my-0.5 shrink-0 rounded-md p-1 text-warn transition hover:bg-warn/15"
+          className="-my-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-warn transition hover:bg-warn/15 sm:-my-0.5 sm:h-7 sm:w-7"
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
             <path d="M3 3l8 8M11 3l-8 8" />

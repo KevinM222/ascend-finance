@@ -1,7 +1,7 @@
 import { encodeFunctionData } from "viem";
 import { test, expect, connect, approveAndRun, rowNumber, anvil, BANNED, DEV } from "./fixtures";
 
-const PAGES = ["/", "/dashboard", "/swap", "/liquidity", "/stake", "/bridge", "/vault", "/about"];
+const PAGES = ["/", "/dashboard", "/portfolio", "/swap", "/liquidity", "/stake", "/bridge", "/vault", "/about"];
 
 test.describe.configure({ mode: "serial" });
 
@@ -53,6 +53,13 @@ test("swap ASC -> WPOL with quote, min-received and explorer link", async ({ wal
   await approveAndRun(page, /^Swap$/);
   await expect(main.getByText(/Confirmed on Polygon Amoy/).first()).toBeVisible();
   await expect(main.getByRole("link", { name: "View on explorer" }).first()).toHaveAttribute("href", /amoy\.polygonscan\.com\/tx\/0x/);
+  // the swap hash is remembered in this browser, and the Portfolio checklist ticks "first swap" after verifying the receipt on-chain
+  const log = await page.evaluate(() => JSON.parse(localStorage.getItem("ascend.activity.v1") ?? "[]"));
+  expect(log.some((e: { kind: string; chainId: number }) => e.kind === "swap" && e.chainId === 80002)).toBe(true);
+  await page.locator("header").getByRole("link", { name: "Portfolio", exact: true }).first().click();
+  await expect(page.getByTestId("pf-chain-80002")).toHaveAttribute("data-state", "ok", { timeout: 60_000 });
+  await expect(page.getByTestId("step-swap")).toHaveAttribute("data-done", "true", { timeout: 60_000 });
+  await expect(page.getByTestId("pf-chain-80002")).toContainText("ASC");
 });
 
 // Regression for the "deposit worked, withdraw did not" report (Coinbase smart wallet): withdraw with no

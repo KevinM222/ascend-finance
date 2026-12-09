@@ -135,9 +135,10 @@ export default function LiquidityPage() {
                 </NeedsWallet>
               </div>
             </Card>
+            <div id="remove" className="scroll-mt-24">
             <Card title="Remove liquidity">
               <input className={inputCls} inputMode="numeric" placeholder="shares" value={sharesIn} onChange={(e) => setSharesIn(e.target.value)} />
-              <button className="mt-1 text-xs text-cyan underline" onClick={() => setSharesIn(myShares?.toString() ?? "")}>
+              <button className="mt-1 inline-flex min-h-11 items-center px-1 text-xs text-cyan underline" onClick={() => setSharesIn(myShares?.toString() ?? "")}>
                 Use max
               </button>
               <div className="mt-3">
@@ -165,6 +166,7 @@ export default function LiquidityPage() {
                 </NeedsWallet>
               </div>
             </Card>
+            </div>
           </div>
         </RequireDeployed>
       )}

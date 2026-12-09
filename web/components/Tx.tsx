@@ -7,6 +7,7 @@ import { useAccount, useBalance, useBlock, useBlockNumber, useReadContract, useW
 import { CHAIN_META, type SupportedChainId } from "@/lib/chains";
 import { humanizeError } from "@/lib/errors";
 import { fmt } from "@/lib/format";
+import { ACTIVITY_FUNCTIONS, recordActivity } from "@/lib/activity";
 import { AMOY_CHAIN_ID, DROPPED_TX_MESSAGE, amoyFeeParams, isDroppedTx, wrapAmount } from "@/lib/tx";
 import { btnCls, btnGhostCls } from "./ui";
 
@@ -18,15 +19,27 @@ const wrappedNativeAbi = [
 export function useAppWrite() {
   const { data: block } = useBlock({ chainId: AMOY_CHAIN_ID, query: { refetchInterval: 15_000 } });
   const write = useWriteContract();
+  const { address: account } = useAccount();
   const fees = useMemo(() => amoyFeeParams(block?.baseFeePerGas ?? undefined), [block?.baseFeePerGas]);
   const writeContract = useCallback(
-    (args: { chainId?: number } & Record<string, unknown>, options?: unknown) => {
+    (args: { chainId?: number; functionName?: string } & Record<string, unknown>, options?: { onSuccess?: (...a: unknown[]) => void }) => {
+      // Remember swaps / bridge sends (hash only, in this browser) so the "Get started" checklist can verify them on-chain.
+      const kind = args.functionName ? ACTIVITY_FUNCTIONS[args.functionName] : undefined;
+      const opts = {
+        ...options,
+        onSuccess: (hash: unknown, ...rest: unknown[]) => {
+          if (kind && account && typeof hash === "string" && args.chainId) {
+            recordActivity({ kind, address: account, chainId: args.chainId as never, hash: hash as never, ts: Date.now() });
+          }
+          options?.onSuccess?.(hash, ...rest);
+        },
+      };
       if (args.chainId === AMOY_CHAIN_ID) {
-        return write.writeContract({ ...args, ...fees } as never, options as never);
+        return write.writeContract({ ...args, ...fees } as never, opts as never);
       }
-      return write.writeContract(args as never, options as never);
+      return write.writeContract(args as never, opts as never);
     },
-    [write, fees],
+    [write, fees, account],
   ) as typeof write.writeContract;
   return { ...write, writeContract };
 }
