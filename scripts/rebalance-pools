@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Cron-safe entrypoint: keeps Ascend DEX pools within ~1.5% of the Chainlink price (testnets only).
+#   scripts/rebalance-pools [--dry-run] [--chains base,amoy,sepolia,arbitrum,op,linea,robinhood] [--threshold-bps 150]
+# Logs: /workspace/ascend-finance-logs/rebalance.log (JSON lines). Exit code 1 = something needs attention.
+set -u
+export PATH="$HOME/.foundry/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+cd "$(dirname "$0")/.." || exit 2
+exec python3 scripts/ascend_pools.py rebalance "$@"

@@ -9,15 +9,25 @@ const test = base.extend<{ live: import("@playwright/test").Page }>({
     const rpc = {
       80002: process.env.E2E_LIVE_RPC_80002 ?? "https://polygon-amoy-bor-rpc.publicnode.com",
       84532: process.env.E2E_LIVE_RPC_84532 ?? "https://sepolia.base.org",
+      11155111: process.env.E2E_LIVE_RPC_11155111 ?? "https://ethereum-sepolia-rpc.publicnode.com",
+      421614: process.env.E2E_LIVE_RPC_421614 ?? "https://sepolia-rollup.arbitrum.io/rpc",
+      11155420: process.env.E2E_LIVE_RPC_11155420 ?? "https://sepolia.optimism.io",
+      59141: process.env.E2E_LIVE_RPC_59141 ?? "https://rpc.sepolia.linea.build",
+      46630: process.env.E2E_LIVE_RPC_46630 ?? "https://rpc.testnet.chain.robinhood.com",
     };
     await page.addInitScript({ content: mockWalletScript({ account: DEV, rpc, startChainId: 84532 }) });
     await use(page);
   },
 });
 
-const CHAINS: { id: 80002 | 84532; name: string; inTok: string; outTok: string; pair: string }[] = [
+const CHAINS: { id: 80002 | 84532 | 11155111 | 421614 | 11155420 | 59141 | 46630; name: string; inTok: string; outTok: string; pair: string }[] = [
   { id: 84532, name: "Base Sepolia", inTok: "WETH", outTok: "USDC", pair: "WETH / USDC" },
   { id: 80002, name: "Polygon Amoy", inTok: "USDC", outTok: "ASC", pair: "USDC / ASC" },
+  { id: 11155111, name: "Ethereum Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
+  { id: 421614, name: "Arbitrum Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
+  { id: 11155420, name: "OP Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
+  { id: 59141, name: "Linea Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
+  { id: 46630, name: "Robinhood Testnet", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
 ];
 
 for (const c of CHAINS) {
@@ -43,4 +53,21 @@ test("live Base Sepolia: an empty pair shows a clear 'no pool yet' state", async
   await main.getByLabel("Token in").selectOption({ label: "USDC" });
   await main.getByLabel("Token out").selectOption({ label: "ASC" });
   await expect(main.getByTestId("no-pool")).toContainText("No pool yet for USDC / ASC", { timeout: 30_000 });
+});
+
+test("live Robinhood Testnet: says swaps are not oracle-guarded", async ({ live: page }) => {
+  await page.goto("/swap");
+  await connect(page, 46630);
+  const main = page.locator("main");
+  await expect(main.getByTestId("unguarded-note")).toContainText("NOT oracle-guarded", { timeout: 30_000 });
+});
+
+test("live Base Sepolia: WETH / USDC shows pool-vs-Chainlink drift", async ({ live: page }) => {
+  await page.goto("/swap");
+  await connect(page, 84532);
+  const main = page.locator("main");
+  await main.getByLabel("Token in").selectOption({ label: "WETH" });
+  await main.getByLabel("Token out").selectOption({ label: "USDC" });
+  const row = main.getByText("Pool vs Chainlink price").locator("..");
+  await expect(row).toContainText(/[+-]\d+\.\d\d%/, { timeout: 30_000 });
 });

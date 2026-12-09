@@ -3,14 +3,17 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { erc20Abi, type Address } from "viem";
-import { useAccount, useReadContract, useSimulateContract } from "wagmi";
-import { ascendDexAbi } from "@/lib/abis";
+import { useAccount, useReadContract, useReadContracts, useSimulateContract } from "wagmi";
+import { ascendDexAbi, priceFeedConsumerAbi } from "@/lib/abis";
+import { classifyGuard, driftBps, GUARD_BPS } from "@/lib/guard";
 import { humanizeError, isRevertError } from "@/lib/errors";
 import { checkSwapInputs, flipPayAmount, impactTier, priceImpactBps } from "@/lib/swap";
 import { getAddresses } from "@/lib/contracts";
 import { defaultSwapPair, tokensFor } from "@/lib/tokens";
+import { CHAIN_META } from "@/lib/chains";
 import { applySlippage, deadlineFromNow, fmt, parseAmount, trimUnits } from "@/lib/format";
 import type { SupportedChainId } from "@/lib/chains";
+import { zeroAddress } from "viem";
 import { Card, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
@@ -92,6 +95,30 @@ export default function SwapPage() {
   const { data: reserves } = useReadContract({
     address: dex, abi: ascendDexAbi, functionName: "getReserves", args: [tIn.address, tOut.address], chainId, query: { enabled: !!dex && !same },
   });
+  // Chainlink guard: does the DEX have a price feed for both tokens, and how far is the pool from that price?
+  const { data: feedAddrs } = useReadContracts({
+    allowFailure: true,
+    contracts: [tIn.address, tOut.address].map((t) => ({ address: dex, abi: ascendDexAbi, functionName: "priceFeeds", args: [t], chainId }) as const),
+    query: { enabled: !!dex && !same, refetchInterval: 60_000 },
+  });
+  const feedIn = feedAddrs?.[0]?.status === "success" ? (feedAddrs[0].result as Address) : undefined;
+  const feedOut = feedAddrs?.[1]?.status === "success" ? (feedAddrs[1].result as Address) : undefined;
+  const guarded = !!feedIn && !!feedOut && feedIn !== zeroAddress && feedOut !== zeroAddress;
+  const { data: oraclePrices } = useReadContracts({
+    allowFailure: true,
+    contracts: guarded
+      ? ([feedIn, feedOut] as Address[]).map((a) => ({ address: a, abi: priceFeedConsumerAbi, functionName: "getPrice", chainId }) as const)
+      : [],
+    query: { enabled: guarded, refetchInterval: 60_000 },
+  });
+  const pIn = oraclePrices?.[0]?.status === "success" ? (oraclePrices[0].result as readonly [bigint, bigint])[0] : undefined;
+  const pOut = oraclePrices?.[1]?.status === "success" ? (oraclePrices[1].result as readonly [bigint, bigint])[0] : undefined;
+  const drift =
+    reserves && pIn && pOut
+      ? driftBps({ reserveIn: reserves[0], reserveOut: reserves[1], decimalsIn: tIn.decimals, decimalsOut: tOut.decimals, priceIn18: pIn, priceOut18: pOut })
+      : undefined;
+  const guard = classifyGuard(drift, guarded);
+  const noFeedsOnChain = !CHAIN_META[chainId].hasVault; // Robinhood testnet: no Chainlink feeds at all
   const check = checkSwapInputs({ amountIn, balance, reserveIn: reserves?.[0], reserveOut: reserves?.[1] });
   const impact = amountIn && reserves ? priceImpactBps(amountIn, reserves[0]) : 0;
   const tier = impactTier(impact);
@@ -150,6 +177,12 @@ export default function SwapPage() {
             </div>
             <div className="mt-4">
               <Row label={`Pool depth (${tIn.symbol} / ${tOut.symbol})`} value={reserves ? `${fmt(reserves[0], tIn.decimals, 4)} / ${fmt(reserves[1], tOut.decimals, 4)}` : "—"} />
+              {!same && reserves && reserves[0] > 0n && reserves[1] > 0n && (
+                <Row
+                  label="Pool vs Chainlink price"
+                  value={guard.kind === "unguarded" ? "not oracle-guarded" : `${guard.bps >= 0 ? "+" : ""}${(guard.bps / 100).toFixed(2)}%`}
+                />
+              )}
               <Row label="Price impact" value={amountIn && reserves ? `${(impact / 100).toFixed(2)}%` : "—"} />
               <Row label="Your fee" value={feeBps !== undefined ? `${(Number(feeBps) / 100).toFixed(2)}%` : "—"} />
               <Row label={`Minimum received (${slippageBps / 100}% slippage)`} value={minOut !== undefined ? fmt(minOut, tOut.decimals, 6) : "—"} />
@@ -166,6 +199,23 @@ export default function SwapPage() {
               <p className="mt-2 text-xs text-warn" role="status" data-testid="no-pool">
                 No pool yet for {tIn.symbol} / {tOut.symbol} on this network, so it can&apos;t be swapped. Pick a pair with liquidity, or{" "}
                 <Link className="underline hover:text-aqua" href="/liquidity">add liquidity</Link> to create it.
+              </p>
+            )}
+            {!same && reserves && reserves[0] > 0n && reserves[1] > 0n && guard.kind === "unguarded" && (
+              <p className="mt-2 text-xs text-slate" role="note" data-testid="unguarded-note">
+                {noFeedsOnChain
+                  ? "Chainlink publishes no testnet price feeds on this network, so swaps here are NOT oracle-guarded. The pool price is set only by its own reserves."
+                  : "This pair includes ASC, which has no Chainlink feed, so this pool isn't oracle-guarded. The pool price is set only by its own reserves."}
+              </p>
+            )}
+            {guard.kind === "blocked" && (
+              <p className="mt-2 text-xs text-warn" role="alert" data-testid="guard-blocked">
+                The pool is {(guard.bps / 100).toFixed(2)}% away from the Chainlink price (limit {GUARD_BPS / 100}%), so the price guard blocks this direction. Swap the other way, or wait for the pool to be rebalanced.
+              </p>
+            )}
+            {guard.kind === "warn" && guard.harmful && (
+              <p className="mt-2 text-xs text-warn" role="status" data-testid="guard-warn">
+                The pool is {(guard.bps / 100).toFixed(2)}% away from the Chainlink price. Trades in this direction may be blocked by the {GUARD_BPS / 100}% guard.
               </p>
             )}
             {quoteError && amountIn && <p className="mt-2 text-xs text-danger">No quote: pool may be empty or missing.</p>}

@@ -26,14 +26,15 @@ export function tokensFor(chainId: SupportedChainId): TokenInfo[] {
 
 /**
  * Default swap pair for the UI. Prefer a pair that actually has a seeded pool on that
- * testnet: ASC/WPOL on Amoy (USDC/WPOL has no pool), USDC/WETH on Base Sepolia.
+ * testnet: ASC/wrapped-native on every testnet but Base (USDC pools there are small or missing), USDC/WETH on Base Sepolia.
  */
 export function defaultSwapPair(tokens: TokenInfo[], chainId: SupportedChainId): { inIdx: number; outIdx: number } {
   const idx = (symbol: string) => tokens.findIndex((t) => t.symbol === symbol);
   const wrapped = idx(chainId === 80002 ? "WPOL" : "WETH");
   const asc = idx("ASC");
   const usdc = idx("USDC");
-  if (chainId === 80002 && asc >= 0 && wrapped >= 0) return { inIdx: asc, outIdx: wrapped };
+  // Every testnet except Base has its seeded ASC / wrapped-native pool as the pool that always exists.
+  if (chainId !== 84532 && asc >= 0 && wrapped >= 0) return { inIdx: asc, outIdx: wrapped };
   if (usdc >= 0 && wrapped >= 0) return { inIdx: usdc, outIdx: wrapped };
   if (tokens.length >= 2) return { inIdx: 0, outIdx: 1 };
   return { inIdx: 0, outIdx: 0 };

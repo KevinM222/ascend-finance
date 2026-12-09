@@ -13,3 +13,4 @@ web/.next/
 .vercel/
 .vercel
 .env*
+__pycache__/
