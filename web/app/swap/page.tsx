@@ -11,6 +11,10 @@ import { checkSwapInputs, flipPayAmount, impactTier, priceImpactBps } from "@/li
 import { getAddresses } from "@/lib/contracts";
 import { defaultSwapPair, tokensFor } from "@/lib/tokens";
 import { CHAIN_META } from "@/lib/chains";
+import { fmtUsd, poolDepthUsd } from "@/lib/depth";
+import { usdPriceOf } from "@/components/PoolList";
+import { usePrices } from "@/components/live/hooks";
+import { formatUnits } from "viem";
 import { applySlippage, deadlineFromNow, fmt, parseAmount, trimUnits } from "@/lib/format";
 import type { SupportedChainId } from "@/lib/chains";
 import { zeroAddress } from "viem";
@@ -118,7 +122,17 @@ export default function SwapPage() {
       ? driftBps({ reserveIn: reserves[0], reserveOut: reserves[1], decimalsIn: tIn.decimals, decimalsOut: tOut.decimals, priceIn18: pIn, priceOut18: pOut })
       : undefined;
   const guard = classifyGuard(drift, guarded);
-  const noFeedsOnChain = !CHAIN_META[chainId].hasVault; // Robinhood testnet: no Chainlink feeds at all
+  const noFeedsOnChain = !CHAIN_META[chainId].hasVault;
+  const prices = usePrices(chainId);
+  const ethRef = usePrices(11155111); // Robinhood has no feeds; its gas token is ETH
+  const nUsd = prices.nativeUsd ?? (CHAIN_META[chainId].nativeSymbol === "ETH" ? ethRef.nativeUsd : undefined);
+  const nativeUsdNum = nUsd !== undefined ? Number(formatUnits(nUsd, 18)) : undefined;
+  const depthUsd = reserves
+    ? poolDepthUsd({
+        reserveA: reserves[0], decimalsA: tIn.decimals, usdA: usdPriceOf(tIn, chainId, nativeUsdNum),
+        reserveB: reserves[1], decimalsB: tOut.decimals, usdB: usdPriceOf(tOut, chainId, nativeUsdNum),
+      })
+    : undefined; // Robinhood testnet: no Chainlink feeds at all
   const check = checkSwapInputs({ amountIn, balance, reserveIn: reserves?.[0], reserveOut: reserves?.[1] });
   const impact = amountIn && reserves ? priceImpactBps(amountIn, reserves[0]) : 0;
   const tier = impactTier(impact);
@@ -176,7 +190,10 @@ export default function SwapPage() {
               <TokenSelect label="Token out" tokens={tokens} value={outIdx} onChange={setOut} />
             </div>
             <div className="mt-4">
-              <Row label={`Pool depth (${tIn.symbol} / ${tOut.symbol})`} value={reserves ? `${fmt(reserves[0], tIn.decimals, 4)} / ${fmt(reserves[1], tOut.decimals, 4)}` : "—"} />
+              <Row
+                label={`Pool depth (${tIn.symbol} / ${tOut.symbol})`}
+                value={reserves ? `${fmt(reserves[0], tIn.decimals, 4)} / ${fmt(reserves[1], tOut.decimals, 4)}${depthUsd !== undefined ? ` (≈ ${fmtUsd(depthUsd)})` : ""}` : "—"}
+              />
               {!same && reserves && reserves[0] > 0n && reserves[1] > 0n && (
                 <Row
                   label="Pool vs Chainlink price"
@@ -239,6 +256,18 @@ export default function SwapPage() {
               <p className="mt-2 text-xs text-warn" role="status">This pool is small, so this trade moves the price by about {(impact / 100).toFixed(1)}%.</p>
             )}
             {same && <p className="mt-2 text-xs text-warn">Choose two different tokens.</p>}
+            {address && balance === 0n && (
+              <p className="mt-2 text-xs text-slate" data-testid="get-tokens-hint">
+                No {tIn.symbol} in this wallet on {CHAIN_META[chainId].name} yet.{" "}
+                {tIn.symbol === "ASC" ? (
+                  <>Flip the pair to buy some with {CHAIN_META[chainId].wrappedNativeSymbol}, or <Link className="underline hover:text-aqua" href="/bridge">bridge ASC in</Link>.</>
+                ) : (
+                  <>
+                    <Link className="underline hover:text-aqua" href={`/networks#chain-${chainId}`}>Get test tokens</Link> for this network.
+                  </>
+                )}
+              </p>
+            )}
             <div className="mt-4">
               <NeedsWallet>
                 {!check.ok && check.reason === "balance" ? (

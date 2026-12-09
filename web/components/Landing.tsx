@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CHAIN_META, type SupportedChainId } from "@/lib/chains";
+import { CHAIN_META, SUPPORTED_CHAINS, type SupportedChainId } from "@/lib/chains";
+import { laneCount } from "@/lib/networks";
 import { useFeatureLiveChains, type FeatureKey } from "@/components/Deployed";
 import { Pill, usd } from "@/components/live/Live";
 import { useNetworkPulse, usePrices } from "@/components/live/hooks";
@@ -38,7 +39,7 @@ const TILES: { key: FeatureKey; href: string; title: string; line: string; icon:
     key: "bridge",
     href: "/bridge",
     title: "Bridge",
-    line: "Move ASC between Base and Polygon over Chainlink CCIP, with the fee shown before you confirm.",
+    line: "Move ASC across seven testnets over Chainlink CCIP, with the fee shown before you confirm and live delivery tracking.",
     icon: (
       <svg {...iconProps}>
         <path d="M3 17c0-5 4-9 9-9s9 4 9 9M3 17h4M17 17h4M12 8V5M7 17v-3M17 17v-3" />
@@ -94,19 +95,25 @@ function PriceStat({ chainId }: { chainId: SupportedChainId }) {
 function LaneStat() {
   const base = useNetworkPulse(84532);
   const amoy = useNetworkPulse(80002);
-  const states = [base, amoy];
-  const loading = states.some((s) => s.laneOpen === undefined);
-  const paused = states.some((s) => s.cursed);
-  const open = states.every((s) => s.laneOpen);
+  const paused = [base, amoy].some((s) => s.cursed);
   return (
-    <Stat
-      testId="stat-lanes"
-      className="col-span-2 lg:col-span-1"
-      label="CCIP lanes · Base ⇄ Polygon"
-      value={loading ? Dash : paused ? <span className="text-warn">paused</span> : open ? <span>both open</span> : <span className="text-warn">limited</span>}
-      sub="Chainlink CCIP"
-    />
+    <Link href="/networks" className="col-span-2 lg:col-span-1">
+      <Stat
+        testId="stat-lanes"
+        className="h-full transition hover:border-cyan"
+        label={`CCIP mesh · ${SUPPORTED_CHAINS.length} testnets`}
+        value={paused ? <span className="text-warn">paused</span> : <span>{laneCount()} lanes</span>}
+        sub={<span className="underline">see what works where →</span>}
+      />
+    </Link>
   );
+}
+
+/** "live on Base & Polygon" for a few chains, "live on 6 of 7 testnets" / "live on all 7 testnets" for many. */
+export function liveLabel(ids: SupportedChainId[]): string {
+  const total = SUPPORTED_CHAINS.length;
+  if (ids.length <= 3) return `live on ${ids.map((id) => CHAIN_META[id].short).join(" & ")}`;
+  return ids.length === total ? `live on all ${total} testnets` : `live on ${ids.length} of ${total} testnets`;
 }
 
 function FeatureTile({ t }: { t: (typeof TILES)[number] }) {
@@ -117,7 +124,7 @@ function FeatureTile({ t }: { t: (typeof TILES)[number] }) {
       <h3 className="mt-4 font-display text-lg font-semibold text-sage">{t.title}</h3>
       <p className="mt-1.5 flex-1 text-sm leading-relaxed text-slate">{t.line}</p>
       <div className="mt-4 flex items-center justify-between gap-2">
-        {liveOn.length ? <Pill>live on {liveOn.map((c) => CHAIN_META[c.id].short).join(" & ")}</Pill> : <Pill tone="warn">launching soon</Pill>}
+        {liveOn.length ? <Pill>{liveLabel(liveOn.map((c) => c.id))}</Pill> : <Pill tone="warn">launching soon</Pill>}
         <span className="text-sm text-aqua transition group-hover:translate-x-0.5" aria-hidden="true">
           →
         </span>
@@ -140,13 +147,13 @@ export function Landing() {
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-cyan/30 bg-cyan/10 px-3 py-1 text-xs font-medium text-aqua">
             <span className="h-1.5 w-1.5 rounded-full bg-mint shadow-[0_0_8px_var(--color-mint)]" aria-hidden="true" />
-            Live on testnet · Base Sepolia &amp; Polygon Amoy
+            Live on {SUPPORTED_CHAINS.length} testnets · Base, Polygon, Ethereum, Arbitrum, OP, Linea &amp; Robinhood
           </span>
           <h1 id="hero-title" className="mt-5 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
             Multichain DeFi tools, <span className="brand-text">fully in your hands.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-[#c3d3d0] sm:text-lg">
-            Swap with Chainlink price protection, bridge ASC between Base and Polygon over CCIP, and stake your own ASC for lower swap fees. Non-custodial from the first click to the last.
+            Swap with Chainlink price protection, bridge ASC across seven testnets over Chainlink CCIP, and stake your own ASC for lower swap fees. Non-custodial from the first click to the last.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link href="/dashboard" data-testid="cta-primary" className="brand-gradient btn-glow rounded-xl px-6 py-3 text-center font-semibold text-ink transition hover:brightness-110">

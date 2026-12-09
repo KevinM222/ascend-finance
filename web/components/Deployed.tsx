@@ -1,7 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useSwitchChain } from "wagmi";
+import Link from "next/link";
+import { useAccount, useSwitchChain } from "wagmi";
+import { useViewChain } from "./ViewChain";
 import { CHAIN_META, SUPPORTED_CHAINS, type SupportedChainId } from "@/lib/chains";
 import { humanizeError } from "@/lib/errors";
 import { getAddresses, type AscendAddresses } from "@/lib/contracts";
@@ -112,5 +114,41 @@ export function WrongNetwork() {
       </div>
       {error && <p className="mt-2 text-xs">{humanizeError(error)}</p>}
     </Notice>
+  );
+}
+
+/**
+ * A feature that is deliberately NOT offered on a chain (e.g. the vault on Robinhood testnet, which has no Chainlink feeds or
+ * USDC). Says why in one line and offers a one-click switch to the chains where it works, instead of a "coming soon" dead end.
+ */
+export function NotOffered({ chainId, feature, reason, availableOn }: { chainId: SupportedChainId; feature: string; reason: string; availableOn: SupportedChainId[] }) {
+  const { isConnected } = useAccount();
+  const { setSelected } = useViewChain();
+  const { switchChain, isPending, error } = useSwitchChain();
+  return (
+    <Card title={`${feature} isn't offered on ${CHAIN_META[chainId].name}`}>
+      <div data-testid="not-offered">
+        <p className="text-sm text-sage">{reason}</p>
+        <p className="mt-3 text-xs text-slate">Available on:</p>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {availableOn.map((id) => (
+            <button
+              key={id}
+              type="button"
+              disabled={isPending}
+              data-testid={`use-${id}`}
+              onClick={() => (isConnected ? switchChain({ chainId: id }) : setSelected(id))}
+              className="rounded-lg border border-line px-3 py-1 text-xs font-semibold text-sage hover:border-cyan hover:text-aqua disabled:opacity-50"
+            >
+              {isPending ? "Check your wallet…" : `${isConnected ? "Switch to" : "View"} ${CHAIN_META[id].name}`}
+            </button>
+          ))}
+        </div>
+        {error && <p className="mt-2 text-xs text-warn">{humanizeError(error)}</p>}
+        <p className="mt-3 text-xs text-slate">
+          <Link className="underline hover:text-aqua" href="/networks">See what works on each network</Link>
+        </p>
+      </div>
+    </Card>
   );
 }

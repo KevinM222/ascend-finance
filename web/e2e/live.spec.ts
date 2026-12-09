@@ -71,3 +71,25 @@ test("live Base Sepolia: WETH / USDC shows pool-vs-Chainlink drift", async ({ li
   const row = main.getByText("Pool vs Chainlink price").locator("..");
   await expect(row).toContainText(/[+-]\d+\.\d\d%/, { timeout: 30_000 });
 });
+
+test("live Networks: feature matrix covers all seven testnets with pools and faucets", async ({ live: page }) => {
+  await page.goto("/networks");
+  await expect(page.getByTestId("feature-matrix").locator("tbody tr")).toHaveCount(7);
+  for (const id of [84532, 80002, 11155111, 421614, 11155420, 59141, 46630]) {
+    await expect(page.getByTestId(`network-${id}`)).toContainText(/≈ \$[\d.,]+k? depth/, { timeout: 30_000 });
+  }
+  await expect(page.getByTestId("network-46630")).toContainText("not oracle-guarded");
+});
+
+test("live Bridge: tracks a CCIP transfer by message ID to Delivered", async ({ live: page }) => {
+  await page.goto("/bridge");
+  await page.getByTestId("ccip-lookup").fill("0x7fabc3b71c242666b8a4bfe552769b83eb663d12d8a6e48de1ac50eafee9fbdb");
+  await expect(page.getByTestId("lookup-result")).toContainText("Delivered", { timeout: 30_000 });
+});
+
+test("live Robinhood vault: says it's not offered and offers a switch", async ({ live: page }) => {
+  await page.goto("/vault");
+  await connect(page, 46630);
+  await expect(page.getByTestId("not-offered")).toContainText("Available on", { timeout: 30_000 });
+  await expect(page.getByTestId("launching-soon")).toHaveCount(0);
+});

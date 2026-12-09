@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Ascend Finance",
     short_name: "Ascend",
-    description: "Non-custodial multichain DeFi tools on Base and Polygon testnets.",
+    description: "Non-custodial multichain DeFi tools on seven testnets, built on Chainlink.",
     start_url: "/",
     display: "standalone",
     background_color: "#050b14",

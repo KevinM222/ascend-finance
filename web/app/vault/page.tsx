@@ -12,7 +12,8 @@ import { planWithdraw, type WithdrawPlan } from "@/lib/vault";
 import { nativeFeeShortfall } from "@/lib/bridge";
 import { Card, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
-import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
+import { NotOffered, RequireDeployed, WrongNetwork } from "@/components/Deployed";
+import { chainsWith } from "@/lib/networks";
 import { AaveMarketCard, PulseCard } from "@/components/live/Live";
 import { VaultPreview } from "@/components/live/Previews";
 import { ApproveGate, NeedsWallet, TxStatus, useAppWrite } from "@/components/Tx";
@@ -138,11 +139,6 @@ export default function VaultPage() {
         title="USDC Vault"
         subtitle="A non-custodial ERC-4626 vault that supplies USDC to a lending market. Withdraw any time; no admin can move vault assets. Any interest is whatever the underlying market pays — variable, possibly zero, and not promised by Ascend."
       />
-      {!m.hasVault && (
-        <div className="mb-4 rounded-xl border border-warn/60 bg-warn/10 px-4 py-3 text-sm text-warn" data-testid="no-vault">
-          <strong>No vault on {m.name}.</strong> {m.vaultAssetSource} Use Base Sepolia, Polygon Amoy, Ethereum Sepolia, Arbitrum Sepolia, OP Sepolia or Linea Sepolia for the vault.
-        </div>
-      )}
       {a.vault && (
       <div className={`mb-4 rounded-xl border px-4 py-3 text-sm ${m.lendingIsMock ? "border-warn/60 bg-warn/10 text-warn" : "border-line bg-ink/60 text-sage"}`}>
         <strong>Lending market on {m.name}:</strong> {m.lendingMarketLabel}.{" "}
@@ -154,6 +150,13 @@ export default function VaultPage() {
       )}
       {wrongNetwork ? (
         <WrongNetwork />
+      ) : !m.hasVault ? (
+        <NotOffered
+          chainId={chainId}
+          feature="The USDC vault"
+          reason={`Chainlink publishes no testnet data feeds on ${m.name} and there is no Circle USDC there, so Ascend doesn't deploy the vault or the position messenger on it. Swaps, staking and bridging ASC work there.`}
+          availableOn={chainsWith("vault")}
+        />
       ) : (
         <RequireDeployed
           chainId={chainId}

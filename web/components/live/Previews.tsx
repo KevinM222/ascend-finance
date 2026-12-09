@@ -197,10 +197,10 @@ export function VaultPreview({ chainId }: { chainId: SupportedChainId }) {
     <div data-testid="vault-preview">
       <Row label="Deposit asset" value={m.vaultAssetLabel} />
       <Row label="Your balance" value={address ? (bal !== undefined ? `${fmt(bal, 6, 2)} USDC` : "…") : "connect a wallet"} />
-      <Row label="Supplied to" value={m.lendingIsMock ? "labelled mock market (testnet only)" : "Aave v3 Base Sepolia"} />
+      <Row label="Supplied to" value={!m.hasVault ? "not offered on this network" : m.lendingIsMock ? "labelled mock market (testnet only)" : "Aave v3 Base Sepolia"} />
       <Row label="Withdraw" value="any time, up to the market's available liquidity" />
-      {m.lendingIsMock && (
-        <p className="mt-2 text-xs text-warn">Aave has no Polygon Amoy market, so the Amoy vault uses a clearly labelled mock market that only exercises the flow.</p>
+      {m.hasVault && m.lendingIsMock && (
+        <p className="mt-2 text-xs text-warn">Aave v3 is wired only on Base Sepolia, so on {m.name} the vault uses a clearly labelled mock market that only exercises the flow.</p>
       )}
       {address && bal === 0n && (
         <p className="mt-2 text-xs text-slate">

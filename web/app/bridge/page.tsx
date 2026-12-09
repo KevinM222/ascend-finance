@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   erc20Abi,
   formatUnits,
@@ -33,6 +33,7 @@ import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
 import { PulseCard } from "@/components/live/Live";
 import { BridgePreview } from "@/components/live/Previews";
 import { ApproveGate, NeedsWallet, TxStatus, useAppWrite } from "@/components/Tx";
+import { BridgeTracker, trackTransfer } from "@/components/BridgeTracker";
 
 export default function BridgePage() {
   const { chainId, wrongNetwork } = useViewChain();
@@ -111,7 +112,16 @@ export default function BridgePage() {
     nativeSymbol: src.nativeSymbol,
   });
 
-  const doSend = () =>
+  // Remember what was sent so the tracker can label it once the wallet returns the tx hash.
+  const pendingSend = useRef<{ from: number; to: number; amount: string } | null>(null);
+  useEffect(() => {
+    if (send.data && pendingSend.current) {
+      trackTransfer({ txHash: send.data, ...pendingSend.current, sentAt: Date.now() });
+      pendingSend.current = null;
+    }
+  }, [send.data]);
+  const doSend = () => {
+    pendingSend.current = { from: chainId, to: dst.id, amount: value ? fmt(value, 18) : amount };
     send.writeContract({
       address: src.ccipRouter,
       abi: ccipRouterAbi,
@@ -120,6 +130,7 @@ export default function BridgePage() {
       ...(feeMode === "native" ? { value: fee! } : {}),
       chainId,
     });
+  };
 
   const sendButton = (
     <button
@@ -333,8 +344,8 @@ export default function BridgePage() {
                 {send.data && (
                   <p className="mt-1 text-xs text-slate">
                     Sent from {src.name}. Your ASC should arrive on {dst.name}{" "}
-                    in {etaLabel(chainId)}; follow progress on the CCIP
-                    Explorer.
+                    in {etaLabel(chainId)}. Live progress is under &ldquo;Your
+                    transfers&rdquo; below.
                   </p>
                 )}
               </NeedsWallet>
@@ -342,6 +353,9 @@ export default function BridgePage() {
           </Card>
         </RequireDeployed>
       )}
+      <div className="mt-4">
+        <BridgeTracker />
+      </div>
     </div>
   );
 }

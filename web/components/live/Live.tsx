@@ -137,7 +137,7 @@ export function WalletCard({ address }: { address?: Address }) {
       }
     >
       {!address ? (
-        <p className="text-sm text-slate">Connect a wallet to see your balances on Ascend's supported testnets.</p>
+        <p className="text-sm text-slate">Connect a wallet to see your balances on Ascend&apos;s supported testnets.</p>
       ) : (
         <div data-testid={`wallet-${chain}`}>
           <Row label={`${m.nativeSymbol} (gas)`} value={w.native === undefined ? <Skeleton /> : fmt(w.native, 18, 5)} />

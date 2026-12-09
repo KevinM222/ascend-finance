@@ -14,13 +14,13 @@ export function ConnectButton() {
   );
 }
 
-export function NetworkSelector() {
+export function NetworkSelector({ label = "Network", className = "" }: { label?: string; className?: string } = {}) {
   const { chainId, setSelected, isConnected, wrongNetwork } = useViewChain();
   const { switchChain, isPending } = useSwitchChain();
   return (
     <select
-      aria-label="Network"
-      className="rounded-xl border glass-bar border-line px-3 py-2 text-sm text-sage outline-none transition hover:border-cyan focus:border-cyan"
+      aria-label={label}
+      className={`rounded-xl border glass-bar border-line px-3 py-2 text-sm text-sage outline-none transition hover:border-cyan focus:border-cyan ${className}`}
       value={wrongNetwork ? "" : chainId}
       disabled={isPending}
       onChange={(e) => {

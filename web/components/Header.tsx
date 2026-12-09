@@ -13,6 +13,7 @@ export const NAV = [
   { href: "/stake", label: "Stake" },
   { href: "/bridge", label: "Bridge" },
   { href: "/vault", label: "Vault" },
+  { href: "/networks", label: "Networks" },
   { href: "/about", label: "About" },
 ] as const;
 
@@ -70,6 +71,13 @@ export function Header() {
         </div>
       </div>
 
+      {/* Mobile: always show which testnet you're looking at (the full selector lives in the desktop bar). */}
+      {!open && path !== "/" && (
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pb-2 lg:hidden" data-testid="mobile-network">
+          <span className="text-[11px] uppercase tracking-wide text-slate">Viewing</span>
+          <NetworkSelector label="Viewing network" className="py-1.5 text-xs" />
+        </div>
+      )}
       {open && (
         <div id="mobile-menu" className="mx-auto max-w-6xl px-4 pb-4 lg:hidden">
           <nav aria-label="Mobile" className="glass grid grid-cols-2 gap-2 rounded-2xl p-3">

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Read-only Ascend testnet health check (no keys). See scripts/health_check.py --help.
+set -u
+export PATH="$HOME/.foundry/bin:/usr/local/bin:/usr/bin:/bin:$PATH"
+cd "$(dirname "$0")/.." || exit 2
+exec python3 scripts/health_check.py "$@"
