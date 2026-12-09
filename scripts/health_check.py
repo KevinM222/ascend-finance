@@ -96,7 +96,7 @@ def check_chain(name, drift_warn_bps):
 
 
 def check_site(site):
-    for path, want in [("/", 200), ("/networks", 200), ("/api/ccip?q=0x7fabc3b71c242666b8a4bfe552769b83eb663d12d8a6e48de1ac50eafee9fbdb", 200)]:
+    for path, want in [("/", 200), ("/networks", 200), ("/portfolio", 200), ("/api/ccip?q=0x7fabc3b71c242666b8a4bfe552769b83eb663d12d8a6e48de1ac50eafee9fbdb", 200)]:
         t0 = time.time()
         try:
             req = urllib.request.Request(site + path, headers={"user-agent": "ascend-health-check"})
