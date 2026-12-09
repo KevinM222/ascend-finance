@@ -16,7 +16,7 @@ const TILES: { key: FeatureKey; href: string; title: string; line: string; icon:
     key: "swap",
     href: "/swap",
     title: "Swap",
-    line: "Trade tokens straight from your wallet. Every swap is checked against live Chainlink prices.",
+    line: "Trade tokens straight from your wallet. Pairs with a Chainlink feed are guarded against live prices; the app says when a pair isn't.",
     icon: (
       <svg {...iconProps}>
         <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
