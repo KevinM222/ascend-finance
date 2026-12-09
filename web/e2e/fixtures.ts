@@ -21,7 +21,7 @@ export async function connect(page: Page, chainId: 80002 | 84532 | 11155111 | 42
   await dialog.getByText(/E2E Wallet|Browser Wallet|Injected/i).first().click();
   await expect(page.getByRole("button", { name: /0xf3.*2266/i }).first()).toBeVisible();
   // RainbowKit asks the wallet to switch to its initial chain on connect; move to the test's chain.
-  const net = page.getByLabel("Network");
+  const net = page.getByLabel("Network", { exact: true });
   if ((await net.inputValue()) !== String(chainId)) await net.selectOption(String(chainId));
   await expect(net).toHaveValue(String(chainId));
 }

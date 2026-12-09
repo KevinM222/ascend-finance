@@ -151,7 +151,7 @@ test("network switch prompt when the wallet is on an unsupported chain", async (
   await expect(page.locator("main").getByText(/Your wallet is on an unsupported network/)).toBeVisible();
   await page.getByTestId("switch-84532").click();
   await expect(page.locator("main").getByText(/Your wallet is on an unsupported network/)).toHaveCount(0);
-  await expect(page.getByLabel("Network")).toHaveValue("84532");
+  await expect(page.getByLabel("Network", { exact: true })).toHaveValue("84532");
 });
 
 test("mobile layout: nav scrolls, no horizontal overflow @mobile", async ({ page }) => {
