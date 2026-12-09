@@ -14,7 +14,7 @@ const PROPERTIES = [
 export default function About() {
   return (
     <div className="max-w-3xl">
-      <PageHeader title="About Ascend" subtitle="Non-custodial multichain DeFi utilities on Base and Polygon, built on Chainlink." />
+      <PageHeader title="About Ascend" subtitle="Non-custodial multichain DeFi utilities on seven testnets (Base, Polygon, Ethereum, Arbitrum, OP, Linea and Robinhood Chain), built on Chainlink." />
       <div className="space-y-4">
         <Card title="What ASC is for">
           <ul className="list-disc space-y-2 pl-5 text-sm text-sage">
@@ -25,7 +25,7 @@ export default function About() {
               <b>Limited technical governance:</b> vote on bounded protocol parameters. Governance cannot touch user balances.
             </li>
             <li>
-              <b>Cross-chain:</b> ASC moves between Base and Polygon via Chainlink CCIP burn-and-mint token pools.
+              <b>Cross-chain:</b> ASC moves between the seven testnets via Chainlink CCIP burn-and-mint token pools (16 lanes; see Networks).
             </li>
           </ul>
         </Card>

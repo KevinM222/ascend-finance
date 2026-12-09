@@ -3,6 +3,7 @@
 
   rebalance [--chains base,amoy,...] [--threshold-bps 150] [--dry-run]
   seed --chain <name> --asc 100 [--asc-usd 0.05]        ASC/WETH pool at a reference ASC price in USD
+  deepen --chain <name> --asc 50                         add to an existing ASC pool at its current ratio
   seed-usdc --chain <name> --usdc 5                      USDC/WETH pool at the Chainlink price (chains with feeds + USDC)
 
 The rebalancer reads, on every chain, each pool whose two tokens both have a Chainlink-backed price feed in the
@@ -265,6 +266,32 @@ def cmd_seed(a):
     return 0
 
 
+def cmd_deepen(a):
+    """Add liquidity to an EXISTING ASC/wrapped-native pool at its current ratio (never moves the price)."""
+    name = a.chain
+    rpc = rpc_for(name); d = deployment(name); dex = d["DEX"]; asc = d["ASC"]; weth = d["WrappedNative"]
+    ra, rw = pool_state(dex, asc, weth, rpc)
+    if not ra or not rw:
+        log("ERROR", name, "no ASC pool yet; use `seed`"); return 1
+    asc_amt = int(a.asc * 10**18)
+    weth_amt = asc_amt * rw // ra + 1
+    if u(asc, "balanceOf(address)(uint256)", [ME], rpc) < asc_amt:
+        log("ERROR", name, f"not enough ASC for {a.asc}"); return 1
+    have = u(weth, "balanceOf(address)(uint256)", [ME], rpc)
+    if have < weth_amt:
+        w = weth_amt - have
+        if balance_native(rpc) < w + int(CHAINS[name][4] * 1e18):
+            log("ERROR", name, "not enough native for WETH + gas reserve"); return 1
+        tx = send(name, rpc, weth, "deposit()", [], value=w); log("SEED", name, f"wrapped {w/1e18:.6f}", tx=tx)
+    for t, amt in ((asc, asc_amt), (weth, weth_amt)):
+        ensure_allowance(name, rpc, t, dex, amt)
+    tx = send(name, rpc, dex, "addLiquidity(address,address,uint256,uint256,uint256,uint256,address,uint256)",
+              [asc, weth, asc_amt, weth_amt, asc_amt * 99 // 100, weth_amt * 99 // 100, ME, int(time.time()) + 900])
+    ra2, rw2 = pool_state(dex, asc, weth, rpc)
+    log("SEED", name, f"deepened ASC pool by {a.asc} ASC + {weth_amt/1e18:.6f} wrapped; now {ra2/1e18:.2f} ASC / {rw2/1e18:.6f}", tx=tx)
+    return 0
+
+
 def cmd_seed_usdc(a):
     name = a.chain
     rpc = rpc_for(name); d = deployment(name); dex = d["DEX"]; usdc = d["USDC"]; weth = d["WrappedNative"]
@@ -305,6 +332,7 @@ def main():
     r.add_argument("--dry-run", action="store_true")
     s = sp.add_parser("seed"); s.add_argument("--chain", required=True, choices=list(CHAINS)); s.add_argument("--asc", type=float, required=True)
     s.add_argument("--asc-usd", type=float, default=0.05)
+    dp = sp.add_parser("deepen"); dp.add_argument("--chain", required=True, choices=list(CHAINS)); dp.add_argument("--asc", type=float, required=True)
     su = sp.add_parser("seed-usdc"); su.add_argument("--chain", required=True, choices=list(CHAINS)); su.add_argument("--usdc", type=float, required=True)
     a = p.parse_args()
     LOGDIR.mkdir(parents=True, exist_ok=True)
@@ -314,7 +342,7 @@ def main():
     except OSError:
         print("another run holds the lock; exiting"); return 0
     log = Log()
-    return {"rebalance": cmd_rebalance, "seed": cmd_seed, "seed-usdc": cmd_seed_usdc}[a.cmd](a)
+    return {"rebalance": cmd_rebalance, "seed": cmd_seed, "seed-usdc": cmd_seed_usdc, "deepen": cmd_deepen}[a.cmd](a)
 
 
 if __name__ == "__main__":

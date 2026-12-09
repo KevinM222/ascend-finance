@@ -7,9 +7,9 @@ import { BANNED } from "./fixtures";
 
 async function onChain(page: Page, path: string, chainId: 84532 | 80002) {
   await page.goto(path);
-  const net = page.getByLabel("Network").filter({ visible: true });
+  const net = page.getByLabel("Network", { exact: true }).filter({ visible: true });
   if ((await net.count()) === 0) await page.getByRole("button", { name: "Open menu" }).click();
-  const sel = page.getByLabel("Network").filter({ visible: true }).first();
+  const sel = page.getByLabel("Network", { exact: true }).filter({ visible: true }).first();
   if ((await sel.inputValue()) !== String(chainId)) await sel.selectOption(String(chainId));
   await expect(sel).toHaveValue(String(chainId));
   if (await page.getByRole("button", { name: "Close menu" }).isVisible()) await page.getByRole("button", { name: "Close menu" }).click();

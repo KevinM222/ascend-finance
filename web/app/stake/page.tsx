@@ -41,11 +41,13 @@ export default function StakePage() {
 
   const known = tokensFor(chainId);
   const { data: tiers } = useReadContract({ address: a.dex, abi: ascendDexAbi, functionName: "tiers", chainId, query: { enabled: !!a.dex } });
-  const { data: earned } = useReadContracts({
+  const { data: earned, isSuccess: earnedLoaded } = useReadContracts({
     allowFailure: true,
     contracts: known.map((t) => ({ address: a.staking ?? ZERO, abi: ascendStakingAbi, functionName: "earned", args: [u, t.address], chainId }) as const),
     query: { enabled: !!a.staking && !!address },
   });
+  // Keep Claim usable if the reads fail (never block a user on an RPC hiccup); disable it only when every balance is known to be 0.
+  const hasClaimable = !earnedLoaded || !earned || earned.some((e) => e.status !== "success" || (e.result as bigint) > 0n);
   const stake = useAppWrite();
   const withdraw = useAppWrite();
   const claim = useAppWrite();
@@ -114,8 +116,8 @@ export default function StakePage() {
               ))}
               <div className="mt-3">
                 <NeedsWallet>
-                  <button className={btnCls} disabled={claim.isPending} onClick={() => claim.writeContract({ address: a.staking!, abi: ascendStakingAbi, functionName: "getReward", chainId })}>
-                    Claim
+                  <button className={btnCls} disabled={claim.isPending || !hasClaimable} onClick={() => claim.writeContract({ address: a.staking!, abi: ascendStakingAbi, functionName: "getReward", chainId })}>
+                    {hasClaimable ? "Claim" : "Nothing to claim yet"}
                   </button>
                   <TxStatus hash={claim.data} error={claim.error} chainId={chainId} onRetry={claim.reset} />
                 </NeedsWallet>

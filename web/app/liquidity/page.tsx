@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useAccount, useReadContract } from "wagmi";
 import { ascendDexAbi } from "@/lib/abis";
 import { getAddresses } from "@/lib/contracts";
-import { tokensFor } from "@/lib/tokens";
+import { defaultSwapPair, tokensFor } from "@/lib/tokens";
 import { applySlippage, deadlineFromNow, fmt, parseAmount, trimUnits } from "@/lib/format";
 import { Card, PageHeader, Row, btnCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
@@ -19,8 +19,16 @@ export default function LiquidityPage() {
   const { address } = useAccount();
   const dex = getAddresses(chainId).dex;
   const tokens = useMemo(() => tokensFor(chainId), [chainId]);
-  const [aIdx, setA] = useState(0);
-  const [bIdx, setB] = useState(1);
+  // Start on the pair that has a pool on this chain (same default as Swap); reset when the chain changes.
+  const defaults = useMemo(() => defaultSwapPair(tokens, chainId), [tokens, chainId]);
+  const [aIdx, setA] = useState(defaults.inIdx);
+  const [bIdx, setB] = useState(defaults.outIdx);
+  const [seenChain, setSeenChain] = useState(chainId);
+  if (seenChain !== chainId) {
+    setSeenChain(chainId);
+    setA(defaults.inIdx);
+    setB(defaults.outIdx);
+  }
   const [amtA, setAmtA] = useState("");
   const [amtB, setAmtB] = useState("");
   const [sharesIn, setSharesIn] = useState("");
