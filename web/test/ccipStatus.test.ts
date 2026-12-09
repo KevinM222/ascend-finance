@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_TRACKED, addTransfer, parseStored, stageIndex, stageOf } from "@/lib/ccipStatus";
+import { MAX_TRACKED, addTransfer, networkLabel, parseStored, stageIndex, stageOf } from "@/lib/ccipStatus";
 
 const h = (n: number) => `0x${n.toString(16).padStart(64, "0")}`;
 
@@ -31,5 +31,13 @@ describe("tracked transfers", () => {
     expect(parseStored("not json")).toEqual([]);
     expect(parseStored(JSON.stringify([{ txHash: "0xbad" }, { txHash: h(5), from: 1, to: 2, amount: "1", sentAt: 1 }]))).toHaveLength(1);
     expect(parseStored(null)).toEqual([]);
+  });
+});
+
+describe("networkLabel", () => {
+  it("maps CCIP slugs to app names", () => {
+    expect(networkLabel("ethereum-testnet-sepolia-linea-1")).toBe("Linea Sepolia");
+    expect(networkLabel("polygon-testnet-amoy")).toBe("Polygon Amoy");
+    expect(networkLabel("something-new")).toBe("something-new");
   });
 });

@@ -77,3 +77,18 @@ export function parseStored(raw: string | null): TrackedTransfer[] {
     return [];
   }
 }
+
+/** CCIP Explorer network slugs -> the names the app uses. */
+const NET_NAMES: Record<string, string> = {
+  "ethereum-testnet-sepolia-base-1": "Base Sepolia",
+  "polygon-testnet-amoy": "Polygon Amoy",
+  "ethereum-testnet-sepolia": "Ethereum Sepolia",
+  "ethereum-testnet-sepolia-arbitrum-1": "Arbitrum Sepolia",
+  "ethereum-testnet-sepolia-optimism-1": "OP Sepolia",
+  "ethereum-testnet-sepolia-linea-1": "Linea Sepolia",
+  "robinhood-testnet": "Robinhood Chain Testnet",
+};
+export function networkLabel(slug: string | null | undefined): string {
+  if (!slug) return "?";
+  return NET_NAMES[slug] ?? slug;
+}

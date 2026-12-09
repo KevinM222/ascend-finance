@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, useSyncExternalStore } from "react";
 import { CHAIN_META, isSupportedChain } from "@/lib/chains";
 import {
-  HEX32, STAGES, STORAGE_KEY, addTransfer, parseStored, stageIndex, stageOf, stageText,
+  HEX32, STAGES, STORAGE_KEY, addTransfer, networkLabel, parseStored, stageIndex, stageOf, stageText,
   type CcipMessage, type TrackedTransfer,
 } from "@/lib/ccipStatus";
 import { Card, btnGhostCls, inputCls } from "./ui";
@@ -117,7 +117,7 @@ function LookupResult({ q }: { q: string }) {
     <div className="mt-2 rounded-xl border border-line bg-ink/50 p-3 text-sm" data-testid="lookup-result">
       {data && (
         <p className="text-sage">
-          {data.sourceNetworkName ?? "?"} → {data.destNetworkName ?? "?"}{" "}
+          {networkLabel(data.sourceNetworkName)} → {networkLabel(data.destNetworkName)}{" "}
           <a className="text-xs underline hover:text-aqua" href={`https://ccip.chain.link/msg/${data.messageId}`} target="_blank" rel="noreferrer">open</a>
         </p>
       )}
