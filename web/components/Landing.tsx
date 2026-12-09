@@ -8,6 +8,7 @@ import { laneCount } from "@/lib/networks";
 import { useFeatureLiveChains, type FeatureKey } from "@/components/Deployed";
 import { Pill, usd } from "@/components/live/Live";
 import { useNetworkPulse, usePrices } from "@/components/live/hooks";
+import { GetStarted } from "@/components/GetStarted";
 
 const iconProps = { width: 24, height: 24, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
@@ -188,6 +189,11 @@ export function Landing() {
           <PriceStat chainId={80002} />
           <LaneStat />
         </div>
+      </section>
+
+      {/* First steps (hidden once dismissed or complete) */}
+      <section aria-label="Get started" className="mx-auto w-full max-w-3xl empty:hidden">
+        <GetStarted />
       </section>
 
       {/* Features */}

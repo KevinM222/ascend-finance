@@ -121,14 +121,14 @@ export function WalletCard({ address }: { address?: Address }) {
     <Card
       title="Your testnet wallet"
       right={
-        <div className="flex gap-1" role="tablist">
+        <div className="flex flex-wrap gap-1" role="tablist">
           {SUPPORTED_CHAINS.map((c) => (
             <button
               key={c.id}
               role="tab"
               aria-selected={chain === c.id}
               onClick={() => setChain(c.id)}
-              className={`rounded-lg px-2 py-0.5 text-xs ${chain === c.id ? "bg-panel-2 text-aqua" : "text-slate hover:text-sage"}`}
+              className={`min-h-11 min-w-11 rounded-lg px-3 text-xs sm:min-h-0 sm:px-2 sm:py-0.5 ${chain === c.id ? "bg-panel-2 text-aqua" : "text-slate hover:text-sage"}`}
             >
               {CHAIN_META[c.id].short}
             </button>

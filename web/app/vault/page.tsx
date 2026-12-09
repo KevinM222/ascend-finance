@@ -169,7 +169,7 @@ export default function VaultPage() {
           live={chainId === 84532 ? <><AaveMarketCard /><PulseCard chainId={chainId} /></> : <PulseCard chainId={chainId} />}
         >
           <div className="grid gap-4 md:grid-cols-2">
-            <Card title={`Vault on ${m.name}`}>
+            <div id="withdraw" className="scroll-mt-24"><Card title={`Vault on ${m.name}`}>
               <Row label={`Wallet ${m.vaultAssetLabel}`} value={fmt(r(0), 6)} />
               <Row label="Withdrawable now" value={fmt(position, 6, 6)} />
               <Row label="Vault total (incl. supplied)" value={fmt(r(2), 6, 2)} />
@@ -252,7 +252,7 @@ export default function VaultPage() {
                   </button>
                 </NeedsWallet>
               </details>
-            </Card>
+            </Card></div>
             <Card title="Cross-chain position (CCIP)">
               <Row label={`Mirrored from ${remote.name}: assets`} value={remotePos ? fmt(remotePos[1], 6) : "—"} />
               <Row label="Snapshot time" value={remotePos && remotePos[2] > 0n ? new Date(Number(remotePos[2]) * 1000).toLocaleString() : "—"} />

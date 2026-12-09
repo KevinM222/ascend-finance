@@ -243,7 +243,7 @@ select option {
 @media (max-width: 420px) {
   .rk-connect button {
     font-size: 14px !important;
-    height: 40px !important;
-    padding: 0 12px !important;
+    height: 44px !important;
+    padding: 0 10px !important;
   }
 }

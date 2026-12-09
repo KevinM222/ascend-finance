@@ -172,7 +172,7 @@ export default function SwapPage() {
             </div>
             <div className="my-3 flex justify-center">
               <button
-                className={btnGhostCls}
+                className={`${btnGhostCls} min-w-11`}
                 aria-label="Flip"
                 onClick={() => {
                   setAmount(flipPayAmount(quoteOut, tOut.decimals, outBalance));

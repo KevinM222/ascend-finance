@@ -9,13 +9,13 @@ import { useViewChain } from "@/components/ViewChain";
 import { PoolList } from "@/components/PoolList";
 import { Card, PageHeader, btnGhostCls } from "@/components/ui";
 
-const COLS: { key: keyof Omit<ChainFeatures, "id">; label: string }[] = [
+const COLS: { key: keyof Omit<ChainFeatures, "id">; label: string; short?: string }[] = [
   { key: "swap", label: "Swap" },
-  { key: "priceGuard", label: "Price guard" },
+  { key: "priceGuard", label: "Price guard", short: "Guard" },
   { key: "stake", label: "Stake" },
   { key: "bridge", label: "Bridge" },
   { key: "vault", label: "Vault" },
-  { key: "messenger", label: "Position sync" },
+  { key: "messenger", label: "Position sync", short: "Sync" },
 ];
 
 function Mark({ a }: { a: Availability }) {
@@ -43,7 +43,7 @@ function UseButton({ id }: { id: SupportedChainId }) {
   return (
     <button
       type="button"
-      className={`${btnGhostCls} px-2 py-1 text-xs`}
+      className={`${btnGhostCls} px-3 py-1 text-xs sm:px-2`}
       disabled={isPending}
       onClick={() => (isConnected ? switchChain({ chainId: id }) : setSelected(id))}
     >
@@ -105,22 +105,22 @@ export function NetworksView() {
         subtitle={`What works on each of Ascend's ${SUPPORTED_CHAINS.length} testnets, linked by ${laneCount()} Chainlink CCIP lanes. Testnet tokens have no monetary value.`}
       />
       <Card title="Feature availability">
-        <div className="-mx-1 overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm" data-testid="feature-matrix">
+        <div className="relative -mx-1 overflow-x-auto">
+          <table className="w-full text-xs sm:min-w-[560px] sm:text-sm" data-testid="feature-matrix">
             <caption className="sr-only">Which Ascend features are available on each testnet</caption>
             <thead>
               <tr className="text-left text-xs text-slate">
-                <th scope="col" className="px-1 py-2 font-medium">Network</th>
-                {COLS.map((c) => <th key={c.key} scope="col" className="px-1 py-2 text-center font-medium">{c.label}</th>)}
+                <th scope="col" className="px-0.5 py-2 font-medium sm:px-1">Network</th>
+                {COLS.map((c) => <th key={c.key} scope="col" className="px-0.5 py-2 text-center text-[10px] font-medium leading-tight sm:px-1 sm:text-xs"><span className="sm:hidden">{c.short ?? c.label}</span><span className="hidden sm:inline">{c.label}</span></th>)}
               </tr>
             </thead>
             <tbody>
               {all.map((f) => (
                 <tr key={f.id} className="border-t border-white/5">
                   <th scope="row" className="px-1 py-2 text-left font-medium text-sage">
-                    <a className="hover:text-aqua" href={`#chain-${f.id}`}>{CHAIN_META[f.id].name}</a>
+                    <a className="inline-flex min-h-11 min-w-11 items-center hover:text-aqua" href={`#chain-${f.id}`}><span className="sm:hidden">{CHAIN_META[f.id].short}</span><span className="hidden sm:inline">{CHAIN_META[f.id].name}</span></a>
                   </th>
-                  {COLS.map((c) => <td key={c.key} className="px-1 py-2 text-center"><Mark a={f[c.key]} /></td>)}
+                  {COLS.map((c) => <td key={c.key} className="px-0.5 py-0 text-center sm:px-1 sm:py-2"><Mark a={f[c.key]} /></td>)}
                 </tr>
               ))}
             </tbody>

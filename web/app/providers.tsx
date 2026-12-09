@@ -10,6 +10,7 @@ import { wagmiConfig } from "@/lib/wagmi";
 import { shouldReconnectOnReturn } from "@/lib/walletReconnect";
 import { ascendRainbowTheme } from "@/lib/rainbowTheme";
 import { ViewChainProvider } from "@/components/ViewChain";
+import { ChainParamSync } from "@/components/ChainParamSync";
 
 /**
  * Restore a previously approved session when the user returns from a wallet app
@@ -56,7 +57,10 @@ export function Providers({ children }: { children: ReactNode }) {
           appInfo={{ appName: "Ascend Finance (testnet)", disclaimer: () => <span>Testnets only. Ascend never holds your keys or funds.</span> }}
         >
           <ReconnectOnReturn />
-          <ViewChainProvider>{children}</ViewChainProvider>
+          <ViewChainProvider>
+            <ChainParamSync />
+            {children}
+          </ViewChainProvider>
         </RainbowKitProvider>
       </QueryClientProvider>
     </WagmiProvider>
