@@ -15,7 +15,7 @@ export const test = base.extend<{ wallet: Page }>({
 });
 export { expect };
 
-export async function connect(page: Page, chainId: 80002 | 84532 = 80002) {
+export async function connect(page: Page, chainId: 80002 | 84532 | 11155111 | 421614 | 11155420 | 59141 | 46630 = 80002) {
   await page.getByRole("button", { name: "Connect wallet" }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByText(/E2E Wallet|Browser Wallet|Injected/i).first().click();
