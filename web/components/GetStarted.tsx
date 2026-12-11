@@ -19,7 +19,7 @@ export const FAUCETS = [
   { label: "Base Sepolia ETH (Coinbase CDP)", href: "https://portal.cdp.coinbase.com/products/faucet", note: "Coinbase sign-in" },
   { label: "Base Sepolia ETH (ethfaucet.com)", href: "https://ethfaucet.com", note: "address form" },
   { label: "Polygon Amoy POL", href: "https://faucet.polygon.technology", note: "Polygon faucet" },
-  { label: "Testnet USDC (Circle)", href: "https://faucet.circle.com", note: "Base Sepolia & Amoy" },
+  { label: "Testnet USDC (Circle)", href: "https://faucet.circle.com", note: "Base, Amoy, Sepolia, Arbitrum, OP & Linea testnets" },
   { label: "Testnet LINK (Chainlink)", href: "https://faucets.chain.link", note: "optional, only for paying bridge fees in LINK" },
 ] as const;
 

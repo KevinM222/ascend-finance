@@ -26,7 +26,7 @@ export function tokensFor(chainId: SupportedChainId): TokenInfo[] {
 
 /**
  * Default swap pair for the UI. Prefer a pair that actually has a seeded pool on that
- * testnet: ASC/wrapped-native on every testnet but Base (USDC pools there are small or missing), USDC/WETH on Base Sepolia.
+ * testnet: ASC/wrapped-native on every testnet but Base (the USDC pools on the new chains are small), USDC/WETH on Base Sepolia.
  */
 export function defaultSwapPair(tokens: TokenInfo[], chainId: SupportedChainId): { inIdx: number; outIdx: number } {
   const idx = (symbol: string) => tokens.findIndex((t) => t.symbol === symbol);
