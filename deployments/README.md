@@ -102,7 +102,16 @@ ASC/WETH, ASC referenced at **$0.05** (a testnet convention; ASC has no market p
 
 **Deepened 2026-12-09 ~8:50 AM ET** (`ascend_pools.py deepen`, at the pool's own ratio) with 280 ASC bridged from Base Sepolia (fees paid in LINK, ≈ 0.29 LINK total; messages `0x50c8b0c8…`, `0x1fc3a23e…`, `0xce8b65e4…`, `0x3417fdc2…`, all delivered): Ethereum Sepolia → 120 ASC / 0.0041 WETH (`0x48f3a0c5…`), Arbitrum → 210 ASC / 0.00713 WETH (`0xad9ef5a5…`), OP → 210 ASC / 0.00713 WETH (`0x1cb6ddcb…`), Robinhood → 210 ASC / 0.00717 WETH (`0xe2b312c2…`). Linea: +50 ASC bridged from Sepolia (`0x2883b311…`, delivered ~9:06 AM ET) → 88 ASC / 0.00298 WETH (`0xd7a7a6b7…`).
 
-USDC/WETH pools are **not** seeded on these chains: the vault asset there is Circle's testnet USDC, which only comes from faucets (the CDP faucet delivers on Base Sepolia only; Ethereum Sepolia claims returned a hash that never landed). Use `scripts/ascend_pools.py seed-usdc` once the deployer holds USDC. The keeper that holds guarded pools near Chainlink: `docs/POOL-KEEPER.md`.
+**USDC/WETH pools seeded 2026-12-11 (ET)** after Kevin sent Circle testnet USDC from faucet.circle.com to the deployer on Ethereum Sepolia, Arbitrum Sepolia, OP Sepolia and Linea Sepolia (`scripts/ascend_pools.py seed-usdc --chain <chain> --usdc 8`, priced at each chain's Chainlink ETH/USD and USDC/USD). Each pool started at 8 USDC + ~0.0055 WETH; the deployer kept 12–15 USDC per chain as a keeper buffer.
+
+| Chain | Pool at seed | Wrap tx | Add-liquidity tx |
+|---|---|---|---|
+| Ethereum Sepolia | 8 USDC + 0.005490 WETH | `0x9e1744fb852c33a8ad07022028e30b17fd1a35170c3b727dd6fc5bcce7f033eb` | `0x03efe262fb7ddd4adb83dab68d4f7bcb6465f4e50b8565d8e7d3b54fbcdd9001` |
+| Arbitrum Sepolia | 8 USDC + 0.005521 WETH | `0x548c931d6eda274fb8bf6f0cbf8bf3eaf03986d4c8ae11b3a09f0383d18117b9` | `0x50ed199f928d3e2d78d3303589e89e62483b47434ef6d71ef623f5e0e38bf18a` |
+| OP Sepolia | 8 USDC + 0.005521 WETH | `0xe2491415a998125bf2010f7f7f901ef4505fbf00008c0663a38d0522e9f3d7b0` | `0x2f5b3e8ba92a8578b18734f7c0db9ec4e7de279de99a9dc3bc10572b739069e6` |
+| Linea Sepolia | 8 USDC + 0.005508 WETH | `0x6c46873d256e0e83e5fc1c3617c79ee1e8be1378a1b1593f27b0705a04a4f2bc` | `0xa3a151ca1c8f7abdf751938a7ea31e980da84ce6105be522d000a3b5616cbe28` |
+
+Test swaps (0.05 USDC → WETH, then 0.00003 WETH → USDC) succeeded on all four. The pools are small (≈ $16 depth), so the 3% Chainlink guard blocks single swaps much above ~0.1 USDC (0.2 USDC reverted `OracleDeviation` on a fresh pool); deepen them with more USDC + WETH if larger trades are wanted. Robinhood testnet has no USDC. The keeper that holds guarded pools near Chainlink: `docs/POOL-KEEPER.md`.
 
 ## Status (2026-12-05, ET)
 
