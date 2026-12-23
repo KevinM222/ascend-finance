@@ -102,7 +102,7 @@ export default function StakePage() {
               </div>
               <TxStatus hash={stake.data} error={stake.error} chainId={chainId} onRetry={stake.reset} />
               <TxStatus hash={withdraw.data} error={withdraw.error} chainId={chainId} onRetry={withdraw.reset} />
-              <p className="mt-2 text-[11px] text-slate">Adding to your stake restarts the 24h discount-eligibility timer (prevents flash-staking).</p>
+              <p className="mt-2 text-[11px] text-slate">Your existing aged stake keeps its discount when you top up; only the newly added amount ages for 24h (prevents flash-staking).</p>
             </Card>
             <Card title="Fee-discount tiers">
               {tiers && tiers.length > 0 ? (

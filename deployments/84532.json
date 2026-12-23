@@ -1,13 +1,13 @@
 {
   "ASC": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
   "CCIPRouter": "0xD3b06cEbF099CE7DA4AcCf578aaebFDBd6e88a93",
-  "DEX": "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481",
+  "DEX": "0xe25E02f8961C8727BC58a49C7e0f13Ac4063328A",
   "Governor": "0x0389ddA7655A714bbe2049B25e05EfDe53d2c008",
   "LendingAToken": "0x10F1A9D11CDf50041f3f8cB7191CBE2f31750ACC",
   "LendingPool": "0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27",
   "Messenger": "0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed",
   "NativeUsdOracle": "0xBAab823dC2171214A38ECBE1e1cbA9F0C8b5aC90",
-  "Staking": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+  "Staking": "0x37358a65df4cBE81f264F760187815C0C03a81a1",
   "Timelock": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
   "TokenPool": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
   "USDC": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
@@ -20,5 +20,11 @@
   "deployedAtBlock": 67552500,
   "deployer": "0xd034068854612f7e98ea839df62B73ef5D464998",
   "lendingIsMock": false,
-  "network": "Base Sepolia"
+  "network": "Base Sepolia",
+  "previous": {
+    "2026-12-23-pre-pr14": {
+      "DEX": "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481",
+      "Staking": "0x76c7907bcBf841Be371aF289669D78455cc2D103"
+    }
+  }
 }
