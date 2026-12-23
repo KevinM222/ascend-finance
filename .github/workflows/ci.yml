@@ -48,6 +48,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
+      # Next.js generates route types (e.g. LayoutProps) under .next/types; they don't exist on a fresh checkout.
+      - run: npx next typegen
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
