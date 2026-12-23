@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main, v2-rebuild]
+  pull_request:
+    branches: [main, v2-rebuild]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contracts:
+    name: Foundry (forge test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.6
+      - name: Install pinned contract dependencies
+        run: bash install-deps.sh
+      - name: forge build
+        run: forge build --sizes
+      # Fork tests skip themselves when no fork RPC env is configured.
+      - name: forge test
+        run: forge test -vvv
+
+  web:
+    name: Web (lint, typecheck, vitest, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

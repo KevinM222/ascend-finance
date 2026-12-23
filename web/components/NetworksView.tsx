@@ -129,7 +129,7 @@ export function NetworksView() {
         <p className="mt-3 text-xs text-slate">
           Hover a mark (or use a screen reader) for the reason. Robinhood Chain Testnet has no Chainlink testnet data feeds or Circle USDC, so its
           swaps are not oracle-guarded and the vault isn&apos;t offered there. Bridge fees are always paid by you to Chainlink; optional{" "}
-          <a className="underline hover:text-aqua" href={LINK_FAUCET.href} target="_blank" rel="noreferrer">LINK</a> can pay them on most chains.
+          <a className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 underline hover:text-aqua" href={LINK_FAUCET.href} target="_blank" rel="noreferrer">LINK</a> can pay them on most chains.
         </p>
       </Card>
       <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">

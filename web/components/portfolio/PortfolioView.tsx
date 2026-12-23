@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useAccount } from "wagmi";
 import { CHAIN_META, type SupportedChainId } from "@/lib/chains";
 import { actionsFor, isHolding, type ChainState, type PortfolioSummary, type ValuedRow } from "@/lib/portfolio";
@@ -136,10 +136,15 @@ function Breakdown({ summary }: { summary: PortfolioSummary }) {
   );
 }
 
+const subscribeNoop = () => () => {};
+
 export function PortfolioView() {
   const { address, isConnected, status } = useAccount();
   const { states, summary, refetch, refetchChain, refreshing, updatedAt } = usePortfolio(address);
   const [showZero, setShowZero] = useState(false);
+  // wagmi's status differs between the server render ("disconnected") and the first client render
+  // ("reconnecting"), so only show the restoring state after mount to avoid hydration error #418.
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
 
   const header = (
     <PageHeader
@@ -149,7 +154,7 @@ export function PortfolioView() {
   );
 
   if (!isConnected) {
-    const restoring = status === "connecting" || status === "reconnecting";
+    const restoring = mounted && (status === "connecting" || status === "reconnecting");
     return (
       <div>
         {header}

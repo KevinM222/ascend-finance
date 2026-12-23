@@ -99,6 +99,7 @@ contract AscendDEX is ReentrancyGuard, Ownable2Step {
     error InsufficientLiquidity();
     error Slippage();
     error OracleDeviation(uint256 executionPrice, uint256 oraclePrice);
+    error InvalidOraclePrice();
     error UnsupportedToken(); // fee-on-transfer / rebasing
     error ParamOutOfBounds();
 
@@ -311,6 +312,7 @@ contract AscendDEX is ReentrancyGuard, Ownable2Step {
     function distributeFees(address token) external nonReentrant {
         uint256 amt = protocolFees[token];
         if (amt == 0) revert InsufficientAmount();
+        if (address(staking) == address(0)) revert ZeroAddress(); // no staking wired: keep fees accrued
         protocolFees[token] = 0;
         IERC20(token).forceApprove(address(staking), amt);
         staking.notifyRewardAmount(token, amt);
@@ -367,6 +369,7 @@ contract AscendDEX is ReentrancyGuard, Ownable2Step {
         (uint256 pIn,) = fIn.getPrice(); // USD per whole tokenIn, 1e18
         (uint256 pOut,) = fOut.getPrice();
         uint256 oraclePrice = (pIn * 1e18) / pOut;
+        if (oraclePrice == 0) revert InvalidOraclePrice(); // derived cross-rate underflowed: fail closed
         uint256 scaleIn = 10 ** (18 - IERC20Metadata(tokenIn).decimals());
         uint256 scaleOut = 10 ** (18 - IERC20Metadata(tokenOut).decimals());
         // Compare at 1e18 precision (not whole bps) so dust swaps can't creep the price away

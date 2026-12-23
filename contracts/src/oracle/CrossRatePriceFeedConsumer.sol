@@ -19,6 +19,7 @@ contract CrossRatePriceFeedConsumer is IPriceOracle {
     string public description;
 
     error InvalidConfig();
+    error InvalidPrice();
 
     constructor(IPriceOracle baseUsd_, IPriceOracle basePerToken_, string memory description_) {
         if (address(baseUsd_) == address(0) || address(basePerToken_) == address(0)) revert InvalidConfig();
@@ -31,6 +32,7 @@ contract CrossRatePriceFeedConsumer is IPriceOracle {
         (uint256 bUsd, uint256 t1) = baseUsd.getPrice();
         (uint256 bX, uint256 t2) = basePerToken.getPrice();
         price18 = (bUsd * 1e18) / bX;
+        if (price18 == 0) revert InvalidPrice(); // ratio underflowed to zero: never report a free asset
         updatedAt = t1 < t2 ? t1 : t2;
     }
 
