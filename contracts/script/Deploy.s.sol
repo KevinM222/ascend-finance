@@ -148,7 +148,7 @@ contract DeployAscend is Script {
             d.governor = AscendGovernor(payable(g));
         } else {
             (address[] memory targets, bytes4[] memory sels) = _allowlist(d);
-            d.governor = new AscendGovernor(d.asc, d.timelock, targets, sels);
+            d.governor = new AscendGovernor(d.asc, d.timelock, targets, sels, 0, 0);
         }
     }
 

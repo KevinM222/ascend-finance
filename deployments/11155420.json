@@ -2,7 +2,7 @@
   "ASC": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
   "CCIPRouter": "0x114A20A10b43D4115e5aeef7345a1A71d2a60C57",
   "DEX": "0x5AFC7ce1E35E217a2673E1d23FD048C374748782",
-  "Governor": "0x9715Eba53D5cC87c806019860407cf8e8F409390",
+  "Governor": "0xa7063e3AafB214245d4A051D57642F9c8D60F0ce",
   "LendingAToken": "0x08AE06DC7fb2568Ae3f26D63069CCA2F533A34a2",
   "LendingPool": "0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed",
   "Messenger": "0xcafb4bc2B29200A073475F82b1F96C02d97f82e4",
@@ -22,6 +22,9 @@
   "lendingIsMock": true,
   "network": "OP Sepolia",
   "previous": {
+    "2026-12-23-pre-governor-redeploy": {
+      "Governor": "0x9715Eba53D5cC87c806019860407cf8e8F409390"
+    },
     "2026-12-23-pre-pr14": {
       "DEX": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
       "Staking": "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481"
