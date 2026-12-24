@@ -1,6 +1,6 @@
 # Ascend Finance
 
-**v2, testnet-only:** non-custodial multichain DeFi utilities on **seven testnets**: Base Sepolia, Polygon Amoy, Ethereum Sepolia, Arbitrum Sepolia, OP Sepolia, Linea Sepolia and Robinhood Chain Testnet:
+**v2, testnet-only:** non-custodial multichain DeFi utilities on **nine testnets**: Base Sepolia, Polygon Amoy, Ethereum Sepolia, Arbitrum Sepolia, OP Sepolia, Linea Sepolia, Robinhood Chain Testnet, Unichain Sepolia and Ink Sepolia:
 - **ASC** utility token, used for swap-fee discounts and limited technical governance;
 - ASC **staking**, which unlocks discounts and receives a fee-only stream;
 - a modular **DEX** guarded by Chainlink Price Feeds;
@@ -14,7 +14,7 @@
 
 ## Live testnet deployment (2026-12-06)
 Seven chains are deployed and linked over every CCIP lane that exists (16 pairs; Linea only reaches Ethereum Sepolia + OP Sepolia, Robinhood has no vault/oracle guard because Chainlink has no feeds there); see the lane matrix in [`deployments/README.md`](deployments/README.md). The original pair is exercised; ASC bridges **both ways** (Amoy → Base, Base → Amoy). Addresses, explorer links and verified
-transactions: [`deployments/README.md`](deployments/README.md). Frontend: https://ascend-finance-v2.vercel.app.
+transactions: [`deployments/README.md`](deployments/README.md). **Update 2026-12-23:** Unichain Sepolia and Ink Sepolia were added, making nine testnets linked over 23 bidirectional CCIP lane pairs (see the Unichain & Ink section of `deployments/README.md`). Frontend: https://ascend-finance-v2.vercel.app.
 The ownership handoff to the timelock + Safe is **prepared but not executed**: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md), [`docs/HANDOFF-DRYRUN.md`](docs/HANDOFF-DRYRUN.md).
 
 The pre-v2 static site and the Hardhat v1 project were removed from the tree; they are preserved in git as tag `legacy-v1` and branch `legacy`.
