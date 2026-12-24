@@ -16,13 +16,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ascend_pools as P  # noqa: E402
 
 EXPECTED_LANES = {  # mirrors contracts/script/NetworkConfig.sol lanes()
-    "base": ["amoy", "sepolia", "arbitrum", "op", "robinhood"],
+    "base": ["amoy", "sepolia", "arbitrum", "op", "robinhood", "unichain", "ink"],
     "amoy": ["base", "sepolia", "arbitrum", "op", "robinhood"],
-    "sepolia": ["base", "amoy", "arbitrum", "op", "linea", "robinhood"],
-    "arbitrum": ["base", "amoy", "sepolia", "op", "robinhood"],
-    "op": ["base", "amoy", "sepolia", "arbitrum", "linea"],
+    "sepolia": ["base", "amoy", "arbitrum", "op", "linea", "robinhood", "unichain", "ink"],
+    "arbitrum": ["base", "amoy", "sepolia", "op", "robinhood", "unichain", "ink"],
+    "op": ["base", "amoy", "sepolia", "arbitrum", "linea", "unichain"],
     "linea": ["sepolia", "op"],
     "robinhood": ["base", "amoy", "sepolia", "arbitrum"],
+    "unichain": ["base", "sepolia", "arbitrum", "op"],
+    "ink": ["base", "sepolia", "arbitrum"],
 }
 CODE_KEYS = ["ASC", "DEX", "TokenPool", "Staking", "Vault", "Messenger", "Governor", "Timelock"]
 results = []

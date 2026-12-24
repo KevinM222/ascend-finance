@@ -40,7 +40,7 @@ const TILES: { key: FeatureKey; href: string; title: string; line: string; icon:
     key: "bridge",
     href: "/bridge",
     title: "Bridge",
-    line: "Move ASC across seven testnets over Chainlink CCIP, with the fee shown before you confirm and live delivery tracking.",
+    line: "Move ASC across nine testnets over Chainlink CCIP, with the fee shown before you confirm and live delivery tracking.",
     icon: (
       <svg {...iconProps}>
         <path d="M3 17c0-5 4-9 9-9s9 4 9 9M3 17h4M17 17h4M12 8V5M7 17v-3M17 17v-3" />
@@ -154,7 +154,7 @@ export function Landing() {
             Multichain DeFi tools, <span className="brand-text">fully in your hands.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-[#c3d3d0] sm:text-lg">
-            Swap with Chainlink price protection, bridge ASC across seven testnets over Chainlink CCIP, and stake your own ASC for lower swap fees. Non-custodial from the first click to the last.
+            Swap with Chainlink price protection, bridge ASC across nine testnets over Chainlink CCIP, and stake your own ASC for lower swap fees. Non-custodial from the first click to the last.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link href="/dashboard" data-testid="cta-primary" className="brand-gradient btn-glow rounded-xl px-6 py-3 text-center font-semibold text-ink transition hover:brightness-110">

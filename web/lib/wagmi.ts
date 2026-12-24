@@ -1,7 +1,7 @@
 import { connectorsForWallets } from "@rainbow-me/rainbowkit";
 import { coinbaseWallet, injectedWallet, metaMaskWallet, rainbowWallet, walletConnectWallet } from "@rainbow-me/rainbowkit/wallets";
 import { createConfig, http } from "wagmi";
-import { arbitrumSepolia, base, baseSepolia, lineaSepolia, optimismSepolia, polygon, polygonAmoy, robinhoodTestnet, sepolia } from "viem/chains";
+import { arbitrumSepolia, base, baseSepolia, inkSepolia, lineaSepolia, optimismSepolia, polygon, polygonAmoy, robinhoodTestnet, sepolia, unichainSepolia } from "viem/chains";
 
 /**
  * Wallet chains: the seven CCIP testnets (Base, Polygon Amoy, Ethereum, Arbitrum, OP, Linea Sepolia, Robinhood Chain) plus Base/Polygon mainnet, so any wallet on these networks is
@@ -26,7 +26,7 @@ const connectors = connectorsForWallets(
 );
 
 export const wagmiConfig = createConfig({
-  chains: [baseSepolia, polygonAmoy, sepolia, arbitrumSepolia, optimismSepolia, lineaSepolia, robinhoodTestnet, base, polygon],
+  chains: [baseSepolia, polygonAmoy, sepolia, arbitrumSepolia, optimismSepolia, lineaSepolia, robinhoodTestnet, unichainSepolia, inkSepolia, base, polygon],
   connectors,
   transports: {
     [baseSepolia.id]: http(process.env.NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL || undefined),
@@ -36,6 +36,8 @@ export const wagmiConfig = createConfig({
     [optimismSepolia.id]: http(process.env.NEXT_PUBLIC_OP_SEPOLIA_RPC_URL || "https://sepolia.optimism.io"),
     [lineaSepolia.id]: http(process.env.NEXT_PUBLIC_LINEA_SEPOLIA_RPC_URL || "https://rpc.sepolia.linea.build"),
     [robinhoodTestnet.id]: http(process.env.NEXT_PUBLIC_ROBINHOOD_TESTNET_RPC_URL || "https://rpc.testnet.chain.robinhood.com"),
+    [unichainSepolia.id]: http(process.env.NEXT_PUBLIC_UNICHAIN_SEPOLIA_RPC_URL || "https://sepolia.unichain.org"),
+    [inkSepolia.id]: http(process.env.NEXT_PUBLIC_INK_SEPOLIA_RPC_URL || "https://rpc-gel-sepolia.inkonchain.com"),
     [base.id]: http(),
     [polygon.id]: http(),
   },

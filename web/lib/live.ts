@@ -1,5 +1,5 @@
 import { erc20Abi, zeroAddress, type Address } from "viem";
-import { arbitrumSepolia, baseSepolia, lineaSepolia, optimismSepolia, polygonAmoy, robinhoodTestnet, sepolia } from "viem/chains";
+import { arbitrumSepolia, baseSepolia, inkSepolia, lineaSepolia, optimismSepolia, polygonAmoy, robinhoodTestnet, sepolia, unichainSepolia } from "viem/chains";
 import { CHAIN_META, type SupportedChainId } from "./chains";
 import { buildAscTransferMessage, type FeeMode } from "./ccip";
 import { getAddresses } from "./contracts";
@@ -57,6 +57,14 @@ export const FEEDS: Record<SupportedChainId, Partial<Record<FeedKey, FeedInfo>>>
     linkNative: { pair: "LINK / ETH", address: "0x112112122DB15C46588CB0b3F9021134A7c10e08", decimals: 18, heartbeat: 86400 },
   },
   [robinhoodTestnet.id]: {},
+  [unichainSepolia.id]: {
+    ethUsd: { pair: "ETH / USD", address: "0xd9c93081210dFc33326B2af4C2c11848095E6a9a", decimals: 8, heartbeat: 86400 },
+    usdcUsd: { pair: "USDC / USD", address: "0x25DdD2fEd0d51fe79d292Da47dd9f10AbdB4b3EC", decimals: 8, heartbeat: 86400 },
+  },
+  [inkSepolia.id]: {
+    ethUsd: { pair: "ETH / USD", address: "0xc945377750Fc635fbB18c845857451CB71FF9bF7", decimals: 8, heartbeat: 86400 },
+    usdcUsd: { pair: "USDC / USD", address: "0x39c1FE328a3f60A35F1d72b23AA49CBa1e7a97e5", decimals: 8, heartbeat: 86400 },
+  },
 };
 
 /** Chainlink's CCIP test token (burn & mint on every testnet lane). Used only to quote a sample transfer. */
@@ -74,6 +82,8 @@ export const RMN_PROXY: Record<SupportedChainId, Address> = {
   [optimismSepolia.id]: "0xb40A3109075965cc09E93719e33E748abf680dAe",
   [lineaSepolia.id]: "0xb550D73F428C08441E4d92d762CceE5F39b1c608",
   [robinhoodTestnet.id]: "0x934c1B8f6913070528CC24081E0b78d57D3A97A3",
+  [unichainSepolia.id]: "0x6dFD89Ff6bDa2EA420Dfe6Cc57E7e1F9cf610925",
+  [inkSepolia.id]: "0x84017cfddD12D319E5bBf090e0de6d55B78160Cb",
 };
 
 /** Aave v3 Base Sepolia USDC market (the vault's lending market on Base). */

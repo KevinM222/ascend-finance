@@ -1,7 +1,7 @@
 # Deployments (testnets only)
 
 `<chainId>.json` files are written by `DeployAscend` when run with `WRITE_DEPLOYMENTS=true`
-(public addresses only, never keys). `84532` = Base Sepolia, `80002` = Polygon Amoy, `11155111` = Ethereum Sepolia, `421614` = Arbitrum Sepolia, `11155420` = OP Sepolia, `59141` = Linea Sepolia, `46630` = Robinhood Chain Testnet.
+(public addresses only, never keys). `84532` = Base Sepolia, `80002` = Polygon Amoy, `11155111` = Ethereum Sepolia, `421614` = Arbitrum Sepolia, `11155420` = OP Sepolia, `59141` = Linea Sepolia, `46630` = Robinhood Chain Testnet, `1301` = Unichain Sepolia, `763373` = Ink Sepolia.
 The web app reads these via `web/scripts/sync-deployments.mjs` → `web/lib/deployments.generated.ts`.
 Deployer (and, until the handoff, owner of everything): `0xd034068854612f7e98ea839df62B73ef5D464998`.
 
@@ -149,3 +149,19 @@ forge script script/Handoff.s.sol:HandoffPreview --rpc-url <rpc>
 addresses (same keys as above), then re-run with `DEPLOY_RESUME=true`: only the missing pieces are sent. Note Foundry checks
 `gasLimit × maxFeePerGas` against the balance per transaction; when funds are tight pass `--with-gas-price <max gwei>
 --priority-gas-price <tip gwei>` (Amoy needs a ≥25 gwei tip) so the big last transaction isn't rejected up front.
+
+## Unichain Sepolia (1301) & Ink Sepolia (763373)
+
+Added 2026-12-23 (9-chain CCIP mesh, 23 bidirectional lane pairs / 46 directions). Both chains have Chainlink ETH/USD & USDC/USD price feeds and Circle testnet USDC (labelled mock lending market for the vault).
+
+| Contract | Unichain Sepolia (1301) | Ink Sepolia (763373) |
+|---|---|---|
+| ASC token | `0x0D01377509093498BAd59894886E7D87eE1f22C3` | `0x0D01377509093498BAd59894886E7D87eE1f22C3` |
+| CCIP BurnMintTokenPool | `0xF9f17780bB7D4Ee68D0488aA6BCB4ac3B1120435` | `0xF9f17780bB7D4Ee68D0488aA6BCB4ac3B1120435` |
+| AscendStaking | `0xb52eeAa2ad8109802c1CA18eFb10419a009b6481` | `0xb52eeAa2ad8109802c1CA18eFb10419a009b6481` |
+| AscendDEX | `0xAD48f505871C9526e6E53C64778bB8D5075A6fB4` | `0xAD48f505871C9526e6E53C64778bB8D5075A6fB4` |
+| AscendVault | `0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA` | `0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA` |
+| AscendMessenger | `0xcafb4bc2B29200A073475F82b1F96C02d97f82e4` | `0xcafb4bc2B29200A073475F82b1F96C02d97f82e4` |
+| TimelockController | `0x76c7907bcBf841Be371aF289669D78455cc2D103` | `0x76c7907bcBf841Be371aF289669D78455cc2D103` |
+| AscendGovernor | `0x9715Eba53D5cC87c806019860407cf8e8F409390` | `0x9715Eba53D5cC87c806019860407cf8e8F409390` |
+| CCIP lanes | Base, Sepolia, Arbitrum, OP (4) | Base, Sepolia, Arbitrum (3) |

@@ -20,16 +20,16 @@ describe("networks overview", () => {
     expect(chainFeatures(59141).bridge.detail).toMatch(/2 lanes/);
   });
   it("counts each bidirectional lane once", () => {
-    expect(laneCount()).toBe(16);
+    expect(laneCount()).toBe(23);
   });
-  it("covers all seven chains", () => expect(allChainFeatures()).toHaveLength(7));
+  it("covers all nine chains", () => expect(allChainFeatures()).toHaveLength(9));
 });
 
 import { liveLabel } from "@/components/Landing";
 describe("liveLabel", () => {
   it("names a few chains and counts many", () => {
     expect(liveLabel([84532, 80002])).toBe("live on Base & Polygon");
-    expect(liveLabel([84532, 80002, 11155111, 421614, 11155420, 59141])).toBe("live on 6 of 7 testnets");
-    expect(liveLabel([84532, 80002, 11155111, 421614, 11155420, 59141, 46630])).toBe("live on all 7 testnets");
+    expect(liveLabel([84532, 80002, 11155111, 421614, 11155420, 59141, 1301, 763373])).toBe("live on 8 of 9 testnets");
+    expect(liveLabel([84532, 80002, 11155111, 421614, 11155420, 59141, 46630, 1301, 763373])).toBe("live on all 9 testnets");
   });
 });

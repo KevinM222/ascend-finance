@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CHAIN_META, SUPPORTED_CHAINS, isSupportedChain } from "@/lib/chains";
 
 describe("network config", () => {
-  it("is testnet-only: the seven CCIP testnets", () => {
-    expect(SUPPORTED_CHAINS.map((c) => c.id).sort((a, b) => a - b)).toEqual([46630, 59141, 80002, 84532, 421614, 11155111, 11155420]);
+  it("is testnet-only: the nine CCIP testnets", () => {
+    expect(SUPPORTED_CHAINS.map((c) => c.id).sort((a, b) => a - b)).toEqual([1301, 46630, 59141, 80002, 84532, 421614, 763373, 11155111, 11155420]);
     for (const mainnet of [1, 8453, 137]) expect(isSupportedChain(mainnet)).toBe(false);
   });
 
@@ -41,5 +41,9 @@ describe("network config", () => {
     expect(CHAIN_META[46630].ccipSelector).toBe(2032988798112970440n);
     expect(CHAIN_META[46630].hasVault).toBe(false);
     expect(CHAIN_META[11155111].hasVault).toBe(true);
+    expect(CHAIN_META[1301].ccipSelector).toBe(14135854469784514356n);
+    expect(CHAIN_META[763373].ccipSelector).toBe(9763904284804119144n);
+    expect(CHAIN_META[1301].hasVault).toBe(true);
+    expect(CHAIN_META[763373].hasVault).toBe(true);
   });
 });

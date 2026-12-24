@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const dir = resolve(here, "../../deployments");
 const keys = { asc: "ASC", staking: "Staking", dex: "DEX", vault: "Vault", messenger: "Messenger", pool: "TokenPool", timelock: "Timelock", governor: "Governor" };
 const out = {};
-for (const id of [84532, 80002, 11155111, 421614, 11155420, 59141, 46630]) {
+for (const id of [84532, 80002, 11155111, 421614, 11155420, 59141, 46630, 1301, 763373]) {
   const f = resolve(dir, `${id}.json`);
   if (!existsSync(f)) continue;
   const j = JSON.parse(readFileSync(f, "utf8"));

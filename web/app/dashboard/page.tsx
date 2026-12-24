@@ -102,7 +102,7 @@ export default function DashboardPage() {
     <div>
       <PageHeader
         title="Dashboard"
-        subtitle="Live testnet status, prices and your balances across all supported testnets, read straight from the chain. Ascend runs no custodial backend."
+        subtitle="Live testnet status, prices and your balances on all nine supported testnets, read straight from the chain. Ascend runs no custodial backend."
       />
       {wrongNetwork && <WrongNetwork />}
       <FeatureGrid />

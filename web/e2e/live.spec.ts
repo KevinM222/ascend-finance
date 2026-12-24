@@ -14,13 +14,15 @@ const test = base.extend<{ live: import("@playwright/test").Page }>({
       11155420: process.env.E2E_LIVE_RPC_11155420 ?? "https://sepolia.optimism.io",
       59141: process.env.E2E_LIVE_RPC_59141 ?? "https://rpc.sepolia.linea.build",
       46630: process.env.E2E_LIVE_RPC_46630 ?? "https://rpc.testnet.chain.robinhood.com",
+      1301: process.env.E2E_LIVE_RPC_1301 ?? "https://sepolia.unichain.org",
+      763373: process.env.E2E_LIVE_RPC_763373 ?? "https://rpc-gel-sepolia.inkonchain.com",
     };
     await page.addInitScript({ content: mockWalletScript({ account: DEV, rpc, startChainId: 84532 }) });
     await use(page);
   },
 });
 
-const CHAINS: { id: 80002 | 84532 | 11155111 | 421614 | 11155420 | 59141 | 46630; name: string; inTok: string; outTok: string; pair: string }[] = [
+const CHAINS: { id: 80002 | 84532 | 11155111 | 421614 | 11155420 | 59141 | 46630 | 1301 | 763373; name: string; inTok: string; outTok: string; pair: string }[] = [
   { id: 84532, name: "Base Sepolia", inTok: "WETH", outTok: "USDC", pair: "WETH / USDC" },
   { id: 80002, name: "Polygon Amoy", inTok: "USDC", outTok: "ASC", pair: "USDC / ASC" },
   { id: 11155111, name: "Ethereum Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
@@ -28,6 +30,8 @@ const CHAINS: { id: 80002 | 84532 | 11155111 | 421614 | 11155420 | 59141 | 46630
   { id: 11155420, name: "OP Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
   { id: 59141, name: "Linea Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
   { id: 46630, name: "Robinhood Testnet", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
+  { id: 1301, name: "Unichain Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
+  { id: 763373, name: "Ink Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
 ];
 
 for (const c of CHAINS) {
@@ -72,10 +76,10 @@ test("live Base Sepolia: WETH / USDC shows pool-vs-Chainlink drift", async ({ li
   await expect(row).toContainText(/[+-]\d+\.\d\d%/, { timeout: 30_000 });
 });
 
-test("live Networks: feature matrix covers all seven testnets with pools and faucets", async ({ live: page }) => {
+test("live Networks: feature matrix covers all nine testnets with pools and faucets", async ({ live: page }) => {
   await page.goto("/networks");
-  await expect(page.getByTestId("feature-matrix").locator("tbody tr")).toHaveCount(7);
-  for (const id of [84532, 80002, 11155111, 421614, 11155420, 59141, 46630]) {
+  await expect(page.getByTestId("feature-matrix").locator("tbody tr")).toHaveCount(9);
+  for (const id of [84532, 80002, 11155111, 421614, 11155420, 59141, 46630, 1301, 763373]) {
     await expect(page.getByTestId(`network-${id}`)).toContainText(/≈ \$[\d.,]+k? depth/, { timeout: 30_000 });
   }
   await expect(page.getByTestId("network-46630")).toContainText("not oracle-guarded");
@@ -151,7 +155,7 @@ funded("live /portfolio: funded wallet shows total, per-chain breakdown, testnet
 empty("live /portfolio: empty wallet shows the empty state and the get-started checklist; dismissal persists", async ({ w: page }) => {
   await page.goto("/portfolio");
   await connectWallet(page);
-  await expect(page.getByTestId("pf-empty")).toContainText("empty on all seven testnets", { timeout: 60_000 });
+  await expect(page.getByTestId("pf-empty")).toContainText("empty on all nine testnets", { timeout: 60_000 });
   await expect(page.getByTestId("pf-total")).toContainText("$0.00");
   const list = page.getByTestId("get-started");
   await expect(list.getByTestId("step-connect")).toHaveAttribute("data-done", "true");

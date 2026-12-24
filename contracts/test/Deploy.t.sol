@@ -24,8 +24,8 @@ contract DeployScriptTest is Test {
         assertTrue(p.isHomeChain != b.isHomeChain);
     }
 
-    // ---- seven-chain mesh ----
-    function _all() internal pure returns (uint256[7] memory ids) {
+    // ---- nine-chain mesh ----
+    function _all() internal pure returns (uint256[9] memory ids) {
         ids = [
             NetworkConfig.BASE_SEPOLIA,
             NetworkConfig.POLYGON_AMOY,
@@ -33,7 +33,9 @@ contract DeployScriptTest is Test {
             NetworkConfig.ARBITRUM_SEPOLIA,
             NetworkConfig.OP_SEPOLIA,
             NetworkConfig.LINEA_SEPOLIA,
-            NetworkConfig.ROBINHOOD_TESTNET
+            NetworkConfig.ROBINHOOD_TESTNET,
+            NetworkConfig.UNICHAIN_SEPOLIA,
+            NetworkConfig.INK_SEPOLIA
         ];
     }
 
@@ -45,8 +47,8 @@ contract DeployScriptTest is Test {
     }
 
     function test_LanesAreMutualAndSelfFree() public pure {
-        uint256[7] memory ids = _all();
-        for (uint256 i; i < 7; i++) {
+        uint256[9] memory ids = _all();
+        for (uint256 i; i < 9; i++) {
             uint256[] memory l = NetworkConfig.lanes(ids[i]);
             assertFalse(_has(l, ids[i]), "no self lane");
             for (uint256 j; j < l.length; j++) {
@@ -65,16 +67,22 @@ contract DeployScriptTest is Test {
         uint256[] memory rh = NetworkConfig.lanes(NetworkConfig.ROBINHOOD_TESTNET);
         assertFalse(_has(rh, NetworkConfig.OP_SEPOLIA));
         assertFalse(_has(rh, NetworkConfig.LINEA_SEPOLIA));
+        uint256[] memory uni = NetworkConfig.lanes(NetworkConfig.UNICHAIN_SEPOLIA);
+        assertEq(uni.length, 4);
+        assertTrue(_has(uni, NetworkConfig.ETHEREUM_SEPOLIA) && _has(uni, NetworkConfig.BASE_SEPOLIA) && _has(uni, NetworkConfig.ARBITRUM_SEPOLIA) && _has(uni, NetworkConfig.OP_SEPOLIA));
+        uint256[] memory ink = NetworkConfig.lanes(NetworkConfig.INK_SEPOLIA);
+        assertEq(ink.length, 3);
+        assertTrue(_has(ink, NetworkConfig.ETHEREUM_SEPOLIA) && _has(ink, NetworkConfig.BASE_SEPOLIA) && _has(ink, NetworkConfig.ARBITRUM_SEPOLIA));
     }
 
     function test_SelectorsAndRoutersUniqueAndHomeChainSingle() public pure {
-        uint256[7] memory ids = _all();
+        uint256[9] memory ids = _all();
         uint256 homes;
-        for (uint256 i; i < 7; i++) {
+        for (uint256 i; i < 9; i++) {
             NetworkConfig.Config memory a = NetworkConfig.get(ids[i]);
             if (a.isHomeChain) homes++;
             assertTrue(a.ccipRouter != address(0) && a.rmnProxy != address(0) && a.tokenAdminRegistry != address(0));
-            for (uint256 j = i + 1; j < 7; j++) {
+            for (uint256 j = i + 1; j < 9; j++) {
                 NetworkConfig.Config memory b = NetworkConfig.get(ids[j]);
                 assertTrue(a.chainSelector != b.chainSelector, "unique selector");
                 assertTrue(a.ccipRouter != b.ccipRouter, "unique router");
