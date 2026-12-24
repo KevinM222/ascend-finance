@@ -184,3 +184,99 @@ test("live deep link: /swap?chain=… preselects the testnet", async ({ page }) 
   await page.goto("/swap?chain=999");
   await expect(page.getByLabel("Network", { exact: true })).toHaveValue("84532");
 });
+
+// ---------------------------------------------------------------- site polish: /swap pool health + /dashboard cross-chain status (read-only)
+test("live /swap: pool-health banner shows the guarded pair in sync (or a drift warning) on Base Sepolia", async ({ live: page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("/swap?chain=84532");
+  const main = page.locator("main");
+  await main.getByLabel("Token in").selectOption({ label: "WETH" });
+  await main.getByLabel("Token out").selectOption({ label: "USDC" });
+  const banner = main.getByTestId("pool-health");
+  await expect(banner).toBeVisible({ timeout: 30_000 });
+  // Selecting tokens refetches, so poll until the banner settles (a fixed read can catch "loading").
+  await expect(banner).toHaveAttribute("data-level", /^(sync|warn|blocked)$/, { timeout: 30_000 });
+  const level = await banner.getAttribute("data-level");
+  expect(["sync", "warn", "blocked"]).toContain(level);
+  if (level === "sync") await expect(banner).toContainText("in sync with Chainlink");
+  const bps = Math.abs(Number(await banner.getAttribute("data-bps")));
+  expect(Number.isFinite(bps)).toBe(true);
+  expect(level).toBe(bps > 300 ? "blocked" : bps >= 150 ? "warn" : "sync");
+  expect(errors.filter((e) => !/walletconnect|pulse|cca-lite|cloudflare/i.test(e))).toEqual([]);
+});
+
+test("live /swap: ASC pair and Robinhood show 'unguarded' instead of a drift value", async ({ live: page }) => {
+  await page.goto("/swap?chain=80002");
+  const main = page.locator("main");
+  await main.getByLabel("Token in").selectOption({ label: "ASC" });
+  await main.getByLabel("Token out").selectOption({ label: "WPOL" });
+  const banner = main.getByTestId("pool-health");
+  await expect(banner).toHaveAttribute("data-level", "unguarded", { timeout: 30_000 });
+  await expect(banner).toContainText("Unguarded");
+  await page.goto("/swap?chain=46630");
+  await expect(page.locator("main").getByTestId("pool-health")).toHaveAttribute("data-level", "unguarded", { timeout: 30_000 });
+});
+
+test("live /swap: an empty pair shows no pool-health banner", async ({ live: page }) => {
+  await page.goto("/swap?chain=84532");
+  const main = page.locator("main");
+  await main.getByLabel("Token in").selectOption({ label: "USDC" });
+  await main.getByLabel("Token out").selectOption({ label: "ASC" });
+  await expect(main.getByTestId("no-pool")).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByTestId("pool-health")).toHaveCount(0);
+});
+
+test("live /swap @mobile: pool-health banner fits a phone screen", async ({ live: page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/swap?chain=84532");
+  const banner = page.locator("main").getByTestId("pool-health");
+  await expect(banner).toBeVisible({ timeout: 30_000 });
+  const box = await banner.boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("live /dashboard: cross-chain status strip lists every network, totals 10M ASC, and links to /networks", async ({ live: page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("/dashboard");
+  const strip = page.getByTestId("xchain-status");
+  await expect(strip).toBeVisible();
+  const cells = strip.locator("[data-testid^='status-cell-']");
+  // Every configured network appears (read from the Networks matrix so newly added chains are covered automatically).
+  await expect(cells.first()).toBeVisible();
+  const n = await cells.count();
+  expect(n).toBeGreaterThanOrEqual(7);
+  for (let i = 0; i < n; i++) {
+    const cell = cells.nth(i);
+    await expect(cell).not.toHaveAttribute("data-drift", "loading", { timeout: 60_000 });
+    await expect(cell).not.toHaveAttribute("data-lanes", "loading", { timeout: 60_000 });
+    await expect(cell).toHaveAttribute("data-drift", /^(sync|warn|blocked|unguarded)$/);
+    await expect(cell).toHaveAttribute("data-lanes", /^(ok|warn)$/);
+    await expect(cell).toContainText(/[\d,.]+ ASC/);
+  }
+  await expect(strip.getByTestId("status-cell-46630")).toHaveAttribute("data-drift", "unguarded");
+  await expect(strip.getByTestId("status-cell-46630")).toContainText("unguarded");
+  // 10M total; while a CCIP transfer is in flight the cross-chain sum can be slightly lower (burn before mint).
+  const total = strip.getByTestId("xchain-supply-total");
+  await expect(total.locator("[data-supply]")).toHaveAttribute("data-supply", /^(match|in-transit)$/, { timeout: 60_000 });
+  await expect(total).toContainText(/9,999,\d{3}|10,000,000/);
+  await strip.getByTestId("status-cell-421614").click();
+  await expect(page).toHaveURL(/\/networks\?chain=421614/);
+  await expect(page.getByLabel("Network", { exact: true })).toHaveValue("421614", { timeout: 20_000 });
+  expect(errors.filter((e) => !/walletconnect|pulse|cca-lite|cloudflare/i.test(e))).toEqual([]);
+});
+
+test("live /dashboard @mobile: status strip scrolls horizontally without widening the page", async ({ live: page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard");
+  const strip = page.getByTestId("xchain-status");
+  await expect(strip.getByTestId("status-cell-84532")).toBeVisible({ timeout: 30_000 });
+  const list = strip.getByRole("list", { name: "Status by network" });
+  expect(await list.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

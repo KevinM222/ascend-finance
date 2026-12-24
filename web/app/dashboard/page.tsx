@@ -13,6 +13,7 @@ import { GetStarted } from "@/components/GetStarted";
 import Link from "next/link";
 import { useFeatureLiveChains, type FeatureKey } from "@/components/Deployed";
 import { LaneQuoteCard, Pill, PriceCard, PulseCard, WalletCard } from "@/components/live/Live";
+import { CrossChainStatus } from "@/components/CrossChainStatus";
 
 const FEATURES: { key: FeatureKey; href: string; title: string; line: string }[] = [
   { key: "swap", href: "/swap", title: "Swap", line: "Trade with a Chainlink price guard" },
@@ -101,10 +102,11 @@ export default function DashboardPage() {
     <div>
       <PageHeader
         title="Dashboard"
-        subtitle="Live testnet status, prices and your balances on all seven supported testnets, read straight from the chain. Ascend runs no custodial backend."
+        subtitle="Live testnet status, prices and your balances across all supported testnets, read straight from the chain. Ascend runs no custodial backend."
       />
       {wrongNetwork && <WrongNetwork />}
       <FeatureGrid />
+      <CrossChainStatus />
       <h2 className="mt-6 mb-2 text-sm font-semibold text-sage">Networks right now</h2>
       <div className="grid gap-4 md:grid-cols-2">
         {SUPPORTED_CHAINS.map((c) => (
