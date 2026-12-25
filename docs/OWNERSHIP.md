@@ -78,3 +78,10 @@ Owner-only functions: DEX `setFeeParams`, `setTiers`, `setPriceFeed`, `setMaxOra
 plus `transferOwnership`/`renounceOwnership`. There is no pause and no admin withdrawal. Manual pool rebalancing is an ordinary
 swap toward the oracle price (`scripts/rebalance-pools`) and never calls an owner function, so it keeps working unchanged
 after the handover. `notifyRewardAmount` and `distributeFees` are permissionless.
+
+## Amoy governor windows (2026-12-25)
+
+The Amoy governor was redeployed as `0xF0Cf987C30FCa75aB08bb475Bce08F63073BBfD8` with the production windows (1-day voting delay,
+5-day voting period), on the same timelock `0x42669F42205a65F48000B887A70fd202f69f2b6B`. It holds PROPOSER + CANCELLER; the previous
+governor `0x8c7ed4Cd…4445` holds neither. Governance cannot change these windows itself: `setVotingDelay` / `setVotingPeriod` are
+`onlyGovernance`, and the governor's allowlist does not include the governor as a target.

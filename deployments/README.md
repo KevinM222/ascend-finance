@@ -16,7 +16,7 @@ Deployer (and, until the handoff, owner of everything): `0xd034068854612f7e98ea8
 | AscendVault (ERC-4626 USDC) | [`0xcafb4bc2B29200A073475F82b1F96C02d97f82e4`](https://amoy.polygonscan.com/address/0xcafb4bc2B29200A073475F82b1F96C02d97f82e4) | [`0x32f8ff9728911aB63E0254Cc32a9a5EbBFd7795a`](https://sepolia.basescan.org/address/0x32f8ff9728911aB63E0254Cc32a9a5EbBFd7795a) |
 | AscendMessenger (CCIP data) | [`0x9715Eba53D5cC87c806019860407cf8e8F409390`](https://amoy.polygonscan.com/address/0x9715Eba53D5cC87c806019860407cf8e8F409390) | [`0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed`](https://sepolia.basescan.org/address/0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed) |
 | TimelockController (2 days) | [`0x42669F42205a65F48000B887A70fd202f69f2b6B`](https://amoy.polygonscan.com/address/0x42669F42205a65F48000B887A70fd202f69f2b6B) | [`0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9`](https://sepolia.basescan.org/address/0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9) |
-| AscendGovernor | [`0x8c7ed4Cd9d41680f178849b7894BfC84824C4445`](https://amoy.polygonscan.com/address/0x8c7ed4Cd9d41680f178849b7894BfC84824C4445) | [`0xc0F68772a16D4f839e7168F4db6F171Cdcac905c`](https://sepolia.basescan.org/address/0xc0F68772a16D4f839e7168F4db6F171Cdcac905c) |
+| AscendGovernor | [`0xF0Cf987C30FCa75aB08bb475Bce08F63073BBfD8`](https://amoy.polygonscan.com/address/0xF0Cf987C30FCa75aB08bb475Bce08F63073BBfD8) | [`0xc0F68772a16D4f839e7168F4db6F171Cdcac905c`](https://sepolia.basescan.org/address/0xc0F68772a16D4f839e7168F4db6F171Cdcac905c) |
 | CCIP Router (Chainlink) | [`0x9C32fCB86BF0f4a1A8921a9Fe46de3198bb884B2`](https://amoy.polygonscan.com/address/0x9C32fCB86BF0f4a1A8921a9Fe46de3198bb884B2) | [`0xD3b06cEbF099CE7DA4AcCf578aaebFDBd6e88a93`](https://sepolia.basescan.org/address/0xD3b06cEbF099CE7DA4AcCf578aaebFDBd6e88a93) |
 | USDC (testnet) | [`0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582`](https://amoy.polygonscan.com/address/0x41E94Eb019C0762f9Bfcf9Fb1E58725BfB0e7582) | [`0x036CbD53842c5426634e7929541eC2318f3dCF7e`](https://sepolia.basescan.org/address/0x036CbD53842c5426634e7929541eC2318f3dCF7e) |
 | Wrapped native (WPOL / WETH) | [`0x360ad4f9a9A8EFe9A8DCB5f461c4Cc1047E1Dcf9`](https://amoy.polygonscan.com/address/0x360ad4f9a9A8EFe9A8DCB5f461c4Cc1047E1Dcf9) | [`0x4200000000000000000000000000000000000006`](https://sepolia.basescan.org/address/0x4200000000000000000000000000000000000006) |
@@ -172,3 +172,13 @@ DEX and Staking ownership is being moved to each chain's TimelockController (Own
 acceptance batches are scheduled; they can be executed from **2026-12-27, 15:26–15:30 EST**. Until then `owner()` still reads the
 deployer (except the Amoy DEX, owned by the Amoy timelock since Dec 23), and `pendingOwner()` reads the timelock. The deployer keeps
 its timelock roles until the acceptances have executed. Details: `ownershipStep1` in each `<chainId>.json` and `docs/OWNERSHIP.md`.
+
+## Amoy governor voting windows restored (2026-12-25)
+
+The Dec 23 Amoy governor `0x8c7ed4Cd9d41680f178849b7894BfC84824C4445` kept the short e2e voting windows (60 s delay, 180 s period).
+Its immutable allowlist does not permit proposals that target the governor itself (`setVotingDelay` / `setVotingPeriod`), so it
+could not be changed by governance. It was replaced with `RedeployGovernor` against the same Amoy timelock
+`0x42669F42205a65F48000B887A70fd202f69f2b6B`: new governor [`0xF0Cf987C30FCa75aB08bb475Bce08F63073BBfD8`](https://amoy.polygonscan.com/address/0xF0Cf987C30FCa75aB08bb475Bce08F63073BBfD8),
+`votingDelay()` = 86400, `votingPeriod()` = 432000. The new governor holds PROPOSER + CANCELLER on the timelock; both were revoked
+from the old governor. The old address is kept under `previous."2026-12-25-pre-governor-windows-restore"` in `80002.json`.
+The scheduled step 1 Staking `acceptOwnership` batch is unaffected (still pending, ready 2026-12-27 15:27:00 EST).

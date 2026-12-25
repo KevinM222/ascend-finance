@@ -38,7 +38,7 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
     "messenger": "0x9715Eba53D5cC87c806019860407cf8e8F409390",
     "pool": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
     "timelock": "0x42669F42205a65F48000B887A70fd202f69f2b6B",
-    "governor": "0x8c7ed4Cd9d41680f178849b7894BfC84824C4445"
+    "governor": "0xF0Cf987C30FCa75aB08bb475Bce08F63073BBfD8"
   },
   "84532": {
     "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
