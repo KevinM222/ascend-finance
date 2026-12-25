@@ -14,13 +14,15 @@ const test = base.extend<{ live: import("@playwright/test").Page }>({
       11155420: process.env.E2E_LIVE_RPC_11155420 ?? "https://sepolia.optimism.io",
       59141: process.env.E2E_LIVE_RPC_59141 ?? "https://rpc.sepolia.linea.build",
       46630: process.env.E2E_LIVE_RPC_46630 ?? "https://rpc.testnet.chain.robinhood.com",
+      1301: process.env.E2E_LIVE_RPC_1301 ?? "https://sepolia.unichain.org",
+      763373: process.env.E2E_LIVE_RPC_763373 ?? "https://rpc-gel-sepolia.inkonchain.com",
     };
     await page.addInitScript({ content: mockWalletScript({ account: DEV, rpc, startChainId: 84532 }) });
     await use(page);
   },
 });
 
-const CHAINS: { id: 80002 | 84532 | 11155111 | 421614 | 11155420 | 59141 | 46630; name: string; inTok: string; outTok: string; pair: string }[] = [
+const CHAINS: { id: 80002 | 84532 | 11155111 | 421614 | 11155420 | 59141 | 46630 | 1301 | 763373; name: string; inTok: string; outTok: string; pair: string }[] = [
   { id: 84532, name: "Base Sepolia", inTok: "WETH", outTok: "USDC", pair: "WETH / USDC" },
   { id: 80002, name: "Polygon Amoy", inTok: "USDC", outTok: "ASC", pair: "USDC / ASC" },
   { id: 11155111, name: "Ethereum Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
@@ -28,6 +30,8 @@ const CHAINS: { id: 80002 | 84532 | 11155111 | 421614 | 11155420 | 59141 | 46630
   { id: 11155420, name: "OP Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
   { id: 59141, name: "Linea Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
   { id: 46630, name: "Robinhood Testnet", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
+  { id: 1301, name: "Unichain Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
+  { id: 763373, name: "Ink Sepolia", inTok: "ASC", outTok: "WETH", pair: "ASC / WETH" },
 ];
 
 for (const c of CHAINS) {
@@ -72,10 +76,10 @@ test("live Base Sepolia: WETH / USDC shows pool-vs-Chainlink drift", async ({ li
   await expect(row).toContainText(/[+-]\d+\.\d\d%/, { timeout: 30_000 });
 });
 
-test("live Networks: feature matrix covers all seven testnets with pools and faucets", async ({ live: page }) => {
+test("live Networks: feature matrix covers all nine testnets with pools and faucets", async ({ live: page }) => {
   await page.goto("/networks");
-  await expect(page.getByTestId("feature-matrix").locator("tbody tr")).toHaveCount(7);
-  for (const id of [84532, 80002, 11155111, 421614, 11155420, 59141, 46630]) {
+  await expect(page.getByTestId("feature-matrix").locator("tbody tr")).toHaveCount(9);
+  for (const id of [84532, 80002, 11155111, 421614, 11155420, 59141, 46630, 1301, 763373]) {
     await expect(page.getByTestId(`network-${id}`)).toContainText(/≈ \$[\d.,]+k? depth/, { timeout: 30_000 });
   }
   await expect(page.getByTestId("network-46630")).toContainText("not oracle-guarded");
@@ -151,7 +155,7 @@ funded("live /portfolio: funded wallet shows total, per-chain breakdown, testnet
 empty("live /portfolio: empty wallet shows the empty state and the get-started checklist; dismissal persists", async ({ w: page }) => {
   await page.goto("/portfolio");
   await connectWallet(page);
-  await expect(page.getByTestId("pf-empty")).toContainText("empty on all seven testnets", { timeout: 60_000 });
+  await expect(page.getByTestId("pf-empty")).toContainText("empty on all nine testnets", { timeout: 60_000 });
   await expect(page.getByTestId("pf-total")).toContainText("$0.00");
   const list = page.getByTestId("get-started");
   await expect(list.getByTestId("step-connect")).toHaveAttribute("data-done", "true");
@@ -183,4 +187,100 @@ test("live deep link: /swap?chain=… preselects the testnet", async ({ page }) 
   await expect(page.getByLabel("Network", { exact: true })).toHaveValue("59141", { timeout: 20_000 });
   await page.goto("/swap?chain=999");
   await expect(page.getByLabel("Network", { exact: true })).toHaveValue("84532");
+});
+
+// ---------------------------------------------------------------- site polish: /swap pool health + /dashboard cross-chain status (read-only)
+test("live /swap: pool-health banner shows the guarded pair in sync (or a drift warning) on Base Sepolia", async ({ live: page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("/swap?chain=84532");
+  const main = page.locator("main");
+  await main.getByLabel("Token in").selectOption({ label: "WETH" });
+  await main.getByLabel("Token out").selectOption({ label: "USDC" });
+  const banner = main.getByTestId("pool-health");
+  await expect(banner).toBeVisible({ timeout: 30_000 });
+  // Selecting tokens refetches, so poll until the banner settles (a fixed read can catch "loading").
+  await expect(banner).toHaveAttribute("data-level", /^(sync|warn|blocked)$/, { timeout: 30_000 });
+  const level = await banner.getAttribute("data-level");
+  expect(["sync", "warn", "blocked"]).toContain(level);
+  if (level === "sync") await expect(banner).toContainText("in sync with Chainlink");
+  const bps = Math.abs(Number(await banner.getAttribute("data-bps")));
+  expect(Number.isFinite(bps)).toBe(true);
+  expect(level).toBe(bps > 300 ? "blocked" : bps >= 150 ? "warn" : "sync");
+  expect(errors.filter((e) => !/walletconnect|pulse|cca-lite|cloudflare/i.test(e))).toEqual([]);
+});
+
+test("live /swap: ASC pair and Robinhood show 'unguarded' instead of a drift value", async ({ live: page }) => {
+  await page.goto("/swap?chain=80002");
+  const main = page.locator("main");
+  await main.getByLabel("Token in").selectOption({ label: "ASC" });
+  await main.getByLabel("Token out").selectOption({ label: "WPOL" });
+  const banner = main.getByTestId("pool-health");
+  await expect(banner).toHaveAttribute("data-level", "unguarded", { timeout: 30_000 });
+  await expect(banner).toContainText("Unguarded");
+  await page.goto("/swap?chain=46630");
+  await expect(page.locator("main").getByTestId("pool-health")).toHaveAttribute("data-level", "unguarded", { timeout: 30_000 });
+});
+
+test("live /swap: an empty pair shows no pool-health banner", async ({ live: page }) => {
+  await page.goto("/swap?chain=84532");
+  const main = page.locator("main");
+  await main.getByLabel("Token in").selectOption({ label: "USDC" });
+  await main.getByLabel("Token out").selectOption({ label: "ASC" });
+  await expect(main.getByTestId("no-pool")).toBeVisible({ timeout: 30_000 });
+  await expect(main.getByTestId("pool-health")).toHaveCount(0);
+});
+
+test("live /swap @mobile: pool-health banner fits a phone screen", async ({ live: page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/swap?chain=84532");
+  const banner = page.locator("main").getByTestId("pool-health");
+  await expect(banner).toBeVisible({ timeout: 30_000 });
+  const box = await banner.boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("live /dashboard: cross-chain status strip lists every network, totals 10M ASC, and links to /networks", async ({ live: page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto("/dashboard");
+  const strip = page.getByTestId("xchain-status");
+  await expect(strip).toBeVisible();
+  const cells = strip.locator("[data-testid^='status-cell-']");
+  // Every configured network appears (read from the Networks matrix so newly added chains are covered automatically).
+  await expect(cells.first()).toBeVisible();
+  const n = await cells.count();
+  expect(n).toBeGreaterThanOrEqual(7);
+  for (let i = 0; i < n; i++) {
+    const cell = cells.nth(i);
+    await expect(cell).not.toHaveAttribute("data-drift", "loading", { timeout: 60_000 });
+    await expect(cell).not.toHaveAttribute("data-lanes", "loading", { timeout: 60_000 });
+    await expect(cell).toHaveAttribute("data-drift", /^(sync|warn|blocked|unguarded)$/);
+    await expect(cell).toHaveAttribute("data-lanes", /^(ok|warn)$/);
+    await expect(cell).toContainText(/[\d,.]+ ASC/);
+  }
+  await expect(strip.getByTestId("status-cell-46630")).toHaveAttribute("data-drift", "unguarded");
+  await expect(strip.getByTestId("status-cell-46630")).toContainText("unguarded");
+  // 10M total; while a CCIP transfer is in flight the cross-chain sum can be slightly lower (burn before mint).
+  const total = strip.getByTestId("xchain-supply-total");
+  await expect(total.locator("[data-supply]")).toHaveAttribute("data-supply", /^(match|in-transit)$/, { timeout: 60_000 });
+  await expect(total).toContainText(/9,999,\d{3}|10,000,000/);
+  await strip.getByTestId("status-cell-421614").click();
+  await expect(page).toHaveURL(/\/networks\?chain=421614/);
+  await expect(page.getByLabel("Network", { exact: true })).toHaveValue("421614", { timeout: 20_000 });
+  expect(errors.filter((e) => !/walletconnect|pulse|cca-lite|cloudflare/i.test(e))).toEqual([]);
+});
+
+test("live /dashboard @mobile: status strip scrolls horizontally without widening the page", async ({ live: page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/dashboard");
+  const strip = page.getByTestId("xchain-status");
+  await expect(strip.getByTestId("status-cell-84532")).toBeVisible({ timeout: 30_000 });
+  const list = strip.getByRole("list", { name: "Status by network" });
+  expect(await list.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

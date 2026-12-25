@@ -18,7 +18,7 @@ describe("defaultSwapPair", () => {
 });
 
 describe("defaultSwapPair on the newer testnets", () => {
-  it.each([11155111, 421614, 11155420, 59141, 46630] as const)("defaults chain %i to ASC / WETH (the seeded pool)", (id) => {
+  it.each([11155111, 421614, 11155420, 59141, 46630, 1301, 763373] as const)("defaults chain %i to ASC / WETH (the seeded pool)", (id) => {
     const tokens = tokensFor(id);
     const { inIdx, outIdx } = defaultSwapPair(tokens, id);
     expect(tokens[inIdx]?.symbol).toBe("ASC");

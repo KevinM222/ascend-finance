@@ -217,4 +217,32 @@ contract AscendDEXTest is Test {
         assertGe(weth.balanceOf(address(dex)), n0 + dex.protocolFees(address(weth)));
         assertGe(usdc.balanceOf(address(dex)), n1 + dex.protocolFees(address(usdc)));
     }
+
+    function test_RevertWhen_OraclePriceIsZero() public {
+        _setFeeds();
+        // ETH/USD collapses relative to USDC so the derived cross price (pIn * 1e18 / pOut) is 0
+        ethFeed.updateAnswer(1); // 1e-8 USD
+        usdcFeed.updateAnswer(1e16 * 1e8); // 1e16 USD per USDC -> ratio underflows to 0
+        vm.prank(trader);
+        vm.expectRevert(AscendDEX.InvalidOraclePrice.selector);
+        dex.swapExactIn(address(weth), address(usdc), 1e15, 0, trader, deadline);
+    }
+
+    function test_DistributeFeesRevertsWhenNoStaking_FeesKept() public {
+        AscendDEX noStaking = new AscendDEX(IAscendStaking(address(0)), gov);
+        vm.prank(trader);
+        weth.approve(address(noStaking), type(uint256).max);
+        vm.startPrank(lp);
+        usdc.approve(address(noStaking), type(uint256).max);
+        weth.approve(address(noStaking), type(uint256).max);
+        noStaking.addLiquidity(address(weth), address(usdc), 1000e18, 2_000_000e6, 0, 0, lp, deadline);
+        vm.stopPrank();
+        vm.prank(trader);
+        noStaking.swapExactIn(address(weth), address(usdc), 10e18, 0, trader, deadline);
+        uint256 accrued = noStaking.protocolFees(address(weth));
+        assertGt(accrued, 0);
+        vm.expectRevert(AscendDEX.ZeroAddress.selector);
+        noStaking.distributeFees(address(weth));
+        assertEq(noStaking.protocolFees(address(weth)), accrued);
+    }
 }

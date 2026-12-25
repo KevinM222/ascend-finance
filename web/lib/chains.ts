@@ -1,9 +1,9 @@
-import { arbitrumSepolia, baseSepolia, lineaSepolia, optimismSepolia, polygonAmoy, robinhoodTestnet, sepolia } from "viem/chains";
+import { arbitrumSepolia, baseSepolia, inkSepolia, lineaSepolia, optimismSepolia, polygonAmoy, robinhoodTestnet, sepolia, unichainSepolia } from "viem/chains";
 import { zeroAddress, type Address } from "viem";
 
 /** App actions are testnets only. (lib/wagmi.ts also lists Base/Polygon mainnet purely so wallets
  *  on those networks are recognised and asked to switch; nothing is ever sent there.) */
-export const SUPPORTED_CHAINS = [baseSepolia, polygonAmoy, sepolia, arbitrumSepolia, optimismSepolia, lineaSepolia, robinhoodTestnet] as const;
+export const SUPPORTED_CHAINS = [baseSepolia, polygonAmoy, sepolia, arbitrumSepolia, optimismSepolia, lineaSepolia, robinhoodTestnet, unichainSepolia, inkSepolia] as const;
 export type SupportedChainId = (typeof SUPPORTED_CHAINS)[number]["id"];
 
 export interface ChainMeta {
@@ -50,7 +50,7 @@ export const CHAIN_META: Record<SupportedChainId, ChainMeta> = {
     explorer: "https://sepolia.basescan.org",
     ccipExplorer: "https://ccip.chain.link",
     remote: polygonAmoy.id,
-    lanes: [polygonAmoy.id, sepolia.id, arbitrumSepolia.id, optimismSepolia.id, robinhoodTestnet.id],
+    lanes: [polygonAmoy.id, sepolia.id, arbitrumSepolia.id, optimismSepolia.id, robinhoodTestnet.id, unichainSepolia.id, inkSepolia.id],
     hasVault: true,
     isAscHomeChain: false,
     vaultAsset: "0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f",
@@ -96,7 +96,7 @@ export const CHAIN_META: Record<SupportedChainId, ChainMeta> = {
     explorer: "https://sepolia.etherscan.io",
     ccipExplorer: "https://ccip.chain.link",
     remote: baseSepolia.id,
-    lanes: [baseSepolia.id, polygonAmoy.id, arbitrumSepolia.id, optimismSepolia.id, lineaSepolia.id, robinhoodTestnet.id],
+    lanes: [baseSepolia.id, polygonAmoy.id, arbitrumSepolia.id, optimismSepolia.id, lineaSepolia.id, robinhoodTestnet.id, unichainSepolia.id, inkSepolia.id],
     hasVault: true,
     isAscHomeChain: false,
     vaultAsset: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
@@ -119,7 +119,7 @@ export const CHAIN_META: Record<SupportedChainId, ChainMeta> = {
     explorer: "https://sepolia.arbiscan.io",
     ccipExplorer: "https://ccip.chain.link",
     remote: baseSepolia.id,
-    lanes: [baseSepolia.id, polygonAmoy.id, sepolia.id, optimismSepolia.id, robinhoodTestnet.id],
+    lanes: [baseSepolia.id, polygonAmoy.id, sepolia.id, optimismSepolia.id, robinhoodTestnet.id, unichainSepolia.id, inkSepolia.id],
     hasVault: true,
     isAscHomeChain: false,
     vaultAsset: "0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d",
@@ -142,7 +142,7 @@ export const CHAIN_META: Record<SupportedChainId, ChainMeta> = {
     explorer: "https://sepolia-optimism.etherscan.io",
     ccipExplorer: "https://ccip.chain.link",
     remote: baseSepolia.id,
-    lanes: [baseSepolia.id, polygonAmoy.id, sepolia.id, arbitrumSepolia.id, lineaSepolia.id],
+    lanes: [baseSepolia.id, polygonAmoy.id, sepolia.id, arbitrumSepolia.id, lineaSepolia.id, unichainSepolia.id],
     hasVault: true,
     isAscHomeChain: false,
     vaultAsset: "0x5fd84259d66Cd46123540766Be93DFE6D43130D7",
@@ -196,6 +196,52 @@ export const CHAIN_META: Record<SupportedChainId, ChainMeta> = {
     lendingMarketLabel: "n/a — vault not available on this chain",
     lendingIsMock: true,
     vaultAssetSource: "The vault is not deployed on Robinhood Chain Testnet: Chainlink publishes no testnet data feeds there.",
+  },
+  [unichainSepolia.id]: {
+    id: unichainSepolia.id,
+    name: "Unichain Sepolia",
+    short: "Unichain",
+    nativeSymbol: "ETH",
+    wrappedNativeSymbol: "WETH",
+    ccipSelector: 14135854469784514356n,
+    ccipRouter: "0x5b7D7CDf03871dc9Eb00830B027e70A75bd3DC95",
+    usdc: "0x31d0220469e10c4E71834a79b1f276d740d3768F",
+    wrappedNative: "0x4200000000000000000000000000000000000006",
+    link: "0xda40816f278Cd049c137F6612822D181065EBfB4",
+    explorer: "https://sepolia.uniscan.xyz",
+    ccipExplorer: "https://ccip.chain.link",
+    remote: sepolia.id,
+    lanes: [baseSepolia.id, sepolia.id, arbitrumSepolia.id, optimismSepolia.id],
+    hasVault: true,
+    isAscHomeChain: false,
+    vaultAsset: "0x31d0220469e10c4E71834a79b1f276d740d3768F",
+    vaultAssetLabel: "USDC (Circle testnet)",
+    lendingMarketLabel: "MOCK lending market — testnet only, not Aave",
+    lendingIsMock: true,
+    vaultAssetSource: "Circle's testnet faucet (faucet.circle.com).",
+  },
+  [inkSepolia.id]: {
+    id: inkSepolia.id,
+    name: "Ink Sepolia",
+    short: "Ink",
+    nativeSymbol: "ETH",
+    wrappedNativeSymbol: "WETH",
+    ccipSelector: 9763904284804119144n,
+    ccipRouter: "0x17fCda531D8E43B4e2a2A2492FBcd4507a1685A1",
+    usdc: "0xbE57BAC491DE9A260aBB6BA2c9Ad4c5D2Eaea09a",
+    wrappedNative: "0x4200000000000000000000000000000000000006",
+    link: "0x3423C922911956b1Ccbc2b5d4f38216a6f4299b4",
+    explorer: "https://explorer-sepolia.inkonchain.com",
+    ccipExplorer: "https://ccip.chain.link",
+    remote: sepolia.id,
+    lanes: [baseSepolia.id, sepolia.id, arbitrumSepolia.id],
+    hasVault: true,
+    isAscHomeChain: false,
+    vaultAsset: "0xbE57BAC491DE9A260aBB6BA2c9Ad4c5D2Eaea09a",
+    vaultAssetLabel: "USDC (Circle testnet)",
+    lendingMarketLabel: "MOCK lending market — testnet only, not Aave",
+    lendingIsMock: true,
+    vaultAssetSource: "Circle's testnet faucet (faucet.circle.com).",
   },
 };
 

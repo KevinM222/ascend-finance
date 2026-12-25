@@ -1,5 +1,5 @@
 import { isAddress, type Address } from "viem";
-import { arbitrumSepolia, baseSepolia, lineaSepolia, optimismSepolia, polygonAmoy, robinhoodTestnet, sepolia } from "viem/chains";
+import { arbitrumSepolia, baseSepolia, inkSepolia, lineaSepolia, optimismSepolia, polygonAmoy, robinhoodTestnet, sepolia, unichainSepolia } from "viem/chains";
 import type { SupportedChainId } from "./chains";
 import { DEPLOYMENTS } from "./deployments.generated";
 
@@ -45,6 +45,8 @@ const ADDRESSES: Record<SupportedChainId, AscendAddresses> = {
   [optimismSepolia.id]: {},
   [lineaSepolia.id]: {},
   [robinhoodTestnet.id]: {},
+  [unichainSepolia.id]: {},
+  [inkSepolia.id]: {},
 };
 
 export function getAddresses(chainId: SupportedChainId): AscendAddresses {

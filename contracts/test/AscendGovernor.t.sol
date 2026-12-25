@@ -25,7 +25,7 @@ contract AscendGovernorTest is Test {
         bytes4[] memory sels = new bytes4[](2);
         (targets[0], sels[0]) = (address(dex), AscendDEX.setFeeParams.selector);
         (targets[1], sels[1]) = (address(dex), AscendDEX.setTiers.selector);
-        gov = new AscendGovernor(asc, timelock, targets, sels);
+        gov = new AscendGovernor(asc, timelock, targets, sels, 0, 0);
 
         timelock.grantRole(timelock.PROPOSER_ROLE(), address(gov));
         timelock.grantRole(timelock.CANCELLER_ROLE(), address(gov));

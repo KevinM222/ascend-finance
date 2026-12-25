@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useAccount } from "wagmi";
 import { CHAIN_META, type SupportedChainId } from "@/lib/chains";
 import { actionsFor, isHolding, type ChainState, type PortfolioSummary, type ValuedRow } from "@/lib/portfolio";
@@ -136,20 +136,25 @@ function Breakdown({ summary }: { summary: PortfolioSummary }) {
   );
 }
 
+const subscribeNoop = () => () => {};
+
 export function PortfolioView() {
   const { address, isConnected, status } = useAccount();
   const { states, summary, refetch, refetchChain, refreshing, updatedAt } = usePortfolio(address);
   const [showZero, setShowZero] = useState(false);
+  // wagmi's status differs between the server render ("disconnected") and the first client render
+  // ("reconnecting"), so only show the restoring state after mount to avoid hydration error #418.
+  const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
 
   const header = (
     <PageHeader
       title="Portfolio"
-      subtitle="Your balances, liquidity, vault and staking positions across all seven testnets in one read-only view, straight from the chain. Nothing here moves funds."
+      subtitle="Your balances, liquidity, vault and staking positions across all nine testnets in one read-only view, straight from the chain. Nothing here moves funds."
     />
   );
 
   if (!isConnected) {
-    const restoring = status === "connecting" || status === "reconnecting";
+    const restoring = mounted && (status === "connecting" || status === "reconnecting");
     return (
       <div>
         {header}
@@ -180,7 +185,7 @@ export function PortfolioView() {
             {summary.loading && summary.totalUsd === 0 ? <span className="text-slate">…</span> : usdFull(summary.totalUsd)}
           </p>
           <p className="mt-1 text-xs text-slate">
-            {summary.loading ? "Reading seven chains…" : summary.partialTotal ? `Lower bound: ${summary.unavailable.map((id) => CHAIN_META[id].short).join(", ")} unavailable.` : "Across all seven testnets."}
+            {summary.loading ? "Reading nine chains…" : summary.partialTotal ? `Lower bound: ${summary.unavailable.map((id) => CHAIN_META[id].short).join(", ")} unavailable.` : "Across all nine testnets."}
             {" "}Wallet {shortAddr(address)}
           </p>
           {summary.partialTotal && (
@@ -201,7 +206,7 @@ export function PortfolioView() {
         </Card>
         <div className="space-y-4">
           {summary.empty && (
-            <Notice tone="info"><span data-testid="pf-empty">This wallet is empty on all seven testnets. Test tokens are free: follow the checklist to get started.</span></Notice>
+            <Notice tone="info"><span data-testid="pf-empty">This wallet is empty on all nine testnets. Test tokens are free: follow the checklist to get started.</span></Notice>
           )}
           <GetStarted />
           <RestoreGetStarted />

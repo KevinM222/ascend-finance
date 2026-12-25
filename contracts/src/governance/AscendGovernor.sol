@@ -35,14 +35,26 @@ contract AscendGovernor is
     error ValueNotAllowed();
     error LengthMismatch();
 
+    /// @param votingDelay_ voting delay in seconds. Pass 0 to use the mainnet default of 1 day.
+    /// @param votingPeriod_ voting period in seconds. Pass 0 to use the mainnet default of 5 days.
+    /// @notice Constructor with explicit voting delay / period (timestamp clock).
+    /// @dev Mainnet values are 1-day delay and 5-day period (DECISIONS D-14a). Testnet-only short
+    ///      values let a full proposal lifecycle be exercised in minutes. The proposal threshold
+    ///      (10k ASC) and quorum (4%) are fixed.
     constructor(
         IVotes token_,
         TimelockController timelock_,
         address[] memory allowedTargets,
-        bytes4[] memory allowedSelectors
+        bytes4[] memory allowedSelectors,
+        uint48 votingDelay_,
+        uint32 votingPeriod_
     )
         Governor("AscendGovernor")
-        GovernorSettings(1 days, 5 days, 10_000e18) // voting delay, period (timestamp clock), proposal threshold
+        GovernorSettings(
+            votingDelay_ == 0 ? 1 days : votingDelay_,
+            votingPeriod_ == 0 ? 5 days : votingPeriod_,
+            10_000e18
+        ) // proposal threshold
         GovernorVotes(token_)
         GovernorVotesQuorumFraction(4)
         GovernorTimelockControl(timelock_)

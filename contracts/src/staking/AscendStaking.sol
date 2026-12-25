@@ -51,6 +51,8 @@ contract AscendStaking is ReentrancyGuard, Ownable2Step {
     uint256 public totalStaked;
     mapping(address => uint256) public balanceOf;
     mapping(address => uint256) public lastStakeTime;
+    /// @notice Portion of balanceOf[user] added recently and not yet aged (see _checkpointAge).
+    mapping(address => uint256) public unagedBalance;
 
     event RewardTokenAdded(address indexed token);
     event Staked(address indexed user, uint256 amount);
@@ -65,6 +67,7 @@ contract AscendStaking is ReentrancyGuard, Ownable2Step {
     error AlreadyRewardToken(address token);
     error NothingStaked();
     error InsufficientBalance();
+    error ZeroAddress();
 
     constructor(IERC20 stakingToken_, address owner_) Ownable(owner_) {
         stakingToken = stakingToken_;
@@ -93,10 +96,20 @@ contract AscendStaking is ReentrancyGuard, Ownable2Step {
                 / 1e36;
     }
 
-    /// @notice Stake that counts for DEX fee-discount tiers.
+    /// @notice Stake that counts for DEX fee-discount tiers: the balance minus the portion that has
+    ///         not yet aged DISCOUNT_STAKE_AGE.
     function discountBalanceOf(address user) external view returns (uint256) {
-        if (block.timestamp < lastStakeTime[user] + DISCOUNT_STAKE_AGE) return 0;
-        return balanceOf[user];
+        uint256 bal = balanceOf[user];
+        uint256 pending = unagedBalance[user];
+        if (pending == 0 || block.timestamp >= lastStakeTime[user] + DISCOUNT_STAKE_AGE) return bal;
+        return bal > pending ? bal - pending : 0;
+    }
+
+    /// @dev Move a matured unaged tranche into the aged balance.
+    function _checkpointAge(address user) internal {
+        if (unagedBalance[user] != 0 && block.timestamp >= lastStakeTime[user] + DISCOUNT_STAKE_AGE) {
+            unagedBalance[user] = 0;
+        }
     }
 
     // ------------------------------------------------------------------ accounting
@@ -133,9 +146,18 @@ contract AscendStaking is ReentrancyGuard, Ownable2Step {
         uint256 before = stakingToken.balanceOf(address(this));
         stakingToken.safeTransferFrom(msg.sender, address(this), amount);
         uint256 received = stakingToken.balanceOf(address(this)) - before;
+        _checkpointAge(msg.sender);
         totalStaked += received;
         balanceOf[msg.sender] += received;
-        lastStakeTime[msg.sender] = block.timestamp;
+        // Only the newly added amount starts aging; whatever already aged keeps counting toward the
+        // discount. If an earlier top-up is still aging, the two unaged tranches are merged at their
+        // amount-weighted time, so the new amount cannot borrow the older tranche's age and a
+        // long-time staker never loses the discount on their existing balance.
+        uint256 pending = unagedBalance[msg.sender];
+        lastStakeTime[msg.sender] = pending == 0
+            ? block.timestamp
+            : (pending * lastStakeTime[msg.sender] + received * block.timestamp) / (pending + received);
+        unagedBalance[msg.sender] = pending + received;
         emit Staked(msg.sender, received);
     }
 
@@ -144,8 +166,13 @@ contract AscendStaking is ReentrancyGuard, Ownable2Step {
         if (amount == 0) revert ZeroAmount();
         if (balanceOf[msg.sender] < amount) revert InsufficientBalance();
         _updateAll(msg.sender);
+        _checkpointAge(msg.sender);
         totalStaked -= amount;
         balanceOf[msg.sender] -= amount;
+        // Withdrawals consume the not-yet-aged portion first, so removing a recent top-up never
+        // reduces the aged balance.
+        uint256 pending = unagedBalance[msg.sender];
+        unagedBalance[msg.sender] = amount >= pending ? 0 : pending - amount;
         stakingToken.safeTransfer(msg.sender, amount);
         emit Withdrawn(msg.sender, amount);
     }
@@ -154,13 +181,24 @@ contract AscendStaking is ReentrancyGuard, Ownable2Step {
         _updateAll(msg.sender);
         uint256 n = rewardTokens.length;
         for (uint256 i; i < n; ++i) {
-            address t = rewardTokens[i];
-            uint256 amt = rewards[msg.sender][t];
-            if (amt > 0) {
-                rewards[msg.sender][t] = 0;
-                IERC20(t).safeTransfer(msg.sender, amt);
-                emit RewardPaid(msg.sender, t, amt);
-            }
+            _payReward(msg.sender, rewardTokens[i]);
+        }
+    }
+
+    /// @notice Claim the reward of a single registered token, so a paused/blacklisting reward token
+    ///         cannot block claiming the others.
+    function getReward(address token) external nonReentrant {
+        if (!isRewardToken[token]) revert NotRewardToken(token);
+        _update(token, msg.sender);
+        _payReward(msg.sender, token);
+    }
+
+    function _payReward(address user, address token) internal {
+        uint256 amt = rewards[user][token];
+        if (amt > 0) {
+            rewards[user][token] = 0;
+            IERC20(token).safeTransfer(user, amt);
+            emit RewardPaid(user, token, amt);
         }
     }
 
@@ -207,6 +245,7 @@ contract AscendStaking is ReentrancyGuard, Ownable2Step {
     // ------------------------------------------------------------------ admin (bounded)
 
     function addRewardToken(address token) external onlyOwner {
+        if (token == address(0)) revert ZeroAddress();
         if (isRewardToken[token]) revert AlreadyRewardToken(token);
         if (rewardTokens.length >= MAX_REWARD_TOKENS) revert TooManyRewardTokens();
         isRewardToken[token] = true;

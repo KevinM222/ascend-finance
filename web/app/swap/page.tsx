@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { erc20Abi, type Address } from "viem";
 import { useAccount, useReadContract, useReadContracts, useSimulateContract } from "wagmi";
 import { ascendDexAbi, priceFeedConsumerAbi } from "@/lib/abis";
+import { poolHealth, widensGap } from "@/lib/poolHealth";
+import { PoolHealthBanner } from "@/components/PoolHealthBanner";
 import { classifyGuard, driftBps, GUARD_BPS } from "@/lib/guard";
 import { humanizeError, isRevertError } from "@/lib/errors";
 import { checkSwapInputs, flipPayAmount, impactTier, priceImpactBps } from "@/lib/swap";
@@ -96,11 +98,11 @@ export default function SwapPage() {
   const { data: outBalance } = useReadContract({
     address: tOut.address, abi: erc20Abi, functionName: "balanceOf", args: address ? [address] : undefined, chainId, query: { enabled: !!address && !same },
   });
-  const { data: reserves } = useReadContract({
+  const { data: reserves, isLoading: reservesLoading } = useReadContract({
     address: dex, abi: ascendDexAbi, functionName: "getReserves", args: [tIn.address, tOut.address], chainId, query: { enabled: !!dex && !same },
   });
   // Chainlink guard: does the DEX have a price feed for both tokens, and how far is the pool from that price?
-  const { data: feedAddrs } = useReadContracts({
+  const { data: feedAddrs, isLoading: feedsLoading } = useReadContracts({
     allowFailure: true,
     contracts: [tIn.address, tOut.address].map((t) => ({ address: dex, abi: ascendDexAbi, functionName: "priceFeeds", args: [t], chainId }) as const),
     query: { enabled: !!dex && !same, refetchInterval: 60_000 },
@@ -108,7 +110,7 @@ export default function SwapPage() {
   const feedIn = feedAddrs?.[0]?.status === "success" ? (feedAddrs[0].result as Address) : undefined;
   const feedOut = feedAddrs?.[1]?.status === "success" ? (feedAddrs[1].result as Address) : undefined;
   const guarded = !!feedIn && !!feedOut && feedIn !== zeroAddress && feedOut !== zeroAddress;
-  const { data: oraclePrices } = useReadContracts({
+  const { data: oraclePrices, isLoading: pricesLoading } = useReadContracts({
     allowFailure: true,
     contracts: guarded
       ? ([feedIn, feedOut] as Address[]).map((a) => ({ address: a, abi: priceFeedConsumerAbi, functionName: "getPrice", chainId }) as const)
@@ -122,6 +124,12 @@ export default function SwapPage() {
       ? driftBps({ reserveIn: reserves[0], reserveOut: reserves[1], decimalsIn: tIn.decimals, decimalsOut: tOut.decimals, priceIn18: pIn, priceOut18: pOut })
       : undefined;
   const guard = classifyGuard(drift, guarded);
+  const feedsSettled = !!feedAddrs && feedAddrs.every((f) => f.status === "success" || f.status === "failure");
+  const healthLoading = reservesLoading || feedsLoading || (guarded && pricesLoading) || (!same && !!dex && !reserves) || (!same && !!dex && !feedsSettled);
+  const hasPool = !!reserves && reserves[0] > 0n && reserves[1] > 0n;
+  const health = poolHealth({ loading: healthLoading, hasPool, guarded, drift });
+  // Past the 3% guard, only the direction that widens the gap reverts; block that one up front with an explanation.
+  const guardBlocksDirection = health.level === "blocked" && drift !== undefined && widensGap(drift);
   const noFeedsOnChain = !CHAIN_META[chainId].hasVault;
   const prices = usePrices(chainId);
   const ethRef = usePrices(11155111); // Robinhood has no feeds; its gas token is ETH
@@ -154,6 +162,15 @@ export default function SwapPage() {
           preview={<SwapPreview chainId={chainId} />}
           live={<><PriceCard chainId={chainId} /><PulseCard chainId={chainId} /></>}
         >
+          <PoolHealthBanner
+            loading={healthLoading}
+            hasPool={hasPool}
+            guarded={guarded}
+            drift={drift}
+            same={same || !dex}
+            pair={`${tIn.symbol} / ${tOut.symbol}`}
+            noFeedsOnChain={noFeedsOnChain}
+          />
           <Card>
             <label className="flex justify-between text-xs text-slate">
               <span>You pay</span>
@@ -270,7 +287,16 @@ export default function SwapPage() {
             )}
             <div className="mt-4">
               <NeedsWallet>
-                {!check.ok && check.reason === "balance" ? (
+                {guardBlocksDirection ? (
+                  <>
+                    <button className={btnCls} disabled data-testid="swap-guard-blocked">
+                      Swap blocked by price guard
+                    </button>
+                    <p className="mt-2 text-xs text-danger" role="alert">
+                      This pool is more than 3% away from Chainlink, so swaps in this direction revert until it is rebalanced. Swapping the other way moves it back toward the oracle.
+                    </p>
+                  </>
+                ) : !check.ok && check.reason === "balance" ? (
                   <button className={btnCls} disabled>
                     Insufficient {tIn.symbol} balance
                   </button>

@@ -147,7 +147,7 @@ export default function BridgePage() {
     <div className="mx-auto max-w-lg">
       <PageHeader
         title="Bridge ASC"
-        subtitle="Move ASC between Ascend's seven testnets with Chainlink CCIP (burn on source, mint on destination, rate-limited token pools). You send directly to the Chainlink router; no Ascend contract holds your tokens."
+        subtitle="Move ASC between Ascend's nine testnets with Chainlink CCIP (burn on source, mint on destination, rate-limited token pools). You send directly to the Chainlink router; no Ascend contract holds your tokens."
       />
       {wrongNetwork ? (
         <WrongNetwork />
@@ -158,7 +158,7 @@ export default function BridgePage() {
           feature="Bridge ASC"
           gate="bridge"
           action="Bridge"
-          summary="Move ASC between Ascend's seven testnets with Chainlink CCIP, straight from your wallet."
+          summary="Move ASC between Ascend's nine testnets with Chainlink CCIP, straight from your wallet."
           preview={<BridgePreview chainId={chainId} />}
           live={<><PulseCard chainId={chainId} /><PulseCard chainId={dst.id} /></>}
         >

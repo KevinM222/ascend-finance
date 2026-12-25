@@ -34,6 +34,8 @@ CHAINS = {
     "op":       (11155420, "OP_SEPOLIA_RPC_URL",       "opt-sepolia",      "https://sepolia.optimism.io", 0.005, "ETH"),
     "linea":    (59141,    "LINEA_SEPOLIA_RPC_URL",    "linea-sepolia",    "https://rpc.sepolia.linea.build", 0.005, "ETH"),
     "robinhood":(46630,    "ROBINHOOD_TESTNET_RPC_URL","robinhood-testnet","https://rpc.testnet.chain.robinhood.com", 0.005, "ETH"),
+    "unichain": (1301,     "UNICHAIN_SEPOLIA_RPC_URL", "unichain-sepolia", "https://sepolia.unichain.org", 0.005, "ETH"),
+    "ink":      (763373,   "INK_SEPOLIA_RPC_URL",      "ink-sepolia",      "https://rpc-gel-sepolia.inkonchain.com", 0.005, "ETH"),
 }
 TOKEN_KEYS = ["ASC", "USDC", "WrappedNative", "VaultAsset", "LendingAToken"]
 ZERO = "0x" + "0" * 40

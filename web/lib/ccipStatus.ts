@@ -87,6 +87,8 @@ const NET_NAMES: Record<string, string> = {
   "ethereum-testnet-sepolia-optimism-1": "OP Sepolia",
   "ethereum-testnet-sepolia-linea-1": "Linea Sepolia",
   "robinhood-testnet": "Robinhood Chain Testnet",
+  "ethereum-testnet-sepolia-unichain-1": "Unichain Sepolia",
+  "ink-testnet-sepolia": "Ink Sepolia",
 };
 export function networkLabel(slug: string | null | undefined): string {
   if (!slug) return "?";

@@ -4,7 +4,7 @@
   scripts/health-check [--chains base,amoy,...] [--site https://ascendfinance.technology] [--json]
 
 Per chain: RPC reachable + fresh blocks, contract code at every deployed address, CCIP token-pool lanes vs the expected
-mesh, pools with liquidity, Chainlink feed freshness for guarded tokens, pool-vs-oracle drift, deployer gas left for the
+mesh, pools with liquidity, Chainlink feed freshness for guarded tokens, pool-vs-oracle drift per guarded pool (WARN > --drift-warn-bps, FAIL > 300 bps), deployer gas left for the
 keeper. Plus the live site and its /api/ccip proxy. Exit 0 = all OK, 1 = a FAIL (WARNs don't fail the run).
 Logs JSON lines to /workspace/ascend-finance-logs/health.log. RPC URLs and keys are never printed.
 """
@@ -16,16 +16,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ascend_pools as P  # noqa: E402
 
 EXPECTED_LANES = {  # mirrors contracts/script/NetworkConfig.sol lanes()
-    "base": ["amoy", "sepolia", "arbitrum", "op", "robinhood"],
+    "base": ["amoy", "sepolia", "arbitrum", "op", "robinhood", "unichain", "ink"],
     "amoy": ["base", "sepolia", "arbitrum", "op", "robinhood"],
-    "sepolia": ["base", "amoy", "arbitrum", "op", "linea", "robinhood"],
-    "arbitrum": ["base", "amoy", "sepolia", "op", "robinhood"],
-    "op": ["base", "amoy", "sepolia", "arbitrum", "linea"],
+    "sepolia": ["base", "amoy", "arbitrum", "op", "linea", "robinhood", "unichain", "ink"],
+    "arbitrum": ["base", "amoy", "sepolia", "op", "robinhood", "unichain", "ink"],
+    "op": ["base", "amoy", "sepolia", "arbitrum", "linea", "unichain"],
     "linea": ["sepolia", "op"],
     "robinhood": ["base", "amoy", "sepolia", "arbitrum"],
+    "unichain": ["base", "sepolia", "arbitrum", "op"],
+    "ink": ["base", "sepolia", "arbitrum"],
 }
 CODE_KEYS = ["ASC", "DEX", "TokenPool", "Staking", "Vault", "Messenger", "Governor", "Timelock"]
 results = []
+DRIFT_FAIL_BPS = 300  # AscendDEX maxOracleDeviationBps: beyond this, swaps away from the oracle revert
 
 
 def rec(level, chain, check, msg, **kw):
@@ -89,6 +92,42 @@ def check_chain(name, drift_warn_bps):
             rec("OK" if h < 26 else "WARN", name, "feed", f"{k} feed updated {h:.1f} h ago")
         except Exception as e:
             rec("FAIL", name, "feed", f"{k} feed read failed: {P.redact(e)}")
+    # pool-vs-oracle drift for every guarded pool (both tokens have a Chainlink-backed feed), same math as the keeper
+    try:
+        dex = d["DEX"]
+        feeds = {}
+        toks = []
+        for k in P.TOKEN_KEYS:
+            a = d.get(k)
+            if a and a != P.ZERO and a.lower() not in [t.lower() for t in toks]:
+                toks.append(a)
+        for t in toks:
+            f = P.call(dex, "priceFeeds(address)(address)", [t], rpc)[0]
+            if f != P.ZERO:
+                feeds[t] = f
+        ft = list(feeds)
+        guarded = 0
+        for i in range(len(ft)):
+            for j in range(i + 1, len(ft)):
+                a, b = ft[i], ft[j]
+                ra, rb = P.pool_state(dex, a, b, rpc)
+                if ra == 0 or rb == 0:
+                    continue
+                sa = P.call(a, "symbol()(string)", [], rpc)[0].strip('"'); sb = P.call(b, "symbol()(string)", [], rpc)[0].strip('"')
+                da, db = P.u(a, "decimals()(uint8)", [], rpc), P.u(b, "decimals()(uint8)", [], rpc)
+                pa, _ = P.oracle_price(feeds[a], rpc); pb, _ = P.oracle_price(feeds[b], rpc)
+                if pb == 0:
+                    rec("FAIL", name, "drift", f"{sa}/{sb}: oracle price is 0"); continue
+                guarded += 1
+                drift = ((rb / 10**db) / (ra / 10**da) / (pa / pb) - 1) * 10000
+                ad = abs(drift)
+                lvl = "FAIL" if ad > DRIFT_FAIL_BPS else "WARN" if ad > drift_warn_bps else "OK"
+                rec(lvl, name, "drift", f"{sa}/{sb}: pool vs oracle {drift:+.0f} bps (warn > {drift_warn_bps:g}, fail > {DRIFT_FAIL_BPS})"
+                    + ("; beyond the 3% guard: run scripts/rebalance-pools" if lvl == "FAIL" else ""))
+        if guarded == 0:
+            rec("OK", name, "drift", "no guarded pools (ASC pairs are unguarded by design)")
+    except Exception as e:
+        rec("FAIL", name, "drift", f"drift check failed: {P.redact(e)}")
     # keeper gas
     bal = P.balance_native(rpc) / 1e18
     reserve = P.CHAINS[name][4]
@@ -115,7 +154,8 @@ def main():
     ap.add_argument("--chains", default="all")
     ap.add_argument("--site", default="https://ascendfinance.technology")
     ap.add_argument("--json", action="store_true")
-    ap.add_argument("--drift-warn-bps", type=float, default=200)
+    ap.add_argument("--drift-warn-bps", type=float, default=150,
+                    help="WARN when a guarded pool drifts more than this many bps from the oracle (default 150, the keeper threshold); FAIL above 300")
     a = ap.parse_args()
     names = list(P.CHAINS) if a.chains == "all" else a.chains.split(",")
     for n in names:

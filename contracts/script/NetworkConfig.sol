@@ -20,6 +20,8 @@ library NetworkConfig {
     uint256 internal constant OP_SEPOLIA = 11155420;
     uint256 internal constant LINEA_SEPOLIA = 59141;
     uint256 internal constant ROBINHOOD_TESTNET = 46630;
+    uint256 internal constant UNICHAIN_SEPOLIA = 1301;
+    uint256 internal constant INK_SEPOLIA = 763373;
 
     struct Config {
         string name;
@@ -238,6 +240,58 @@ library NetworkConfig {
                 linkNativeFeed: address(0),
                 linkNativeMaxAge: 0
             });
+        } else if (chainId == UNICHAIN_SEPOLIA) {
+            c = Config({
+                name: "Unichain Sepolia",
+                isHomeChain: false,
+                chainSelector: 14135854469784514356,
+                remoteChainSelector: 16015286601757825753, // default remote: Ethereum Sepolia
+                ccipRouter: 0x5b7D7CDf03871dc9Eb00830B027e70A75bd3DC95,
+                rmnProxy: 0x6dFD89Ff6bDa2EA420Dfe6Cc57E7e1F9cf610925,
+                tokenAdminRegistry: 0xf2d17820416B692c52515A828B8A26d2f22cafce,
+                registryModuleOwnerCustom: 0x07d59512C970D0Df9D7d82AfC5996e822E000539,
+                link: 0xda40816f278Cd049c137F6612822D181065EBfB4,
+                wrappedNative: 0x4200000000000000000000000000000000000006,
+                usdc: 0x31d0220469e10c4E71834a79b1f276d740d3768F,
+                usdcUsdFeed: 0x25DdD2fEd0d51fe79d292Da47dd9f10AbdB4b3EC, // heartbeat 86400s
+                usdcUsdMaxAge: 86_400 + 3_600,
+                ethUsdFeed: 0xd9c93081210dFc33326B2af4C2c11848095E6a9a, // heartbeat 86400s
+                ethUsdMaxAge: 86_400 + 3_600,
+                sequencerUptimeFeed: address(0),
+                vaultAsset: 0x31d0220469e10c4E71834a79b1f276d740d3768F,
+                aavePool: address(0),
+                aaveAToken: address(0),
+                linkUsdFeed: address(0),
+                linkUsdMaxAge: 0,
+                linkNativeFeed: address(0),
+                linkNativeMaxAge: 0
+            });
+        } else if (chainId == INK_SEPOLIA) {
+            c = Config({
+                name: "Ink Sepolia",
+                isHomeChain: false,
+                chainSelector: 9763904284804119144,
+                remoteChainSelector: 16015286601757825753, // default remote: Ethereum Sepolia
+                ccipRouter: 0x17fCda531D8E43B4e2a2A2492FBcd4507a1685A1,
+                rmnProxy: 0x84017cfddD12D319E5bBf090e0de6d55B78160Cb,
+                tokenAdminRegistry: 0x3A849a05a590FeaEf26c2d425241A2BF29307161,
+                registryModuleOwnerCustom: 0xaB018890bBdDf9B80E21d1c335c5f6acdbE0f5D6,
+                link: 0x3423C922911956b1Ccbc2b5d4f38216a6f4299b4,
+                wrappedNative: 0x4200000000000000000000000000000000000006,
+                usdc: 0xbE57BAC491DE9A260aBB6BA2c9Ad4c5D2Eaea09a,
+                usdcUsdFeed: 0x39c1FE328a3f60A35F1d72b23AA49CBa1e7a97e5, // heartbeat 86400s
+                usdcUsdMaxAge: 86_400 + 3_600,
+                ethUsdFeed: 0xc945377750Fc635fbB18c845857451CB71FF9bF7, // heartbeat 86400s
+                ethUsdMaxAge: 86_400 + 3_600,
+                sequencerUptimeFeed: address(0),
+                vaultAsset: 0xbE57BAC491DE9A260aBB6BA2c9Ad4c5D2Eaea09a,
+                aavePool: address(0),
+                aaveAToken: address(0),
+                linkUsdFeed: address(0),
+                linkUsdMaxAge: 0,
+                linkNativeFeed: address(0),
+                linkNativeMaxAge: 0
+            });
         } else {
             revert UnsupportedChain(chainId);
         }
@@ -245,36 +299,49 @@ library NetworkConfig {
 
     /// @notice Remote chains this chain has a CCIP lane to (both directions exist in the Chainlink directory).
     function lanes(uint256 chainId) internal pure returns (uint256[] memory r) {
-        if (chainId == BASE_SEPOLIA || chainId == POLYGON_AMOY) {
-            // fully connected except Linea
-            r = new uint256[](4);
-            r[0] = chainId == BASE_SEPOLIA ? POLYGON_AMOY : BASE_SEPOLIA;
+        if (chainId == BASE_SEPOLIA) {
+            r = new uint256[](7);
+            r[0] = POLYGON_AMOY;
             r[1] = ETHEREUM_SEPOLIA;
             r[2] = ARBITRUM_SEPOLIA;
             r[3] = OP_SEPOLIA;
-            r = _plus(r, ROBINHOOD_TESTNET);
+            r[4] = ROBINHOOD_TESTNET;
+            r[5] = UNICHAIN_SEPOLIA;
+            r[6] = INK_SEPOLIA;
+        } else if (chainId == POLYGON_AMOY) {
+            r = new uint256[](5);
+            r[0] = BASE_SEPOLIA;
+            r[1] = ETHEREUM_SEPOLIA;
+            r[2] = ARBITRUM_SEPOLIA;
+            r[3] = OP_SEPOLIA;
+            r[4] = ROBINHOOD_TESTNET;
         } else if (chainId == ETHEREUM_SEPOLIA) {
-            r = new uint256[](6);
+            r = new uint256[](8);
             r[0] = BASE_SEPOLIA;
             r[1] = POLYGON_AMOY;
             r[2] = ARBITRUM_SEPOLIA;
             r[3] = OP_SEPOLIA;
             r[4] = LINEA_SEPOLIA;
             r[5] = ROBINHOOD_TESTNET;
+            r[6] = UNICHAIN_SEPOLIA;
+            r[7] = INK_SEPOLIA;
         } else if (chainId == ARBITRUM_SEPOLIA) {
-            r = new uint256[](5);
+            r = new uint256[](7);
             r[0] = BASE_SEPOLIA;
             r[1] = POLYGON_AMOY;
             r[2] = ETHEREUM_SEPOLIA;
             r[3] = OP_SEPOLIA;
             r[4] = ROBINHOOD_TESTNET;
+            r[5] = UNICHAIN_SEPOLIA;
+            r[6] = INK_SEPOLIA;
         } else if (chainId == OP_SEPOLIA) {
-            r = new uint256[](5);
+            r = new uint256[](6);
             r[0] = BASE_SEPOLIA;
             r[1] = POLYGON_AMOY;
             r[2] = ETHEREUM_SEPOLIA;
             r[3] = ARBITRUM_SEPOLIA;
             r[4] = LINEA_SEPOLIA;
+            r[5] = UNICHAIN_SEPOLIA;
         } else if (chainId == LINEA_SEPOLIA) {
             r = new uint256[](2);
             r[0] = ETHEREUM_SEPOLIA;
@@ -285,6 +352,17 @@ library NetworkConfig {
             r[1] = POLYGON_AMOY;
             r[2] = ETHEREUM_SEPOLIA;
             r[3] = ARBITRUM_SEPOLIA;
+        } else if (chainId == UNICHAIN_SEPOLIA) {
+            r = new uint256[](4);
+            r[0] = BASE_SEPOLIA;
+            r[1] = ETHEREUM_SEPOLIA;
+            r[2] = ARBITRUM_SEPOLIA;
+            r[3] = OP_SEPOLIA;
+        } else if (chainId == INK_SEPOLIA) {
+            r = new uint256[](3);
+            r[0] = BASE_SEPOLIA;
+            r[1] = ETHEREUM_SEPOLIA;
+            r[2] = ARBITRUM_SEPOLIA;
         } else {
             revert UnsupportedChain(chainId);
         }

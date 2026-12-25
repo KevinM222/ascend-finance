@@ -48,4 +48,19 @@ contract CrossRatePriceFeedConsumerTest is Test {
         vm.expectRevert(CrossRatePriceFeedConsumer.InvalidConfig.selector);
         new CrossRatePriceFeedConsumer(IPriceOracle(address(0)), IPriceOracle(address(1)), "x");
     }
+
+    function test_RevertWhen_DerivedPriceUnderflowsToZero() public {
+        // base/USD tiny, base/X huge -> (bUsd * 1e18) / bX rounds down to 0
+        MockV3Aggregator tinyUsd = new MockV3Aggregator(8, 1); // 1e-8
+        MockV3Aggregator hugeX = new MockV3Aggregator(18, 1e30);
+        CrossRatePriceFeedConsumer c = new CrossRatePriceFeedConsumer(
+            new PriceFeedConsumer(address(tinyUsd), 1 hours, address(0), 0),
+            new PriceFeedConsumer(address(hugeX), 2 hours, address(0), 0),
+            "X / USD"
+        );
+        vm.expectRevert(CrossRatePriceFeedConsumer.InvalidPrice.selector);
+        c.getPrice();
+        (bool ok,,) = c.tryGetPrice();
+        assertFalse(ok);
+    }
 }

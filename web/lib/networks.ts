@@ -36,6 +36,14 @@ export const GAS_FAUCETS: Record<SupportedChainId, Faucet[]> = {
     { label: "Robinhood Chain faucet", href: "https://faucet.testnet.chain.robinhood.com", note: "browser check, once per 24 h" },
     { label: "Alchemy faucet", href: "https://www.alchemy.com/faucets/robinhood-testnet", note: "needs 0.001 ETH on Ethereum mainnet" },
   ],
+  1301: [
+    { label: "Superchain faucet", href: "https://console.optimism.io/faucet", note: "sign-in or wallet" },
+    { label: "Alchemy faucet", href: "https://www.alchemy.com/faucets/unichain-sepolia", note: "Alchemy sign-in" },
+  ],
+  763373: [
+    { label: "Superchain faucet", href: "https://console.optimism.io/faucet", note: "sign-in or wallet" },
+    { label: "Ink faucet", href: "https://inkonchain.com/faucet", note: "wallet connect" },
+  ],
 };
 
 export const USDC_FAUCET: Faucet = { label: "Circle USDC faucet", href: "https://faucet.circle.com", note: "captcha" };
