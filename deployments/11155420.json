@@ -29,5 +29,47 @@
       "DEX": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
       "Staking": "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481"
     }
+  },
+  "ownershipStep1": {
+    "status": "pending-acceptance",
+    "startedAt": "2026-12-25",
+    "note": "Ownable2Step: deployer called transferOwnership(timelock); the timelock accepts via the scheduled batch after the 2-day delay. Deployer keeps its timelock roles until the acceptance has executed.",
+    "timelock": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "dexOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
+    "dexPendingOwner": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "stakingOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
+    "stakingPendingOwner": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "acceptBatchTargets": [
+      "0x5AFC7ce1E35E217a2673E1d23FD048C374748782",
+      "0x525B750695dBd6b826628eE61C8F35eaDA209F5E"
+    ],
+    "acceptOperationId": "0x5e35b5222d6728616622fe544548dc7b21091925f3c8b4cdaa399f536ae34589",
+    "acceptSalt": "0x1f6ba64a632b9ac009d4d739d6bbb8b89510f27fdd61fe505883c3cd7d3d78cc",
+    "acceptReadyTimestamp": 1798403320,
+    "acceptReadyET": "2026-12-27 15:28:40 EST",
+    "txs": [
+      {
+        "label": "DEX.transferOwnership(timelock)",
+        "tx": "0xc82767176d5d644aaa180c87091ec22c42e1378575a18d4e916d14104820f8fc",
+        "block": 53213984,
+        "gasUsed": 47871,
+        "feeWei": "12015621"
+      },
+      {
+        "label": "Staking.transferOwnership(timelock)",
+        "tx": "0x62c0fb912a2a7e5e5ad743edb2450f59906582e7f70f4f8209de96f7241c2968",
+        "block": 53213987,
+        "gasUsed": 47837,
+        "feeWei": "12007087"
+      },
+      {
+        "label": "timelock.scheduleBatch(acceptOwnership)",
+        "tx": "0xde322dc23ef5bfd0c489f330f63415da1f5b898bdf1e5b41fe182d374b8212a6",
+        "block": 53213990,
+        "gasUsed": 64661,
+        "feeWei": "16229911"
+      }
+    ],
+    "gasFeeWei": "40252619"
   }
 }

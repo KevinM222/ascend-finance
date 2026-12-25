@@ -165,3 +165,10 @@ Added 2026-12-23 (9-chain CCIP mesh, 23 bidirectional lane pairs / 46 directions
 | TimelockController | `0x76c7907bcBf841Be371aF289669D78455cc2D103` | `0x76c7907bcBf841Be371aF289669D78455cc2D103` |
 | AscendGovernor | `0x9715Eba53D5cC87c806019860407cf8e8F409390` | `0x9715Eba53D5cC87c806019860407cf8e8F409390` |
 | CCIP lanes | Base, Sepolia, Arbitrum, OP (4) | Base, Sepolia, Arbitrum (3) |
+
+## Ownership step 1 (2026-12-25)
+
+DEX and Staking ownership is being moved to each chain's TimelockController (Ownable2Step). The transfers are pending and the
+acceptance batches are scheduled; they can be executed from **2026-12-27, 15:26–15:30 EST**. Until then `owner()` still reads the
+deployer (except the Amoy DEX, owned by the Amoy timelock since Dec 23), and `pendingOwner()` reads the timelock. The deployer keeps
+its timelock roles until the acceptances have executed. Details: `ownershipStep1` in each `<chainId>.json` and `docs/OWNERSHIP.md`.

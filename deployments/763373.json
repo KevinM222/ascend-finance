@@ -20,5 +20,47 @@
   "deployedAtBlock": 69078749,
   "deployer": "0xd034068854612f7e98ea839df62B73ef5D464998",
   "lendingIsMock": true,
-  "network": "Ink Sepolia"
+  "network": "Ink Sepolia",
+  "ownershipStep1": {
+    "status": "pending-acceptance",
+    "startedAt": "2026-12-25",
+    "note": "Ownable2Step: deployer called transferOwnership(timelock); the timelock accepts via the scheduled batch after the 2-day delay. Deployer keeps its timelock roles until the acceptance has executed.",
+    "timelock": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "dexOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
+    "dexPendingOwner": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "stakingOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
+    "stakingPendingOwner": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "acceptBatchTargets": [
+      "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
+      "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481"
+    ],
+    "acceptOperationId": "0x0bb579a19244e57112e2ea6725dbf0bb29b9092b570a444717371f3a63698cef",
+    "acceptSalt": "0x1f6ba64a632b9ac009d4d739d6bbb8b89510f27fdd61fe505883c3cd7d3d78cc",
+    "acceptReadyTimestamp": 1798403411,
+    "acceptReadyET": "2026-12-27 15:30:11 EST",
+    "txs": [
+      {
+        "label": "DEX.transferOwnership(timelock)",
+        "tx": "0x954ed53d71886eed14baa69448a48890d602d9bbd7225be99d26dba1c48267c1",
+        "block": 69227301,
+        "gasUsed": 47871,
+        "feeWei": "47883063492"
+      },
+      {
+        "label": "Staking.transferOwnership(timelock)",
+        "tx": "0x95a5827adb177389b21c19cd032c60b254ded1249a9b71fc8954b91fc78a2596",
+        "block": 69227307,
+        "gasUsed": 47837,
+        "feeWei": "12102761"
+      },
+      {
+        "label": "timelock.scheduleBatch(acceptOwnership)",
+        "tx": "0x52b46e2ae0c76f0800e1fc8a85f3141f294457288a4a405b82f388325b97adf6",
+        "block": 69227315,
+        "gasUsed": 64649,
+        "feeWei": "64665291548"
+      }
+    ],
+    "gasFeeWei": "112560457801"
+  }
 }

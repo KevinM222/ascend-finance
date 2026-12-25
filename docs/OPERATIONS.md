@@ -23,3 +23,11 @@ approves any recurring schedule.
 `/api/ccip?q=<source tx hash | message id>` is a read-only proxy of the public CCIP Explorer (which sends no CORS headers).
 The Bridge page records each transfer you send in `localStorage` (no server state) and shows sent → finalized → committed →
 delivered, with links to the source tx, the CCIP message and the destination tx. Any transfer can be looked up by hash.
+
+## Ownership step 1: finishing after the 2-day delay
+
+From **2026-12-27 15:31 EST**, on each testnet, the scheduled timelock batch (`ownershipStep1` in `deployments/<chainId>.json`)
+can be executed by anyone: `Timelock.executeBatch(targets, [0,…], [acceptOwnership(),…], 0x0, salt)`. Then check that
+`owner()` is the timelock on the DEX and Staking. Only after that, and only if the governor still holds PROPOSER and CANCELLER
+and `getMinDelay()` is 172800, does the deployer renounce PROPOSER, CANCELLER and DEFAULT_ADMIN (admin last). If any check
+fails, stop on that chain and do not renounce. Box helper (not in the repo): `/workspace/ascend-finance-logs/ownership-step1-finish.py <chain> [--dry]`.
