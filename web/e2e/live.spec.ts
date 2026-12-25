@@ -160,7 +160,7 @@ empty("live /portfolio: empty wallet shows the empty state and the get-started c
   const list = page.getByTestId("get-started");
   await expect(list.getByTestId("step-connect")).toHaveAttribute("data-done", "true");
   await expect(list.getByTestId("step-gas")).toHaveAttribute("data-done", "false");
-  await expect(list.getByTestId("gas-faucets").locator("a")).toHaveCount(7);
+  await expect(list.getByTestId("gas-faucets").locator("a")).toHaveCount(9);
   await page.getByTestId("get-started-dismiss").click();
   await expect(page.getByTestId("get-started")).toHaveCount(0);
   await page.reload();
@@ -254,7 +254,7 @@ test("live /dashboard: cross-chain status strip lists every network, totals 10M 
   // Every configured network appears (read from the Networks matrix so newly added chains are covered automatically).
   await expect(cells.first()).toBeVisible();
   const n = await cells.count();
-  expect(n).toBeGreaterThanOrEqual(7);
+  expect(n).toBe(9);
   for (let i = 0; i < n; i++) {
     const cell = cells.nth(i);
     await expect(cell).not.toHaveAttribute("data-drift", "loading", { timeout: 60_000 });
