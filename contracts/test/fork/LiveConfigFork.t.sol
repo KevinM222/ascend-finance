@@ -47,9 +47,14 @@ contract LiveConfigForkTest is Test {
         // --- registry + pool wiring
         assertEq(IRegistryView(c.tokenAdminRegistry).getPool(address(asc)), address(pool), "registry pool");
         assertEq(address(pool.getToken()), address(asc), "pool token");
-        assertEq(pool.getRouter(), c.ccipRouter, "pool router");
+        {
+            (address poolRouter, address rla, address fa) = pool.getDynamicConfig();
+            assertEq(poolRouter, c.ccipRouter, "pool router");
+            assertEq(rla, address(0), "no rate-limit admin");
+            assertEq(fa, address(0), "no fee admin");
+        }
         assertEq(pool.getRmnProxy(), c.rmnProxy, "pool rmn");
-        assertFalse(pool.getAllowListEnabled(), "pool allowlist");
+        assertEq(address(pool.getAdvancedPoolHooks()), address(0), "no pool hooks");
         assertTrue(asc.isMinter(address(pool)), "pool is minter");
 
         // --- lane to the other chain
@@ -60,8 +65,8 @@ contract LiveConfigForkTest is Test {
         assertEq(abi.decode(pool.getRemoteToken(c.remoteChainSelector), (address)), remoteAsc, "remote token");
 
         // --- rate limits enabled both ways and bounded (<=100k bucket, <=~100k/day refill)
-        RateLimiter.TokenBucket memory o = pool.getCurrentOutboundRateLimiterState(c.remoteChainSelector);
-        RateLimiter.TokenBucket memory i = pool.getCurrentInboundRateLimiterState(c.remoteChainSelector);
+        (RateLimiter.TokenBucket memory o, RateLimiter.TokenBucket memory i) =
+            pool.getCurrentRateLimiterState(c.remoteChainSelector, false);
         assertTrue(o.isEnabled && i.isEnabled, "rate limits enabled");
         assertLe(o.capacity, 100_000e18);
         assertLe(i.capacity, 100_000e18);
@@ -69,7 +74,6 @@ contract LiveConfigForkTest is Test {
         assertLe(i.rate, 1_157_407_407_407_407_407);
         assertGt(o.capacity, 0);
         assertGt(o.rate, 0);
-        assertEq(pool.getRateLimitAdmin(), address(0), "no rate-limit admin");
 
         // --- messenger peers mirror each other
         assertEq(msgr.peers(c.remoteChainSelector), _addr(remoteId, "Messenger"), "messenger peer");

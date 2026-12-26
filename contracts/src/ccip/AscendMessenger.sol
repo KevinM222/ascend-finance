@@ -165,7 +165,7 @@ contract AscendMessenger is CCIPReceiver, Ownable2Step {
     }
 
     /// @notice Explicitly no `receive()`/`fallback()`: the contract should never hold native funds.
-    function supportsInterface(bytes4 interfaceId) public view override returns (bool) {
+    function supportsInterface(bytes4 interfaceId) public pure override returns (bool) {
         return super.supportsInterface(interfaceId);
     }
 }

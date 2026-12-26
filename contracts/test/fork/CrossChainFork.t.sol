@@ -129,7 +129,7 @@ contract CrossChainForkTest is Test {
                     originalSender: abi.encode(holder),
                     remoteChainSelector: ca.chainSelector,
                     receiver: alice,
-                    amount: amount,
+                    sourceDenominatedAmount: amount,
                     localToken: address(onBase.asc),
                     sourcePoolAddress: abi.encode(address(onAmoy.pool)),
                     sourcePoolData: abi.encode(uint8(18)),
