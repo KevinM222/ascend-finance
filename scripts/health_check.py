@@ -54,6 +54,8 @@ def check_chain(name, drift_warn_bps):
         rec("OK" if len(code) > 4 else "FAIL", name, "code", f"{k} {'has code' if len(code) > 4 else 'HAS NO CODE'}", address=a)
     # lanes
     try:
+        pver = P.cast("call", d["TokenPool"], "typeAndVersion()(string)", rpc=rpc).strip('"')
+        rec("OK" if "2.0.0" in pver else "WARN", name, "pool-ver", pver)
         sels = P.cast("call", d["TokenPool"], "getSupportedChains()(uint64[])", rpc=rpc)
         got = {s.strip().split()[0] for s in sels.strip().strip("[]").split(",") if s.strip()}
         want = {str(P.deployment(o)["chainSelector"]) for o in EXPECTED_LANES[name]}

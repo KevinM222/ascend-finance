@@ -85,3 +85,11 @@ The Amoy governor was redeployed as `0xF0Cf987C30FCa75aB08bb475Bce08F63073BBfD8`
 5-day voting period), on the same timelock `0x42669F42205a65F48000B887A70fd202f69f2b6B`. It holds PROPOSER + CANCELLER; the previous
 governor `0x8c7ed4Cd…4445` holds neither. Governance cannot change these windows itself: `setVotingDelay` / `setVotingPeriod` are
 `onlyGovernance`, and the governor's allowlist does not include the governor as a target.
+
+## CCIP 2.0.0 pool migration & 9-chain governor redeploy (2026-12-26)
+
+All 9 testnets were migrated from CCIP v1.5.1 `BurnMintTokenPool` to CCIP v2.0.0 `BurnMintTokenPool` (full finality, `advancedPoolHooks = address(0)`, 100k ASC/day rate limits). Because `AscendGovernor`'s allowlist is immutable and v2.0.0 replaced `setChainRateLimiterConfig` (`0xcf7401f3`) with `setRateLimitConfig` (`0xdcbd41bc`), all 9 governors were redeployed on their existing timelocks with production windows (1-day voting delay, 5-day voting period), granted `PROPOSER_ROLE` and `CANCELLER_ROLE`, and the old governors' roles were revoked.
+
+- The pending Dec 27 `acceptOwnership()` batches for DEX and Staking remain untouched (`isOperationPending == true` on all 9 chains).
+- No deployer timelock role (`DEFAULT_ADMIN`, `PROPOSER`, `CANCELLER`) was renounced; tomorrow's Step 1 finish runs with `--no-renounce` until post-migration cleanup and final governance handoff.
+- The new v2.0.0 pools remain deployer-owned until the final governance handoff.

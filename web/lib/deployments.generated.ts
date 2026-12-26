@@ -8,17 +8,17 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
     "dex": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
     "vault": "0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA",
     "messenger": "0xcafb4bc2B29200A073475F82b1F96C02d97f82e4",
-    "pool": "0xF9f17780bB7D4Ee68D0488aA6BCB4ac3B1120435",
+    "pool": "0xa7063e3AafB214245d4A051D57642F9c8D60F0ce",
     "timelock": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
-    "governor": "0x9715Eba53D5cC87c806019860407cf8e8F409390"
+    "governor": "0x9a02edB036D723822013c8ce97ea443f8ef5c9E3"
   },
   "46630": {
     "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
     "staking": "0x194910C512C97E7CEfc6db9Fa2F6B4c17B3Ba64C",
     "dex": "0x8Fe9A2E8e34b45ba43196295E89096973D831a53",
-    "pool": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
+    "pool": "0x5AFC7ce1E35E217a2673E1d23FD048C374748782",
     "timelock": "0xde3f53180EAbeE181D0c4F76580dEaCb59950869",
-    "governor": "0x40aD190b609375508e116278fd4105901BbDfEA4"
+    "governor": "0xaa4dC3b5adCdBA5295b1c057F9D0B24DcBa5982d"
   },
   "59141": {
     "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
@@ -26,9 +26,9 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
     "dex": "0xc9785452402fd77ed3C1E95e6E2e97908923151b",
     "vault": "0x0389ddA7655A714bbe2049B25e05EfDe53d2c008",
     "messenger": "0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA",
-    "pool": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
+    "pool": "0x126A934b04efAB194Ab3A20b01E3b7Af4B8825e7",
     "timelock": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
-    "governor": "0xaa4dC3b5adCdBA5295b1c057F9D0B24DcBa5982d"
+    "governor": "0xEf2b0fad0CB000931189482508D8Bf5B33E86d50"
   },
   "80002": {
     "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
@@ -36,9 +36,9 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
     "dex": "0x7899C0BceFbd70590fb224098C95db30479Ac428",
     "vault": "0xcafb4bc2B29200A073475F82b1F96C02d97f82e4",
     "messenger": "0x9715Eba53D5cC87c806019860407cf8e8F409390",
-    "pool": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
+    "pool": "0xd13C1F492aD2835cE4DfB3a09370614FB6452B29",
     "timelock": "0x42669F42205a65F48000B887A70fd202f69f2b6B",
-    "governor": "0xF0Cf987C30FCa75aB08bb475Bce08F63073BBfD8"
+    "governor": "0x1DFcCA19B9121076E18CFA6d0eC2cd0F4310b747"
   },
   "84532": {
     "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
@@ -46,9 +46,9 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
     "dex": "0xe25E02f8961C8727BC58a49C7e0f13Ac4063328A",
     "vault": "0x32f8ff9728911aB63E0254Cc32a9a5EbBFd7795a",
     "messenger": "0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed",
-    "pool": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
+    "pool": "0xC70261Fa49EFfa93924918e1C352A8dC7Bd8E072",
     "timelock": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
-    "governor": "0xc0F68772a16D4f839e7168F4db6F171Cdcac905c"
+    "governor": "0x30a373508B079A5Cb12564Babde05d6f2E2f20a4"
   },
   "421614": {
     "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
@@ -56,9 +56,9 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
     "dex": "0xDdb4312De4fe8e29be58d648D4D52F1f8fd1B7F6",
     "vault": "0x0389ddA7655A714bbe2049B25e05EfDe53d2c008",
     "messenger": "0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA",
-    "pool": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
+    "pool": "0xfD06EA791Df4878583C16C693A489Cd39Ad93E2C",
     "timelock": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
-    "governor": "0xF41305431604bF115CceBc540c0cc12b0DFC406e"
+    "governor": "0x0e22c9B30b1A136f128fD946FAfFe354BA962942"
   },
   "763373": {
     "asc": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
@@ -66,9 +66,9 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
     "dex": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
     "vault": "0x5AFC7ce1E35E217a2673E1d23FD048C374748782",
     "messenger": "0x94C48241BE8f50F60C94d221a1d2255f46e34E70",
-    "pool": "0xF9f17780bB7D4Ee68D0488aA6BCB4ac3B1120435",
+    "pool": "0xbA495e6bC94b163967b5F695BbD4198a46507e75",
     "timelock": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
-    "governor": "0x9715Eba53D5cC87c806019860407cf8e8F409390"
+    "governor": "0xe3a7E59Ff7ae18B7712F96d5FF8A98f3A144F823"
   },
   "11155111": {
     "asc": "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481",
@@ -76,9 +76,9 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
     "dex": "0xa80778d9F1cB2c3f0E3160e74cdE694Df71732ab",
     "vault": "0x2F8c4e4452c52dC922A29a4aa64D30aCa5034D32",
     "messenger": "0x23563F639A9f7516409fDCF4C8Cf388d5B3A052F",
-    "pool": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
+    "pool": "0x4818c173c405d93A97F9FC7bABd67Ab5DEcff61A",
     "timelock": "0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed",
-    "governor": "0x03545c8d2605589CD76fF72f4660a7e59891a4ee"
+    "governor": "0x3A3fF8B66A87C3dBb1C94893EE19B38c287b3291"
   },
   "11155420": {
     "asc": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
@@ -86,8 +86,8 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
     "dex": "0x5AFC7ce1E35E217a2673E1d23FD048C374748782",
     "vault": "0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA",
     "messenger": "0xcafb4bc2B29200A073475F82b1F96C02d97f82e4",
-    "pool": "0xF9f17780bB7D4Ee68D0488aA6BCB4ac3B1120435",
+    "pool": "0x1EB8a7e7bc13d11bD7d5067774563Ada030370b9",
     "timelock": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
-    "governor": "0xa7063e3AafB214245d4A051D57642F9c8D60F0ce"
+    "governor": "0x4ce77eDEB8cE683a1cF8eD5238a66580d71127F5"
   }
 };
