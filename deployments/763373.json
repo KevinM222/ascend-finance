@@ -2,23 +2,76 @@
   "ASC": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
   "CCIPRouter": "0x17fCda531D8E43B4e2a2A2492FBcd4507a1685A1",
   "DEX": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
-  "Governor": "0x9715Eba53D5cC87c806019860407cf8e8F409390",
-  "LendingAToken": "0x08AE06DC7fb2568Ae3f26D63069CCA2F533A34a2",
+  "Governor": "0xe3a7E59Ff7ae18B7712F96d5FF8A98f3A144F823",
+  "LendingAToken": "0x30e5cD1400869a78bE2f3169199854907BF36d24",
   "LendingPool": "0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed",
-  "Messenger": "0xcafb4bc2B29200A073475F82b1F96C02d97f82e4",
+  "Messenger": "0x94C48241BE8f50F60C94d221a1d2255f46e34E70",
   "NativeUsdOracle": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
   "Staking": "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481",
   "Timelock": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
-  "TokenPool": "0xF9f17780bB7D4Ee68D0488aA6BCB4ac3B1120435",
-  "USDC": "0xbE57BAC491DE9A260aBB6BA2c9Ad4c5D2Eaea09a",
+  "TokenPool": "0xbA495e6bC94b163967b5F695BbD4198a46507e75",
+  "USDC": "0xFabab97dCE620294D2B0b0e46C68964e326300Ac",
   "UsdcUsdOracle": "0xBAab823dC2171214A38ECBE1e1cbA9F0C8b5aC90",
-  "Vault": "0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA",
-  "VaultAsset": "0xbE57BAC491DE9A260aBB6BA2c9Ad4c5D2Eaea09a",
+  "Vault": "0x5AFC7ce1E35E217a2673E1d23FD048C374748782",
+  "VaultAsset": "0xFabab97dCE620294D2B0b0e46C68964e326300Ac",
   "WrappedNative": "0x4200000000000000000000000000000000000006",
   "chainId": 763373,
   "chainSelector": "9763904284804119144",
   "deployedAtBlock": 69078749,
   "deployer": "0xd034068854612f7e98ea839df62B73ef5D464998",
   "lendingIsMock": true,
-  "network": "Ink Sepolia"
+  "network": "Ink Sepolia",
+  "ownershipStep1": {
+    "status": "pending-acceptance",
+    "startedAt": "2026-12-25",
+    "note": "Ownable2Step: deployer called transferOwnership(timelock); the timelock accepts via the scheduled batch after the 2-day delay. Deployer keeps its timelock roles until the acceptance has executed.",
+    "timelock": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "dexOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
+    "dexPendingOwner": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "stakingOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
+    "stakingPendingOwner": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "acceptBatchTargets": [
+      "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
+      "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481"
+    ],
+    "acceptOperationId": "0x0bb579a19244e57112e2ea6725dbf0bb29b9092b570a444717371f3a63698cef",
+    "acceptSalt": "0x1f6ba64a632b9ac009d4d739d6bbb8b89510f27fdd61fe505883c3cd7d3d78cc",
+    "acceptReadyTimestamp": 1798403411,
+    "acceptReadyET": "2026-12-27 15:30:11 EST",
+    "txs": [
+      {
+        "label": "DEX.transferOwnership(timelock)",
+        "tx": "0x954ed53d71886eed14baa69448a48890d602d9bbd7225be99d26dba1c48267c1",
+        "block": 69227301,
+        "gasUsed": 47871,
+        "feeWei": "47883063492"
+      },
+      {
+        "label": "Staking.transferOwnership(timelock)",
+        "tx": "0x95a5827adb177389b21c19cd032c60b254ded1249a9b71fc8954b91fc78a2596",
+        "block": 69227307,
+        "gasUsed": 47837,
+        "feeWei": "12102761"
+      },
+      {
+        "label": "timelock.scheduleBatch(acceptOwnership)",
+        "tx": "0x52b46e2ae0c76f0800e1fc8a85f3141f294457288a4a405b82f388325b97adf6",
+        "block": 69227315,
+        "gasUsed": 64649,
+        "feeWei": "64665291548"
+      }
+    ],
+    "gasFeeWei": "112560457801"
+  },
+  "previous": {
+    "2026-12-26-pre-circle-usdc": {
+      "USDC": "0xbE57BAC491DE9A260aBB6BA2c9Ad4c5D2Eaea09a",
+      "VaultAsset": "0xbE57BAC491DE9A260aBB6BA2c9Ad4c5D2Eaea09a",
+      "LendingAToken": "0x08AE06DC7fb2568Ae3f26D63069CCA2F533A34a2",
+      "Vault": "0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA",
+      "Messenger": "0xcafb4bc2B29200A073475F82b1F96C02d97f82e4"
+    },
+    "TokenPoolV1": "0xF9f17780bB7D4Ee68D0488aA6BCB4ac3B1120435",
+    "GovernorPreCcip2": "0x9715Eba53D5cC87c806019860407cf8e8F409390"
+  }
 }

@@ -6,7 +6,7 @@ import {BurnMintTokenPool} from "@chainlink/contracts-ccip/contracts/pools/BurnM
 import {TokenPool} from "@chainlink/contracts-ccip/contracts/pools/TokenPool.sol";
 import {Pool} from "@chainlink/contracts-ccip/contracts/libraries/Pool.sol";
 import {RateLimiter} from "@chainlink/contracts-ccip/contracts/libraries/RateLimiter.sol";
-import {IBurnMintERC20} from "@chainlink/contracts/src/v0.8/shared/token/ERC20/IBurnMintERC20.sol";
+import {IBurnMintERC20} from "@chainlink/contracts-ccip/contracts/interfaces/IBurnMintERC20.sol";
 import {AscendToken} from "../src/token/AscendToken.sol";
 import {MockRMN, MockPoolRouter} from "./mocks/MockCCIPInfra.sol";
 
@@ -39,10 +39,10 @@ contract AscendCCIPPoolTest is Test {
 
         vm.startPrank(admin);
         poolPoly = new BurnMintTokenPool(
-            IBurnMintERC20(address(ascPoly)), 18, new address[](0), address(rmn), address(router)
+            IBurnMintERC20(address(ascPoly)), 18, address(0), address(rmn), address(router)
         );
         poolBase = new BurnMintTokenPool(
-            IBurnMintERC20(address(ascBase)), 18, new address[](0), address(rmn), address(router)
+            IBurnMintERC20(address(ascBase)), 18, address(0), address(rmn), address(router)
         );
         ascPoly.setMinter(address(poolPoly), true);
         ascBase.setMinter(address(poolBase), true);
@@ -91,7 +91,7 @@ contract AscendCCIPPoolTest is Test {
                 originalSender: abi.encode(alice),
                 remoteChainSelector: POLY,
                 receiver: alice,
-                amount: amount,
+                sourceDenominatedAmount: amount,
                 localToken: address(ascBase),
                 sourcePoolAddress: abi.encode(address(poolPoly)),
                 sourcePoolData: abi.encode(uint8(18)),
@@ -135,7 +135,7 @@ contract AscendCCIPPoolTest is Test {
                 originalSender: abi.encode(alice),
                 remoteChainSelector: POLY,
                 receiver: alice,
-                amount: 1e18,
+                sourceDenominatedAmount: 1e18,
                 localToken: address(ascBase),
                 sourcePoolAddress: abi.encode(makeAddr("rogue")),
                 sourcePoolData: "",

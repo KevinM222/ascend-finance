@@ -15,7 +15,7 @@
 ## Live testnet deployment (2026-12-06)
 Seven chains are deployed and linked over every CCIP lane that exists (16 pairs; Linea only reaches Ethereum Sepolia + OP Sepolia, Robinhood has no vault/oracle guard because Chainlink has no feeds there); see the lane matrix in [`deployments/README.md`](deployments/README.md). The original pair is exercised; ASC bridges **both ways** (Amoy → Base, Base → Amoy). Addresses, explorer links and verified
 transactions: [`deployments/README.md`](deployments/README.md). **Update 2026-12-23:** Unichain Sepolia and Ink Sepolia were added, making nine testnets linked over 23 bidirectional CCIP lane pairs (see the Unichain & Ink section of `deployments/README.md`). Frontend: https://ascend-finance-v2.vercel.app.
-The ownership handoff to the timelock + Safe is **prepared but not executed**: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md), [`docs/HANDOFF-DRYRUN.md`](docs/HANDOFF-DRYRUN.md).
+The ownership handoff to the timelock + Safe is **prepared but not executed**: [`docs/OWNERSHIP.md`](docs/OWNERSHIP.md), [`docs/HANDOFF-DRYRUN.md`](docs/HANDOFF-DRYRUN.md). **Update 2026-12-25:** step 1 started on all nine testnets. DEX and Staking `transferOwnership(timelock)` are pending, and the timelock acceptance batches are scheduled for 2026-12-27 15:26–15:30 EST. The deployer keeps its timelock roles until then (see `docs/OWNERSHIP.md`).
 
 The pre-v2 static site and the Hardhat v1 project were removed from the tree; they are preserved in git as tag `legacy-v1` and branch `legacy`.
 

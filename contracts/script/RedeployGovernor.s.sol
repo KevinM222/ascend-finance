@@ -71,7 +71,7 @@ contract RedeployGovernor is Script {
         (t[2], s[2]) = (dex, AscendDEX.setPriceFeed.selector);
         (t[3], s[3]) = (dex, AscendDEX.setMaxOracleDeviation.selector);
         (t[4], s[4]) = (staking, AscendStaking.addRewardToken.selector);
-        (t[5], s[5]) = (pool, TokenPool.setChainRateLimiterConfig.selector);
+        (t[5], s[5]) = (pool, TokenPool.setRateLimitConfig.selector);
         (t[6], s[6]) = (dex, bytes4(keccak256("acceptOwnership()")));
         (t[7], s[7]) = (staking, bytes4(keccak256("acceptOwnership()")));
         (t[8], s[8]) = (pool, bytes4(keccak256("acceptOwnership()")));

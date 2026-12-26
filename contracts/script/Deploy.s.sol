@@ -7,7 +7,7 @@ import {TimelockController} from "@openzeppelin/contracts/governance/TimelockCon
 import {BurnMintTokenPool} from "@chainlink/contracts-ccip/contracts/pools/BurnMintTokenPool.sol";
 import {TokenPool} from "@chainlink/contracts-ccip/contracts/pools/TokenPool.sol";
 import {RateLimiter} from "@chainlink/contracts-ccip/contracts/libraries/RateLimiter.sol";
-import {IBurnMintERC20} from "@chainlink/contracts/src/v0.8/shared/token/ERC20/IBurnMintERC20.sol";
+import {IBurnMintERC20} from "@chainlink/contracts-ccip/contracts/interfaces/IBurnMintERC20.sol";
 import {AscendToken} from "../src/token/AscendToken.sol";
 import {AscendStaking} from "../src/staking/AscendStaking.sol";
 import {AscendDEX, IAscendStaking} from "../src/dex/AscendDEX.sol";
@@ -159,7 +159,7 @@ contract DeployAscend is Script {
         a = _have("TokenPool");
         d.pool = a != address(0)
             ? BurnMintTokenPool(a)
-            : new BurnMintTokenPool(IBurnMintERC20(address(d.asc)), 18, new address[](0), c.rmnProxy, c.ccipRouter);
+            : new BurnMintTokenPool(IBurnMintERC20(address(d.asc)), 18, address(0), c.rmnProxy, c.ccipRouter);
         if (!d.asc.isMinter(address(d.pool))) d.asc.setMinter(address(d.pool), true);
         ITokenAdminRegistry reg = ITokenAdminRegistry(c.tokenAdminRegistry);
         (address admin, address pending,) = reg.getTokenConfig(address(d.asc));
@@ -282,7 +282,7 @@ contract DeployAscend is Script {
         (t[2], s[2]) = (address(d.dex), AscendDEX.setPriceFeed.selector);
         (t[3], s[3]) = (address(d.dex), AscendDEX.setMaxOracleDeviation.selector);
         (t[4], s[4]) = (address(d.staking), AscendStaking.addRewardToken.selector);
-        (t[5], s[5]) = (address(d.pool), TokenPool.setChainRateLimiterConfig.selector);
+        (t[5], s[5]) = (address(d.pool), TokenPool.setRateLimitConfig.selector);
         (t[6], s[6]) = (address(d.dex), bytes4(keccak256("acceptOwnership()")));
         (t[7], s[7]) = (address(d.staking), bytes4(keccak256("acceptOwnership()")));
         (t[8], s[8]) = (address(d.pool), bytes4(keccak256("acceptOwnership()")));

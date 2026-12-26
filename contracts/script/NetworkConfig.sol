@@ -278,13 +278,13 @@ library NetworkConfig {
                 registryModuleOwnerCustom: 0xaB018890bBdDf9B80E21d1c335c5f6acdbE0f5D6,
                 link: 0x3423C922911956b1Ccbc2b5d4f38216a6f4299b4,
                 wrappedNative: 0x4200000000000000000000000000000000000006,
-                usdc: 0xbE57BAC491DE9A260aBB6BA2c9Ad4c5D2Eaea09a,
+                usdc: 0xFabab97dCE620294D2B0b0e46C68964e326300Ac,
                 usdcUsdFeed: 0x39c1FE328a3f60A35F1d72b23AA49CBa1e7a97e5, // heartbeat 86400s
                 usdcUsdMaxAge: 86_400 + 3_600,
                 ethUsdFeed: 0xc945377750Fc635fbB18c845857451CB71FF9bF7, // heartbeat 86400s
                 ethUsdMaxAge: 86_400 + 3_600,
                 sequencerUptimeFeed: address(0),
-                vaultAsset: 0xbE57BAC491DE9A260aBB6BA2c9Ad4c5D2Eaea09a,
+                vaultAsset: 0xFabab97dCE620294D2B0b0e46C68964e326300Ac,
                 aavePool: address(0),
                 aaveAToken: address(0),
                 linkUsdFeed: address(0),
