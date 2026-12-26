@@ -299,3 +299,30 @@ Conservative upper-bound gas model per chain:
 
 ### Full Transaction Log
 See `/workspace/ascend-finance-logs/ccip2-migration-2026-12-26.txs.jsonl` (92 records).
+
+
+### Amoy Delivery Gas Fix, Manual Execution & Fresh Test (2026-12-26, afternoon ET)
+
+**Root cause of the Base → Amoy failure.** The failed delivery tx `0x6bfc73388ebdf625f5503fe528f3b463c0251dac1aecec5847445762aeb0de3a` on the Amoy OffRamp `0x477155aa08a592e44616801fc3efb33c47e312d0` recorded `ExecutionStateChanged` = FAILURE with `TokenHandlingError(ASC, "")` (empty inner error, typical of out-of-gas). The message carried `executionGasLimit = 459000`, built from the FeeQuoter default `defaultTokenDestGasOverhead = 90000` for Amoy. The executor set the tx gas limit to exactly 459000. Amoy charges more gas than a standard EVM replay: a Foundry replay of the same calldata succeeds at about 342k gas, but on the real node the retry only succeeds from about 463k tx gas upward (`eth_call` at latest reverts with `NoStateProgressMade` at 459000 and succeeds at 1,000,000). The successful manual execution used 452,939 gas, and the later automatic delivery used 470,795 gas, both above what the 459,000 limit left available.
+
+**Fix: pool token-transfer fee config for destination Amoy** (`applyTokenTransferFeeConfigUpdates`, v2.0.0 ABI). Value written on each source pool: `destGasOverhead=200000, destBytesOverhead=32, finalityFeeUSDCents=0, fastFinalityFeeUSDCents=0, finalityTransferFeeBps=0, fastFinalityTransferFeeBps=0, isEnabled=true`. Read back on every pool with `getTokenTransferFeeConfig` = `(200000, 32, 0, 0, 0, 0, true)` and `getFee` = `(0, 200000, 32, 0, true)`.
+
+| Source pool (v2.0.0) | Tx | Gas used |
+| --- | --- | ---: |
+| base `0xC70261Fa49EFfa93924918e1C352A8dC7Bd8E072` | `0xa7feb5bc18ec9f87b6c8d3fde8a2d1e4f64e1563ac8cfbe98f8733a4bf77157e` | 57,242 |
+| sepolia `0x4818c173c405d93A97F9FC7bABd67Ab5DEcff61A` | `0xa3e8a4f88fd283c2f6709d56fe79d90ece8cdff1ee04f3d0f94e014aef278332` | 139,262 |
+| arbitrum `0xfD06EA791Df4878583C16C693A489Cd39Ad93E2C` | `0x11e537b5cf0bed6fbc167821c32f5e6f0543790efe11b6c5b2308dbe92bfc071` | 57,242 |
+| op `0x1EB8a7e7bc13d11bD7d5067774563Ada030370b9` | `0x44ccfc50518089ef49b519a931c05c66c5c7bc99dc45cc02ef78a3bdbd81cb92` | 57,242 |
+| robinhood `0x5AFC7ce1E35E217a2673E1d23FD048C374748782` | `0xfc00b4e487e29c2ecf421d9745af603e22a3a914f49f7c21128af3cb7ec561a0` | 57,242 |
+
+Linea, Unichain and Ink have no lane to Amoy. Measured `releaseOrMint` on Amoy is 112,871 gas including the 81,384-gas ERC20Votes `ASC.mint`; 200,000 gives about 77% margin over that.
+
+**Other lanes checked.** Every other test delivery succeeded. Execution gas used vs the limit the executor sent: Base→Sepolia 512,032 / 1,630,320; Base→Arbitrum 309,484 / 459,000; Sepolia→Linea 304,602 / 383,800; Sepolia→OP 309,592 / 383,800; Sepolia→Robinhood 309,451 / 383,800; Sepolia→Unichain 304,614 / 604,700; Sepolia→Ink 309,556 / 604,700. Destinations other than Amoy replay at the same gas on-chain (Arbitrum replay = 309,484, matching the receipt), and each keeps at least ~74k gas of margin. No other lane needed a change. Note: lanes into Sepolia already get a 270,000 default token gas overhead.
+
+**Manual execution of the stuck 5 ASC.** Called the permissionless `OffRamp.execute(encodedMessage, ccvs, verifierResults, gasLimitOverride)` on Amoy with the original calldata and a tx gas limit of 800,000 (the `gasLimitOverride` argument only affects the receiver callback, which is 0 for a token-only transfer, so the tx gas limit is what matters). Tx `0x80eaf885afc03696880c05274ed614a98a4fa29acfbd20d7a84e9de86bc9cf46`, status 1, gas used 452,939, fee 0.027176 POL. `getExecutionState` = 2 (SUCCESS), 5 ASC minted to the deployer, CCIP API status SUCCESS.
+
+**Fresh test Sepolia → Amoy, 1 ASC, after the fix.** Source tx `0xe47b3338342c2ce733330b6b810c72e9a98e9292cc91fce3b4fb06234790fb23` sent 14:21:37 ET, CCIP fee 0.000349 ETH, message `0x2bc0051f5741a343fa21ea4672f076415bd50d06defeb1cb573a6037ab967cd4`. The message now carries `executionGasLimit = 569000` (459,000 + 110,000). Delivered automatically: dest tx `0x605089b1926c221bcec5ba93ba1dabe92f59acd572d7ef16f2067f8c3858aee2`, execution state SUCCESS, 1 ASC minted, gas used 470,795 of the 569,000 limit. CCIP API showed SUCCESS at 14:39 ET (about 18 minutes).
+
+**Still on hold (waiting on Kevin funding Amoy with LINK or POL):** Amoy → Base return leg, and Phase 6 cleanup (remove old v1 remote pools, revoke old pool minters).
+
+**Checks:** forge 125 passed; web vitest 225 passed; `health_check.py` 145 checks, 0 FAIL, 1 WARN (Amoy USDC/WPOL drift −210 bps). Dec 27 `acceptOwnership` batches still pending on all 9 timelocks; deployer still holds ADMIN/PROPOSER/CANCELLER on all 9. Deployer Amoy balance 0.384161 POL.
