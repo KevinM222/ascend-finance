@@ -367,3 +367,11 @@ Cheapest native quote is 2.799582 POL (Base, OP or Robinhood). The deployer has 
 **Untouched:** Dec 27 `acceptOwnership` batches still pending on all 9 timelocks (`acceptOperationId` isOperationPending == true); deployer still holds DEFAULT_ADMIN_ROLE on all 9. No roles renounced.
 
 **Deployer Amoy balance after cleanup:** 1.363263 POL, 0 LINK.
+
+## Amoy Return Leg Completed (2026-12-26, ~10:00 PM ET)
+
+The Amoy → Base return leg is done. The deployer's own Amoy USDC/WPOL pool holds only ~0.287 WPOL and rejects USDC→WPOL swaps with `OracleDeviation`, so POL could not come from there. LINK cannot be bridged to Amoy over CCIP: the Sepolia and Base Sepolia LINK pools do not support the Amoy lane, and Amoy LINK has no registered pool. Instead, 0.1 of the deployer's existing Amoy test USDC was swapped for 0.159854 LINK in the community Uniswap V2 fork LINK/USDC pair `0x77effefcede0d4d932348cff3e23e05d84ffae97` on Amoy (transfer `0xa2dd193e…7a69`, swap `0xe3b6f882…2fd7`).
+
+1 ASC was sent Amoy → Base Sepolia with the CCIP fee paid in LINK (0.019593 LINK). Source tx `0x2c98dc93262f2577587888149648c325fa48ee755ea75720ea1a86d54633f925`, message `0xe5c4214d0f1355ad30512c4e54312d7f13b936a561c161a645cd1e771c00aa55`. Delivered with status SUCCESS in about 4 seconds; dest tx `0x83526e465f6a76be1ed272397567736e0865731200cf5cbad87df2ddb2e2f2fb`; deployer ASC on Base 0 → 1. Explorer: https://ccip.chain.link/msg/0xe5c4214d0f1355ad30512c4e54312d7f13b936a561c161a645cd1e771c00aa55
+
+Deployer on Amoy afterwards: 1.311142 POL, 0.140260 LINK, 22.883507 USDC. Health check: 145 checks, 0 FAIL, 1 WARN (Amoy USDC/WPOL drift −260 bps).
