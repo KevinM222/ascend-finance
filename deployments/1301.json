@@ -22,14 +22,14 @@
   "lendingIsMock": true,
   "network": "Unichain Sepolia",
   "ownershipStep1": {
-    "status": "pending-acceptance",
+    "status": "accepted",
     "startedAt": "2026-12-25",
-    "note": "Ownable2Step: deployer called transferOwnership(timelock); the timelock accepts via the scheduled batch after the 2-day delay. Deployer keeps its timelock roles until the acceptance has executed.",
+    "note": "Ownable2Step acceptance executed: the timelock ran the scheduled acceptOwnership batch on 2026-12-27. DEX and Staking owner() are the timelock; pendingOwner is 0. The deployer still holds DEFAULT_ADMIN, PROPOSER and CANCELLER on the timelock (executed with --no-renounce; renouncing is Kevin's decision).",
     "timelock": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
-    "dexOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
-    "dexPendingOwner": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
-    "stakingOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
-    "stakingPendingOwner": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "dexOwnerNow": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "dexPendingOwner": "0x0000000000000000000000000000000000000000",
+    "stakingOwnerNow": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "stakingPendingOwner": "0x0000000000000000000000000000000000000000",
     "acceptBatchTargets": [
       "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
       "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481"
@@ -59,9 +59,19 @@
         "block": 71378158,
         "gasUsed": 64649,
         "feeWei": "32324564649"
+      },
+      {
+        "label": "timelock.executeBatch(acceptOwnership)",
+        "tx": "0x74731255493d4d4fab00850ca785bcb8694c8fd70d57814c8d5b5dc8a3bdc038",
+        "block": 71552405,
+        "gasUsed": 63441,
+        "feeWei": "31720563441"
       }
     ],
-    "gasFeeWei": "80178660357"
+    "gasFeeWei": "80178660357",
+    "acceptedAt": "2026-12-27",
+    "acceptExecuteTx": "0x74731255493d4d4fab00850ca785bcb8694c8fd70d57814c8d5b5dc8a3bdc038",
+    "deployerRolesRenounced": false
   },
   "previous": {
     "TokenPoolV1": "0xF9f17780bB7D4Ee68D0488aA6BCB4ac3B1120435",

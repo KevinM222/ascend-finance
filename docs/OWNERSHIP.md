@@ -39,7 +39,7 @@ Mainnet launch **requires**:
 
 No mainnet script exists. `NetworkConfig.get()` reverts on every chain except 84532 and 80002.
 
-## Step 1 (2026-12-25): DEX + Staking ownership → TimelockController — started, acceptance pending
+## Step 1 (2026-12-25 → 2026-12-27): DEX + Staking ownership → TimelockController — acceptance executed
 
 Kevin approved pre-mainnet step 1 on testnet only. `AscendDEX` and `AscendStaking` are **Ownable2Step**, so the timelock
 must call `acceptOwnership()` itself, and a timelock call only runs after its 2-day delay. Pattern (same as the Dec 23 Amoy
@@ -47,7 +47,7 @@ governance e2e, which moved the Amoy DEX to the Amoy timelock): the deployer cal
 its timelock PROPOSER role, schedules one `scheduleBatch` of `acceptOwnership()` on the DEX and Staking with delay 172800 s.
 Salt `ascend.step1.dex-staking.accept.v1` (`0x1f6ba64a…78cc`). The executor role is open, so anyone can execute the batch once it is ready.
 
-**The deployer keeps its timelock roles (DEFAULT_ADMIN, PROPOSER, CANCELLER) until the acceptances have executed.**
+**The deployer kept its timelock roles (DEFAULT_ADMIN, PROPOSER, CANCELLER) until the acceptances executed, and still holds them (see the Dec 27 result below).**
 If a scheduled batch were cancelled, only a proposer could schedule it again. After execution, and only after checking that
 `owner()` is the timelock on both contracts, that the governor still holds PROPOSER and CANCELLER, and that `getMinDelay()` is
 172800, the deployer renounces PROPOSER, then CANCELLER, then DEFAULT_ADMIN.
@@ -78,6 +78,38 @@ Owner-only functions: DEX `setFeeParams`, `setTiers`, `setPriceFeed`, `setMaxOra
 plus `transferOwnership`/`renounceOwnership`. There is no pause and no admin withdrawal. Manual pool rebalancing is an ordinary
 swap toward the oracle price (`scripts/rebalance-pools`) and never calls an owner function, so it keeps working unchanged
 after the handover. `notifyRewardAmount` and `distributeFees` are permissionless.
+
+
+## Step 1 result (2026-12-27): DEX and Staking are now owned by the timelock on all 9 testnets
+
+On 2026-12-27, between 15:50 and 15:55 EST, the scheduled `acceptOwnership` batch was executed on each of the 9 timelocks
+(`ownership-step1-finish.py <chain> --no-renounce`, after a `--dry --no-renounce` simulation that succeeded on all 9).
+Every transaction has status 1. The Amoy batch targeted only Staking, because the Amoy DEX was already timelock-owned since Dec 23.
+
+**No deployer timelock role was renounced or revoked.** The finish ran with `--no-renounce`; whether and when the deployer
+renounces DEFAULT_ADMIN, PROPOSER and CANCELLER is Kevin's decision.
+
+Post-execution on-chain reads, all 9 chains: `DEX.owner()` and `Staking.owner()` are the chain's timelock, `pendingOwner()` is
+`0x0000…0000` on both, the accept operation is done, the current (Dec 26, CCIP 2.0) governor holds PROPOSER and CANCELLER,
+the deployer still holds DEFAULT_ADMIN, PROPOSER and CANCELLER, EXECUTOR is open, and `getMinDelay()` is 172800.
+
+| Chain | Timelock (now DEX and Staking owner) | Governor (PROPOSER + CANCELLER) | executeBatch tx | Block | Executed (ET) |
+|---|---|---|---|---|---|
+| Base Sepolia (84532) | `0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9` | `0x30a373508B079A5Cb12564Babde05d6f2E2f20a4` | `0x1e111cc3465038f3bb66d98cf15e12e4a9683a2c2ab902fc156757179c2a7cfb` | 77413846 | 15:50:38 |
+| Polygon Amoy (80002) | `0x42669F42205a65F48000B887A70fd202f69f2b6B` | `0x1DFcCA19B9121076E18CFA6d0eC2cd0F4310b747` | `0x54f222e60f3e7fe9869b6850009f2697e7035e0da14438f6d8f712e2b930b4ce` | 56581808 | 15:51:08 |
+| Ethereum Sepolia (11155111) | `0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed` | `0x3A3fF8B66A87C3dBb1C94893EE19B38c287b3291` | `0xb37c20d6ebfb795c5271cd01aab8f79bdf845f37590167311852ee5242147712` | 12425528 | 15:51:48 |
+| Arbitrum Sepolia (421614) | `0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9` | `0x0e22c9B30b1A136f128fD946FAfFe354BA962942` | `0xfd9fa575ba12f2208b4c63224c1c1a935ea39b6e3ebf9cabdb0286482e03d2f7` | 341643030 | 15:52:16 |
+| OP Sepolia (11155420) | `0x76c7907bcBf841Be371aF289669D78455cc2D103` | `0x4ce77eDEB8cE683a1cF8eD5238a66580d71127F5` | `0x354439592ac3872c0f1c9a532786a3e5b8a28f429972b1d522dabd8a9a957164` | 53301112 | 15:52:44 |
+| Linea Sepolia (59141) | `0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9` | `0xEf2b0fad0CB000931189482508D8Bf5B33E86d50` | `0xed79d3cbe5e089ce18b928536988cef96f5b36603a7e0f75fa266f3c5b5b5b18` | 34525630 | 15:53:14 |
+| Robinhood Testnet (46630) | `0xde3f53180EAbeE181D0c4F76580dEaCb59950869` | `0xaa4dC3b5adCdBA5295b1c057F9D0B24DcBa5982d` | `0x857cf2a200187deadd6ceccebff60dce07a560f8a20369b2025930595b13f539` | 169673525 | 15:53:36 |
+| Unichain Sepolia (1301) | `0x76c7907bcBf841Be371aF289669D78455cc2D103` | `0x9a02edB036D723822013c8ce97ea443f8ef5c9E3` | `0x74731255493d4d4fab00850ca785bcb8694c8fd70d57814c8d5b5dc8a3bdc038` | 71552405 | 15:53:52 |
+| Ink Sepolia (763373) | `0x76c7907bcBf841Be371aF289669D78455cc2D103` | `0xe3a7E59Ff7ae18B7712F96d5FF8A98f3A144F823` | `0x0749265f1465279c8f3ce95e770d2f396e1e1ffec4f19abfb456f98229a4dc61` | 69401564 | 15:54:21 |
+
+Consequence: changing DEX fee params, discount tiers, oracle feeds or max oracle deviation, or adding a Staking reward token,
+now requires a timelock operation (2-day delay), proposed by the governor (allowlisted setters) or by the deployer while it
+keeps PROPOSER. Manual pool rebalancing is an ordinary swap and is unaffected.
+
+Health check after execution: 145 checks, 0 FAIL, 1 WARN (Amoy USDC/WPOL pool vs oracle −180 bps).
 
 ## Amoy governor windows (2026-12-25)
 

@@ -38,14 +38,14 @@
     "GovernorPreCcip2": "0xF0Cf987C30FCa75aB08bb475Bce08F63073BBfD8"
   },
   "ownershipStep1": {
-    "status": "pending-acceptance",
+    "status": "accepted",
     "startedAt": "2026-12-25",
-    "note": "Ownable2Step: deployer called transferOwnership(timelock); the timelock accepts via the scheduled batch after the 2-day delay. Deployer keeps its timelock roles until the acceptance has executed.",
+    "note": "Ownable2Step acceptance executed: the timelock ran the scheduled acceptOwnership batch on 2026-12-27. DEX and Staking owner() are the timelock; pendingOwner is 0. The deployer still holds DEFAULT_ADMIN, PROPOSER and CANCELLER on the timelock (executed with --no-renounce; renouncing is Kevin's decision).",
     "timelock": "0x42669F42205a65F48000B887A70fd202f69f2b6B",
     "dexOwnerNow": "0x42669F42205a65F48000B887A70fd202f69f2b6B",
-    "dexPendingOwner": null,
-    "stakingOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
-    "stakingPendingOwner": "0x42669F42205a65F48000B887A70fd202f69f2b6B",
+    "dexPendingOwner": "0x0000000000000000000000000000000000000000",
+    "stakingOwnerNow": "0x42669F42205a65F48000B887A70fd202f69f2b6B",
+    "stakingPendingOwner": "0x0000000000000000000000000000000000000000",
     "acceptBatchTargets": [
       "0xaa4dC3b5adCdBA5295b1c057F9D0B24DcBa5982d"
     ],
@@ -67,9 +67,19 @@
         "block": 56407561,
         "gasUsed": 69001,
         "feeWei": "4140060000000000"
+      },
+      {
+        "label": "timelock.executeBatch(acceptOwnership)",
+        "tx": "0x54f222e60f3e7fe9869b6850009f2697e7035e0da14438f6d8f712e2b930b4ce",
+        "block": 56581808,
+        "gasUsed": 59784,
+        "feeWei": "3587040000000000"
       }
     ],
     "gasFeeWei": "7412760000000000",
-    "dexNote": "DEX already owned by the timelock since the Dec 23 governance e2e (transferOwnership 0xd54797bb…cbfa, accept via governor proposal, execute 0xc952c281…c53f)."
+    "dexNote": "DEX already owned by the timelock since the Dec 23 governance e2e (transferOwnership 0xd54797bb…cbfa, accept via governor proposal, execute 0xc952c281…c53f).",
+    "acceptedAt": "2026-12-27",
+    "acceptExecuteTx": "0x54f222e60f3e7fe9869b6850009f2697e7035e0da14438f6d8f712e2b930b4ce",
+    "deployerRolesRenounced": false
   }
 }

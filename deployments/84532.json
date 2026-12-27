@@ -33,14 +33,14 @@
     "GovernorPreCcip2": "0xc0F68772a16D4f839e7168F4db6F171Cdcac905c"
   },
   "ownershipStep1": {
-    "status": "pending-acceptance",
+    "status": "accepted",
     "startedAt": "2026-12-25",
-    "note": "Ownable2Step: deployer called transferOwnership(timelock); the timelock accepts via the scheduled batch after the 2-day delay. Deployer keeps its timelock roles until the acceptance has executed.",
+    "note": "Ownable2Step acceptance executed: the timelock ran the scheduled acceptOwnership batch on 2026-12-27. DEX and Staking owner() are the timelock; pendingOwner is 0. The deployer still holds DEFAULT_ADMIN, PROPOSER and CANCELLER on the timelock (executed with --no-renounce; renouncing is Kevin's decision).",
     "timelock": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
-    "dexOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
-    "dexPendingOwner": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
-    "stakingOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
-    "stakingPendingOwner": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
+    "dexOwnerNow": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
+    "dexPendingOwner": "0x0000000000000000000000000000000000000000",
+    "stakingOwnerNow": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
+    "stakingPendingOwner": "0x0000000000000000000000000000000000000000",
     "acceptBatchTargets": [
       "0xe25E02f8961C8727BC58a49C7e0f13Ac4063328A",
       "0x37358a65df4cBE81f264F760187815C0C03a81a1"
@@ -70,8 +70,18 @@
         "block": 76542629,
         "gasUsed": 64661,
         "feeWei": "323305133398"
+      },
+      {
+        "label": "timelock.executeBatch(acceptOwnership)",
+        "tx": "0x1e111cc3465038f3bb66d98cf15e12e4a9683a2c2ab902fc156757179c2a7cfb",
+        "block": 77413846,
+        "gasUsed": 63453,
+        "feeWei": "317265063642"
       }
     ],
-    "gasFeeWei": "897553206628"
+    "gasFeeWei": "897553206628",
+    "acceptedAt": "2026-12-27",
+    "acceptExecuteTx": "0x1e111cc3465038f3bb66d98cf15e12e4a9683a2c2ab902fc156757179c2a7cfb",
+    "deployerRolesRenounced": false
   }
 }

@@ -22,14 +22,14 @@
   "lendingIsMock": true,
   "network": "Ink Sepolia",
   "ownershipStep1": {
-    "status": "pending-acceptance",
+    "status": "accepted",
     "startedAt": "2026-12-25",
-    "note": "Ownable2Step: deployer called transferOwnership(timelock); the timelock accepts via the scheduled batch after the 2-day delay. Deployer keeps its timelock roles until the acceptance has executed.",
+    "note": "Ownable2Step acceptance executed: the timelock ran the scheduled acceptOwnership batch on 2026-12-27. DEX and Staking owner() are the timelock; pendingOwner is 0. The deployer still holds DEFAULT_ADMIN, PROPOSER and CANCELLER on the timelock (executed with --no-renounce; renouncing is Kevin's decision).",
     "timelock": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
-    "dexOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
-    "dexPendingOwner": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
-    "stakingOwnerNow": "0xd034068854612f7e98ea839df62B73ef5D464998",
-    "stakingPendingOwner": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "dexOwnerNow": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "dexPendingOwner": "0x0000000000000000000000000000000000000000",
+    "stakingOwnerNow": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "stakingPendingOwner": "0x0000000000000000000000000000000000000000",
     "acceptBatchTargets": [
       "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
       "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481"
@@ -59,9 +59,19 @@
         "block": 69227315,
         "gasUsed": 64649,
         "feeWei": "64665291548"
+      },
+      {
+        "label": "timelock.executeBatch(acceptOwnership)",
+        "tx": "0x0749265f1465279c8f3ce95e770d2f396e1e1ffec4f19abfb456f98229a4dc61",
+        "block": 69401564,
+        "gasUsed": 63441,
+        "feeWei": "63457050573"
       }
     ],
-    "gasFeeWei": "112560457801"
+    "gasFeeWei": "112560457801",
+    "acceptedAt": "2026-12-27",
+    "acceptExecuteTx": "0x0749265f1465279c8f3ce95e770d2f396e1e1ffec4f19abfb456f98229a4dc61",
+    "deployerRolesRenounced": false
   },
   "previous": {
     "2026-12-26-pre-circle-usdc": {
