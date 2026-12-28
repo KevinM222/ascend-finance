@@ -93,7 +93,7 @@
   "dexV2Upgrade": {
     "upgradedAt": "2026-12-28",
     "previousDex": "0xe25E02f8961C8727BC58a49C7e0f13Ac4063328A",
-    "treasury": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
+    "treasury": "0x2F9B8F092999bEFafb20c9a577156b16dE805C1B",
     "defaultFeePips": 3000,
     "defaultStableFeePips": 80,
     "protocolShareBps": 1667,
@@ -111,7 +111,8 @@
     "timelockReadyTimestamp": 1798631993,
     "timelockReadyET": "2026-12-30 06:59:53 EST",
     "status": "scheduled",
-    "timelockParamChange": "setPoolConfig(USDC=0x036CbD53842c5426634e7929541eC2318f3dCF7e, VaultAsset=0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f, 80 pips [0.008%], isStable=true)"
+    "timelockParamChange": "setPoolConfig(USDC=0x036CbD53842c5426634e7929541eC2318f3dCF7e, VaultAsset=0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f, 80 pips [0.008%], isStable=true)",
+    "treasuryPrevious": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9"
   },
   "governorDexV2Redeploy": {
     "redeployedAt": "2026-12-28",
@@ -149,5 +150,16 @@
       }
     ],
     "note": "Governor redeployed with the DEX v2 allowlist (new DEX: setFeeParams, setPoolConfig, clearPoolConfig, setTreasury, setTiers, setPriceFeed, setMaxOracleDeviation, acceptOwnership; Staking: addRewardToken, acceptOwnership; CCIP pool: setRateLimitConfig, acceptOwnership). New governor granted PROPOSER+CANCELLER; revoked from the previous governor. Deployer timelock roles not renounced."
+  },
+  "dexTreasuryUpdate": {
+    "updatedAt": "2026-12-28",
+    "treasury": "0x2F9B8F092999bEFafb20c9a577156b16dE805C1B",
+    "previousTreasury": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
+    "tx": "0x17c6122cc9ac8e40653b3cde26fdd4dbdd7cd2a1c8484c3eb8ad0f03024bf722",
+    "block": 77828226,
+    "status": 1,
+    "ownerAtUpdate": "0xd034068854612f7e98ea839df62B73ef5D464998",
+    "protocolShareBps": 1667,
+    "note": "Kevin's dedicated ASC treasury wallet (EVM, all chains). Protocol cut accrues in protocolFees[token] and is sent to treasury by the permissionless distributeFees(token). Scheduled Dec 30 timelock ops only call acceptOwnership (plus setPoolConfig on Base) and do not change treasury."
   }
 }

@@ -55,7 +55,7 @@ export default function StakePage() {
     <div>
       <PageHeader
         title="Stake ASC"
-        subtitle="Stake your own ASC to unlock swap-fee discounts on volatile pools. Stablecoin pools already use a flat low fee (0.008%) with no discount. Protocol fees go to the governance treasury — ASC is a pure utility token. Withdraw any time."
+        subtitle="Stake your own ASC to unlock swap-fee discounts on volatile pools. Stablecoin pools already use a flat low fee (0.008%) with no discount. The protocol's share of swap fees goes to the ASC treasury wallet. ASC is a pure utility token. Withdraw any time."
       />
       {wrongNetwork ? (
         <WrongNetwork />
@@ -110,7 +110,7 @@ export default function StakePage() {
                 <p className="text-sm text-slate">No tiers configured.</p>
               )}
               <div className="mt-4">
-                <Notice>Staking ASC lowers your swap fee on volatile pools (default 0.30%). Stable-to-stable pools use a flat 0.008% fee with no staking discount or protocol cut. Protocol fees from volatile pools go to the governance treasury, not to stakers.</Notice>
+                <Notice>Staking ASC lowers your swap fee on volatile pools (default 0.30%). Stable-to-stable pools use a flat 0.008% fee with no staking discount or protocol cut. The protocol's share of swap fees from volatile pools goes to the ASC treasury wallet.</Notice>
               </div>
               {hasLegacyClaimable && (
                 <div className="mt-4">

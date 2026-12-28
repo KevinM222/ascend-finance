@@ -86,7 +86,7 @@
   "dexV2Upgrade": {
     "upgradedAt": "2026-12-28",
     "previousDex": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
-    "treasury": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "treasury": "0x2F9B8F092999bEFafb20c9a577156b16dE805C1B",
     "defaultFeePips": 3000,
     "defaultStableFeePips": 80,
     "protocolShareBps": 1667,
@@ -101,7 +101,8 @@
     "timelockOpId": "0x39c4c34eacd35b42a230eecafb4bfcc90ce23b1d8f9e5635d42b3e583fe9c392",
     "timelockReadyTimestamp": 1798632636,
     "timelockReadyET": "2026-12-30 07:10:36 EST",
-    "status": "scheduled"
+    "status": "scheduled",
+    "treasuryPrevious": "0x76c7907bcBf841Be371aF289669D78455cc2D103"
   },
   "governorDexV2Redeploy": {
     "redeployedAt": "2026-12-28",
@@ -139,5 +140,16 @@
       }
     ],
     "note": "Governor redeployed with the DEX v2 allowlist (new DEX: setFeeParams, setPoolConfig, clearPoolConfig, setTreasury, setTiers, setPriceFeed, setMaxOracleDeviation, acceptOwnership; Staking: addRewardToken, acceptOwnership; CCIP pool: setRateLimitConfig, acceptOwnership). New governor granted PROPOSER+CANCELLER; revoked from the previous governor. Deployer timelock roles not renounced."
+  },
+  "dexTreasuryUpdate": {
+    "updatedAt": "2026-12-28",
+    "treasury": "0x2F9B8F092999bEFafb20c9a577156b16dE805C1B",
+    "previousTreasury": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "tx": "0x322ecf71dce3db89be1bc77dcfd1dcc4eaa7615671d18abd028dda52bc55f7cd",
+    "block": 71635168,
+    "status": 1,
+    "ownerAtUpdate": "0xd034068854612f7e98ea839df62B73ef5D464998",
+    "protocolShareBps": 1667,
+    "note": "Kevin's dedicated ASC treasury wallet (EVM, all chains). Protocol cut accrues in protocolFees[token] and is sent to treasury by the permissionless distributeFees(token). Scheduled Dec 30 timelock ops only call acceptOwnership (plus setPoolConfig on Base) and do not change treasury."
   }
 }

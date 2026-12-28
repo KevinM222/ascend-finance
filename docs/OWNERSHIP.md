@@ -163,3 +163,25 @@ Each new governor was granted PROPOSER and CANCELLER; both were revoked from the
 | Ink Sepolia (763373) | `0xFca1f35a172fd52Cf5907Fbc15388F89E866B166` | `0xe3a7E59Ff7ae18B7712F96d5FF8A98f3A144F823` |
 
 Previous governors are archived under `previous."2026-12-28-pre-dex-v2-governor"` in each deployments JSON. Full tx list: `/workspace/ascend-finance-logs/dex-upgrade-2026-12-28.md`.
+
+### Protocol cut routed to Kevin's ASC treasury wallet (2026-12-28)
+
+Kevin decided the DEX v2 protocol cut goes to his dedicated ASC treasury wallet `0x2f9b8f092999befafb20c9a577156b16de805c1b` (same address on every EVM chain) instead of the timelock. While the deployer was still `owner()` of each DEX v2 (the timelock `acceptOwnership` ops execute on Dec 30), the deployer called `setTreasury(0x2f9b8f09…5c1b)` on all 9 testnets. `treasury()` reads back as that wallet on all 9. `protocolShareBps` is unchanged at 1667; stable pools take no protocol cut.
+
+The cut is **pulled, not pushed**: each volatile swap accrues the protocol cut in `protocolFees[tokenIn]` inside the DEX, and anyone can call the permissionless `distributeFees(token)`, which transfers the accrued amount to the current `treasury`.
+
+The scheduled Dec 30 operations do not touch the treasury: eight chains schedule only `acceptOwnership()`, and Base Sepolia batches `acceptOwnership()` with `setPoolConfig(USDC, VaultAsset, 80, true)`. `dex-v2-timelock-finish.py` now also checks `treasury()` equals the ASC treasury wallet after execution.
+
+The deployer keeps its timelock admin roles until mainnet; mainnet launches after a full self-audit, before the external audit (D-28).
+
+| Chain | DEX v2 | setTreasury tx |
+|---|---|---|
+| Base Sepolia (84532) | `0x33521f5e5c0Ab1c855542bD81aD5E09554ae46a4` | `0x17c6122cc9ac8e40653b3cde26fdd4dbdd7cd2a1c8484c3eb8ad0f03024bf722` |
+| Polygon Amoy (80002) | `0x7b7c96ECBDE3A0616B954B7f1500Fd66675801bE` | `0x1fbcf8f2e445a5d3a80b30eb122989508159d8b0b8ae3b7371d56c5842cad05f` |
+| Ethereum Sepolia (11155111) | `0x8ED09C7DF0682FD48a1a334074535614320167c4` | `0x05e1907c6d53ada883dfea9a4e25d1c335f6f943153d929d9a21d806c16bf85a` |
+| Arbitrum Sepolia (421614) | `0xeE89aC8E052f45567213b107f66E2fa08b7281ED` | `0x80656a2a86b90257d5e4cf0622203cade216e70d72262a30f8e06b328733d190` |
+| OP Sepolia (11155420) | `0x6af853d60d249F0C14EeDd311705D1aa2fAC7747` | `0x98a94303f30f7da0b8c2ccecf6ae03e856c9366665d33c8317a7e24bfad5200d` |
+| Linea Sepolia (59141) | `0xB394666B8181DedF6347C2E11912D2ED7D575794` | `0xcf49a0a0d4c8c4fd76d734914af0d9d7da84343d4710519743dbc43b2bd3bf50` |
+| Robinhood Chain Testnet (46630) | `0xa80778d9F1cB2c3f0E3160e74cdE694Df71732ab` | `0x9e2fcae1839c0436bbd84c7b4aaf4ed6ca454eeb472ee6e06039fc6565c1527f` |
+| Unichain Sepolia (1301) | `0xc0491Cf2dB6f8827b0647FF564Aac4f04aEc2E2c` | `0x322ecf71dce3db89be1bc77dcfd1dcc4eaa7615671d18abd028dda52bc55f7cd` |
+| Ink Sepolia (763373) | `0x03545c8d2605589CD76fF72f4660a7e59891a4ee` | `0xf5f70b218ef0fd4ce2f6a50964bff94c1ebf12e448d6ce76babbac657574f455` |

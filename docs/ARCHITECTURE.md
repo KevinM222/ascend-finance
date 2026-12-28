@@ -8,7 +8,7 @@ Non-custodial multichain DeFi utilities on **Base Sepolia** and **Polygon Amoy**
 |---|---|---|
 | `token/AscendToken.sol` (ASC) | ERC-20 + Permit + Votes (timestamp clock). Utility: fee discounts + limited technical governance. CCIP `IBurnMintERC20` + `getCCIPAdmin`. | `setMinter` (until `lockMinters`), `setCCIPAdmin`. No pause / blacklist / forced transfer. |
 | `staking/AscendStaking.sol` | Stake own ASC (withdraw anytime); multi-token reward streaming fed by protocol fees; `discountBalanceOf` (24h-aged stake) for DEX tiers. | `addRewardToken` (max 8). |
-| `dex/AscendDEX.sol` | x·y=k pools, LP shares, slippage/deadline, Chainlink spot-price guard, ASC fee tiers, protocol-fee accrual → `distributeFees` → staking. | Bounded: fee ≤1%, protocol share ≤50%, ≤4 tiers, price feeds, deviation 0.5–20%. |
+| `dex/AscendDEX.sol` | x·y=k pools, LP shares, slippage/deadline, Chainlink spot-price guard, ASC fee tiers, protocol-fee accrual → `distributeFees` → ASC treasury wallet (since DEX v2; previously staking). | Bounded: fee ≤1%, protocol share ≤50%, ≤4 tiers, price feeds, deviation 0.5–20%. |
 | `oracle/PriceFeedConsumer.sol` | Immutable wrapper per feed: answer>0, round complete, not future, age ≤ heartbeat+buffer, optional L2 sequencer feed + grace period; 18-dec normalisation. | None. |
 | `governance/AscendGovernor.sol` | OZ Governor + TimelockControl with an **immutable (target, selector) allowlist**; proposals with value or other calls revert at `propose`. | None (allowlist fixed at deploy). |
 | `vault/AscendVault.sol` | ERC-4626 USDC vault that supplies to an Aave v3 market. It holds aTokens: real Aave on Base Sepolia, a labelled `MockAaveV3Pool` on Amoy. Virtual-share offset 6, immutable deposit cap, liquidity-aware `maxWithdraw`, and a `redeemInKind` exit hatch. Interest = whatever the market pays, not promised. | None at all. |
@@ -18,7 +18,7 @@ Non-custodial multichain DeFi utilities on **Base Sepolia** and **Polygon Amoy**
 
 ## Flows
 
-**Swap:** user → `AscendDEX.swapExactIn` (fee = base × (1 − tier discount)) → protocol cut (1/6 of fee) accrues in `protocolFees[token]` → anyone calls `distributeFees(token)` → `AscendStaking.notifyRewardAmount` streams it over 7 days to stakers.
+**Swap:** user → `AscendDEX.swapExactIn` (fee = base × (1 − tier discount)) → protocol cut (1/6 of fee) accrues in `protocolFees[token]` → anyone calls `distributeFees(token)` → the ASC treasury wallet `0x2f9b8f09…5c1b` (DEX v2; before DEX v2 it went to `AscendStaking.notifyRewardAmount` and streamed to stakers).
 
 **ASC bridge (CCIP burn & mint), both directions (verified live on 2026-12-05):** Amoy → Base paying native POL, Base → Amoy paying LINK; either chain can pay in its native token or LINK. The diagram shows Amoy → Base; Base → Amoy is the mirror image.
 ```
