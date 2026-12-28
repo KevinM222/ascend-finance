@@ -2,7 +2,7 @@
   "ASC": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
   "CCIPRouter": "0x2a9C5afB0d0e4BAb2BCdaE109EC4b0c4Be15a165",
   "DEX": "0xeE89aC8E052f45567213b107f66E2fa08b7281ED",
-  "Governor": "0x0e22c9B30b1A136f128fD946FAfFe354BA962942",
+  "Governor": "0x055EC02Ae464Cb906681dE6cBd2b0073ec713370",
   "LendingAToken": "0x6d76C54d85C5688A2Bf040b19aED6eBb854750CD",
   "LendingPool": "0x32f8ff9728911aB63E0254Cc32a9a5EbBFd7795a",
   "Messenger": "0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA",
@@ -33,6 +33,9 @@
     "GovernorPreCcip2": "0xF41305431604bF115CceBc540c0cc12b0DFC406e",
     "2026-12-28-pre-dex-v2": {
       "DEX": "0xDdb4312De4fe8e29be58d648D4D52F1f8fd1B7F6"
+    },
+    "2026-12-28-pre-dex-v2-governor": {
+      "Governor": "0x0e22c9B30b1A136f128fD946FAfFe354BA962942"
     }
   },
   "ownershipStep1": {
@@ -106,5 +109,42 @@
     "timelockReadyTimestamp": 1798632343,
     "timelockReadyET": "2026-12-30 07:05:43 EST",
     "status": "scheduled"
+  },
+  "governorDexV2Redeploy": {
+    "redeployedAt": "2026-12-28",
+    "previousGovernor": "0x0e22c9B30b1A136f128fD946FAfFe354BA962942",
+    "governor": "0x055EC02Ae464Cb906681dE6cBd2b0073ec713370",
+    "deployTx": "0x8c956340fa763285d35adcb79e16f790398fe1edb87cd06eaf4728b79d098c3e",
+    "deployBlock": 341856836,
+    "timelock": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
+    "allowlistedDex": "0xeE89aC8E052f45567213b107f66E2fa08b7281ED",
+    "votingDelay": 86400,
+    "votingPeriod": 432000,
+    "proposalThresholdASC": 10000,
+    "quorumPercent": 4,
+    "clock": "timestamp",
+    "roleTxs": [
+      {
+        "label": "timelock.grantRole(bytes32,address)",
+        "tx": "0x78d86997a764aee52e81c763689763c50741b625ff811b484b4347c28aeae68b",
+        "status": 1
+      },
+      {
+        "label": "timelock.grantRole(bytes32,address)",
+        "tx": "0x86f3be67202aa812050c5f54496cb7a35e69694c1fe12a65f24f6811d0b815df",
+        "status": 1
+      },
+      {
+        "label": "timelock.revokeRole(PROPOSER,oldGov)",
+        "tx": "0xf22122aa744e3fdd2d5f92d0307c4747b5aa7c31641a734006905ca845601ad7",
+        "status": 1
+      },
+      {
+        "label": "timelock.revokeRole(CANCELLER,oldGov)",
+        "tx": "0x746c7dc5b200a242f9b8147bbc97f7ab6eb3a1b39b375c87591e197a2af15157",
+        "status": 1
+      }
+    ],
+    "note": "Governor redeployed with the DEX v2 allowlist (new DEX: setFeeParams, setPoolConfig, clearPoolConfig, setTreasury, setTiers, setPriceFeed, setMaxOracleDeviation, acceptOwnership; Staking: addRewardToken, acceptOwnership; CCIP pool: setRateLimitConfig, acceptOwnership). New governor granted PROPOSER+CANCELLER; revoked from the previous governor. Deployer timelock roles not renounced."
   }
 }

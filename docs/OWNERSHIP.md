@@ -144,4 +144,22 @@ Each new DEX initiated `transferOwnership(timelock)` and scheduled its 2-day (`1
 | Unichain Sepolia (1301) | `0xc0491Cf2dB6f8827b0647FF564Aac4f04aEc2E2c` | `0x39c4c34eacd35b42a230eecafb4bfcc90ce23b1d8f9e5635d42b3e583fe9c392` | 2026-12-30 07:10:36 EST |
 | Ink Sepolia (763373) | `0x03545c8d2605589CD76fF72f4660a7e59891a4ee` | `0x91cfbea303a96361ce66c0e9566bda4ebc8e5bd3ebf8d002265a44d70ee229ca` | 2026-12-30 07:12:20 EST |
 
-Note: existing `AscendGovernor` contracts still hold the pre-upgrade DEX address in their immutable allowlist; redeploy governors via `contracts/script/RedeployGovernor.s.sol` (updated with `setPoolConfig`, `clearPoolConfig`, `setTreasury`) before running governor proposals against the new DEX.
+### Governor redeploy for the DEX v2 allowlist (2026-12-28)
+
+The CCIP 2.0 governors still pointed at the pre-upgrade DEX, so `AscendGovernor` was redeployed on all 9 testnets via `contracts/script/RedeployGovernor.s.sol` on the same timelocks. The new allowlist covers the DEX v2 address (`setFeeParams`, `setPoolConfig`, `clearPoolConfig`, `setTreasury`, `setTiers`, `setPriceFeed`, `setMaxOracleDeviation`, `acceptOwnership`) plus the unchanged Staking (`addRewardToken`, `acceptOwnership`) and CCIP pool (`setRateLimitConfig`, `acceptOwnership`) entries. Voting delay 86400 s, period 432000 s, threshold 10k ASC, quorum 4%, timestamp clock.
+
+Each new governor was granted PROPOSER and CANCELLER; both were revoked from the previous governor. The deployer keeps DEFAULT_ADMIN, PROPOSER and CANCELLER (renouncing remains Kevin's decision). The scheduled Dec 30 DEX v2 operations were not touched and remain pending.
+
+| Chain | New governor (PROPOSER + CANCELLER) | Previous governor (roles revoked) |
+|---|---|---|
+| Base Sepolia (84532) | `0xE7F70bA4103730f1899c8d70f498De3C7174e541` | `0x30a373508B079A5Cb12564Babde05d6f2E2f20a4` |
+| Polygon Amoy (80002) | `0xC70261Fa49EFfa93924918e1C352A8dC7Bd8E072` | `0x1DFcCA19B9121076E18CFA6d0eC2cd0F4310b747` |
+| Ethereum Sepolia (11155111) | `0x496e44d8C801733DAef71f850C9aF6fD3CD8CDd0` | `0x3A3fF8B66A87C3dBb1C94893EE19B38c287b3291` |
+| Arbitrum Sepolia (421614) | `0x055EC02Ae464Cb906681dE6cBd2b0073ec713370` | `0x0e22c9B30b1A136f128fD946FAfFe354BA962942` |
+| OP Sepolia (11155420) | `0x4DC1A3df53A030917879cbe2A2e4A1C7bf27DB9C` | `0x4ce77eDEB8cE683a1cF8eD5238a66580d71127F5` |
+| Linea Sepolia (59141) | `0x9b7732788257a6D1e2FEb78bF493fd58234E3d75` | `0xEf2b0fad0CB000931189482508D8Bf5B33E86d50` |
+| Robinhood Chain Testnet (46630) | `0x23F8395bDab03F81f9e193dF05D89d48D2808d05` | `0xaa4dC3b5adCdBA5295b1c057F9D0B24DcBa5982d` |
+| Unichain Sepolia (1301) | `0xB8F4d43d6532eDD74C3E285234B488b7cC718cd1` | `0x9a02edB036D723822013c8ce97ea443f8ef5c9E3` |
+| Ink Sepolia (763373) | `0xFca1f35a172fd52Cf5907Fbc15388F89E866B166` | `0xe3a7E59Ff7ae18B7712F96d5FF8A98f3A144F823` |
+
+Previous governors are archived under `previous."2026-12-28-pre-dex-v2-governor"` in each deployments JSON. Full tx list: `/workspace/ascend-finance-logs/dex-upgrade-2026-12-28.md`.
