@@ -59,7 +59,7 @@ CCIP: Base Sepolia router `0xD3b0…8a93` (selector `10344971235874465080`), Pol
 4. **Flash-stake discounts** — mitigated by 24h stake aging.
 5. **DEX** — no TWAP / flash-loan resistance beyond the oracle guard; tokens with fee-on-transfer/rebasing are rejected or unsupported; reserves are `uint128`.
 6. **Governance capture** — bounded setters only; worst case is fee up to 1% or disabling discounts / feeds.
-7. **Unaudited.** No external audit; required before anything beyond testnet.
+7. **Unaudited.** No external audit yet. Mainnet order (D-28, 2026-12-28): code freeze and full self-audit, then a small capped Base + Polygon mainnet launch used only by Kevin (governance handover rehearsed on a mainnet fork first), then the external audit of the live deployment, then fixes, higher caps and public opening.
 
 ## Open questions for Kevin
 See `docs/DECISIONS.md` (items marked **Kevin**), plus the final report.

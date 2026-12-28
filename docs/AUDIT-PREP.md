@@ -2,6 +2,8 @@
 
 Status (2026-12-04): **testnet only**, not audited. This document is the hand-off package for a third-party auditor and the gate list for any future mainnet launch. Companion docs: [SECURITY-REVIEW.md](SECURITY-REVIEW.md) (internal review and slither triage), [OWNERSHIP.md](OWNERSHIP.md) (admin handoff), [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md).
 
+**Mainnet order update (2026-12-28, D-28):** Mainnet order (Kevin, 2026-12-28): (1) code freeze and full self-audit; (2) small capped mainnet launch on Base and Polygon, used only by Kevin, with the governance handover rehearsed on a mainnet fork first; (3) external audit of the live deployed contracts and config; (4) fix the findings, then raise caps and open to the public. This replaces the old audit-before-mainnet order. The external audit in the checklist below therefore happens on the live, capped, Kevin-only mainnet deployment.
+
 ## 1. Scope
 
 | File | nSLOC (approx.) | Notes |

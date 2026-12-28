@@ -30,6 +30,10 @@ End state:
 - The deployer address has no remaining power anywhere.
 
 ## Mainnet (requirement, not executed)
+
+Mainnet order (Kevin, 2026-12-28): (1) code freeze and full self-audit; (2) small capped mainnet launch on Base and Polygon, used only by Kevin, with the governance handover rehearsed on a mainnet fork first; (3) external audit of the live deployed contracts and config; (4) fix the findings, then raise caps and open to the public. This replaces the old audit-before-mainnet order.
+
+The requirements below still describe the governance end state; they are reached in the order above rather than all before the first mainnet launch.
 Mainnet launch **requires**:
 - this end state before any user funds are accepted;
 - Safe signers on separate devices and hardware wallets;
@@ -172,7 +176,7 @@ The cut is **pulled, not pushed**: each volatile swap accrues the protocol cut i
 
 The scheduled Dec 30 operations do not touch the treasury: eight chains schedule only `acceptOwnership()`, and Base Sepolia batches `acceptOwnership()` with `setPoolConfig(USDC, VaultAsset, 80, true)`. `dex-v2-timelock-finish.py` now also checks `treasury()` equals the ASC treasury wallet after execution.
 
-The deployer keeps its timelock admin roles until mainnet; mainnet launches after a full self-audit, before the external audit (D-28).
+The deployer keeps its timelock admin roles until mainnet; see D-28 for the mainnet order.
 
 | Chain | DEX v2 | setTreasury tx |
 |---|---|---|
