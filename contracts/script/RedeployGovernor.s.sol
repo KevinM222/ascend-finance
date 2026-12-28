@@ -64,16 +64,19 @@ contract RedeployGovernor is Script {
         pure
         returns (address[] memory t, bytes4[] memory s)
     {
-        t = new address[](9);
-        s = new bytes4[](9);
+        t = new address[](12);
+        s = new bytes4[](12);
         (t[0], s[0]) = (dex, AscendDEX.setFeeParams.selector);
-        (t[1], s[1]) = (dex, AscendDEX.setTiers.selector);
-        (t[2], s[2]) = (dex, AscendDEX.setPriceFeed.selector);
-        (t[3], s[3]) = (dex, AscendDEX.setMaxOracleDeviation.selector);
-        (t[4], s[4]) = (staking, AscendStaking.addRewardToken.selector);
-        (t[5], s[5]) = (pool, TokenPool.setRateLimitConfig.selector);
-        (t[6], s[6]) = (dex, bytes4(keccak256("acceptOwnership()")));
-        (t[7], s[7]) = (staking, bytes4(keccak256("acceptOwnership()")));
-        (t[8], s[8]) = (pool, bytes4(keccak256("acceptOwnership()")));
+        (t[1], s[1]) = (dex, AscendDEX.setPoolConfig.selector);
+        (t[2], s[2]) = (dex, AscendDEX.clearPoolConfig.selector);
+        (t[3], s[3]) = (dex, AscendDEX.setTreasury.selector);
+        (t[4], s[4]) = (dex, AscendDEX.setTiers.selector);
+        (t[5], s[5]) = (dex, AscendDEX.setPriceFeed.selector);
+        (t[6], s[6]) = (dex, AscendDEX.setMaxOracleDeviation.selector);
+        (t[7], s[7]) = (staking, AscendStaking.addRewardToken.selector);
+        (t[8], s[8]) = (pool, TokenPool.setRateLimitConfig.selector);
+        (t[9], s[9]) = (dex, bytes4(keccak256("acceptOwnership()")));
+        (t[10], s[10]) = (staking, bytes4(keccak256("acceptOwnership()")));
+        (t[11], s[11]) = (pool, bytes4(keccak256("acceptOwnership()")));
     }
 }

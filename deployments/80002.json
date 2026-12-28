@@ -1,7 +1,7 @@
 {
   "ASC": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
   "CCIPRouter": "0x9C32fCB86BF0f4a1A8921a9Fe46de3198bb884B2",
-  "DEX": "0x7899C0BceFbd70590fb224098C95db30479Ac428",
+  "DEX": "0x7b7c96ECBDE3A0616B954B7f1500Fd66675801bE",
   "Governor": "0x1DFcCA19B9121076E18CFA6d0eC2cd0F4310b747",
   "LendingAToken": "0xF9DedBC9Ca87B33E0060e8AC2Da1381C1a663994",
   "LendingPool": "0x0389ddA7655A714bbe2049B25e05EfDe53d2c008",
@@ -35,7 +35,10 @@
       "Governor": "0x8c7ed4Cd9d41680f178849b7894BfC84824C4445"
     },
     "TokenPoolV1": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
-    "GovernorPreCcip2": "0xF0Cf987C30FCa75aB08bb475Bce08F63073BBfD8"
+    "GovernorPreCcip2": "0xF0Cf987C30FCa75aB08bb475Bce08F63073BBfD8",
+    "2026-12-28-pre-dex-v2": {
+      "DEX": "0x7899C0BceFbd70590fb224098C95db30479Ac428"
+    }
   },
   "ownershipStep1": {
     "status": "accepted",
@@ -77,9 +80,29 @@
       }
     ],
     "gasFeeWei": "7412760000000000",
-    "dexNote": "DEX already owned by the timelock since the Dec 23 governance e2e (transferOwnership 0xd54797bb…cbfa, accept via governor proposal, execute 0xc952c281…c53f).",
+    "dexNote": "DEX already owned by the timelock since the Dec 23 governance e2e (transferOwnership 0xd54797bb\u2026cbfa, accept via governor proposal, execute 0xc952c281\u2026c53f).",
     "acceptedAt": "2026-12-27",
     "acceptExecuteTx": "0x54f222e60f3e7fe9869b6850009f2697e7035e0da14438f6d8f712e2b930b4ce",
     "deployerRolesRenounced": false
+  },
+  "dexV2Upgrade": {
+    "upgradedAt": "2026-12-28",
+    "previousDex": "0x7899C0BceFbd70590fb224098C95db30479Ac428",
+    "treasury": "0x42669F42205a65F48000B887A70fd202f69f2b6B",
+    "defaultFeePips": 3000,
+    "defaultStableFeePips": 80,
+    "protocolShareBps": 1667,
+    "timelockMode": "single",
+    "timelockTargets": [
+      "0x7b7c96ECBDE3A0616B954B7f1500Fd66675801bE"
+    ],
+    "timelockPayloads": [
+      "0x79ba5097"
+    ],
+    "timelockSalt": "0x25e599a83a111c9ef2c54d735c319207799eab96c4b6e45f5d653d96774a37bf",
+    "timelockOpId": "0x6de0b8d88415c16e63efb5cdb4dba0f3e35cc8e3f0030a30e9c33dd99badc6fd",
+    "timelockReadyTimestamp": 1798632118,
+    "timelockReadyET": "2026-12-30 07:01:58 EST",
+    "status": "scheduled"
   }
 }

@@ -204,7 +204,7 @@ contract DeployAscend is Script {
         address a = _have("Staking");
         d.staking = a != address(0) ? AscendStaking(a) : new AscendStaking(IERC20(address(d.asc)), deployer);
         a = _have("DEX");
-        d.dex = a != address(0) ? AscendDEX(a) : new AscendDEX(IAscendStaking(address(d.staking)), deployer);
+        d.dex = a != address(0) ? AscendDEX(a) : new AscendDEX(IAscendStaking(address(d.staking)), address(d.timelock), deployer);
         if (!_noFeeds(c)) {
             if (address(d.dex.priceFeeds(c.usdc)) != address(d.usdcFeed)) d.dex.setPriceFeed(c.usdc, d.usdcFeed);
             // WETH: ETH/USD. WPOL: POL/USD derived from LINK/USD and LINK/POL — DECISIONS D-13.
@@ -275,17 +275,20 @@ contract DeployAscend is Script {
     }
 
     function _allowlist(Deployed memory d) internal pure returns (address[] memory t, bytes4[] memory s) {
-        t = new address[](9);
-        s = new bytes4[](9);
+        t = new address[](12);
+        s = new bytes4[](12);
         (t[0], s[0]) = (address(d.dex), AscendDEX.setFeeParams.selector);
-        (t[1], s[1]) = (address(d.dex), AscendDEX.setTiers.selector);
-        (t[2], s[2]) = (address(d.dex), AscendDEX.setPriceFeed.selector);
-        (t[3], s[3]) = (address(d.dex), AscendDEX.setMaxOracleDeviation.selector);
-        (t[4], s[4]) = (address(d.staking), AscendStaking.addRewardToken.selector);
-        (t[5], s[5]) = (address(d.pool), TokenPool.setRateLimitConfig.selector);
-        (t[6], s[6]) = (address(d.dex), bytes4(keccak256("acceptOwnership()")));
-        (t[7], s[7]) = (address(d.staking), bytes4(keccak256("acceptOwnership()")));
-        (t[8], s[8]) = (address(d.pool), bytes4(keccak256("acceptOwnership()")));
+        (t[1], s[1]) = (address(d.dex), AscendDEX.setPoolConfig.selector);
+        (t[2], s[2]) = (address(d.dex), AscendDEX.clearPoolConfig.selector);
+        (t[3], s[3]) = (address(d.dex), AscendDEX.setTreasury.selector);
+        (t[4], s[4]) = (address(d.dex), AscendDEX.setTiers.selector);
+        (t[5], s[5]) = (address(d.dex), AscendDEX.setPriceFeed.selector);
+        (t[6], s[6]) = (address(d.dex), AscendDEX.setMaxOracleDeviation.selector);
+        (t[7], s[7]) = (address(d.staking), AscendStaking.addRewardToken.selector);
+        (t[8], s[8]) = (address(d.pool), TokenPool.setRateLimitConfig.selector);
+        (t[9], s[9]) = (address(d.dex), bytes4(keccak256("acceptOwnership()")));
+        (t[10], s[10]) = (address(d.staking), bytes4(keccak256("acceptOwnership()")));
+        (t[11], s[11]) = (address(d.pool), bytes4(keccak256("acceptOwnership()")));
     }
 
     function _log(NetworkConfig.Config memory c, Deployed memory d) internal pure {

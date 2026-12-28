@@ -80,7 +80,7 @@ contract LiveConfigForkTest is Test {
 
         // --- DEX / staking sanity
         AscendDEX dex = AscendDEX(_addr(chainId, "DEX"));
-        assertLe(dex.feeBps(), dex.MAX_FEE_BPS());
+        assertLe(dex.defaultFeePips(), dex.MAX_FEE_PIPS());
         assertLe(dex.protocolShareBps(), dex.MAX_PROTOCOL_SHARE_BPS());
         assertEq(address(dex.staking()), _addr(chainId, "Staking"), "dex staking");
         assertEq(address(dex.priceFeeds(c.usdc)), _addr(chainId, "UsdcUsdOracle"), "usdc feed");

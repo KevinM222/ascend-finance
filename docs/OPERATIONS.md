@@ -31,3 +31,7 @@ can be executed by anyone: `Timelock.executeBatch(targets, [0,…], [acceptOwner
 `owner()` is the timelock on the DEX and Staking. Only after that, and only if the governor still holds PROPOSER and CANCELLER
 and `getMinDelay()` is 172800, does the deployer renounce PROPOSER, CANCELLER and DEFAULT_ADMIN (admin last). If any check
 fails, stop on that chain and do not renounce. Box helper (not in the repo): `/workspace/ascend-finance-logs/ownership-step1-finish.py <chain> [--dry]`.
+
+## AscendDEX v2 timelock execution (ready 2026-12-30 07:13 EST)
+
+From **2026-12-30 07:13 EST**, execute the scheduled DEX v2 ownership acceptances (and the Base Sepolia `setPoolConfig(USDC, VaultAsset, 80, true)` batch) using `/workspace/ascend-finance-logs/dex-v2-timelock-finish.py <chain> [--dry]`. Deployer timelock roles are left intact.

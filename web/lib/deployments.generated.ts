@@ -5,7 +5,7 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
   "1301": {
     "asc": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
     "staking": "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481",
-    "dex": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
+    "dex": "0xc0491Cf2dB6f8827b0647FF564Aac4f04aEc2E2c",
     "vault": "0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA",
     "messenger": "0xcafb4bc2B29200A073475F82b1F96C02d97f82e4",
     "pool": "0xa7063e3AafB214245d4A051D57642F9c8D60F0ce",
@@ -15,7 +15,7 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
   "46630": {
     "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
     "staking": "0x194910C512C97E7CEfc6db9Fa2F6B4c17B3Ba64C",
-    "dex": "0x8Fe9A2E8e34b45ba43196295E89096973D831a53",
+    "dex": "0xa80778d9F1cB2c3f0E3160e74cdE694Df71732ab",
     "pool": "0x5AFC7ce1E35E217a2673E1d23FD048C374748782",
     "timelock": "0xde3f53180EAbeE181D0c4F76580dEaCb59950869",
     "governor": "0xaa4dC3b5adCdBA5295b1c057F9D0B24DcBa5982d"
@@ -23,7 +23,7 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
   "59141": {
     "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
     "staking": "0x1C440B91ade6424Ee08A4Fb1dca7E51454e52e6d",
-    "dex": "0xc9785452402fd77ed3C1E95e6E2e97908923151b",
+    "dex": "0xB394666B8181DedF6347C2E11912D2ED7D575794",
     "vault": "0x0389ddA7655A714bbe2049B25e05EfDe53d2c008",
     "messenger": "0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA",
     "pool": "0x126A934b04efAB194Ab3A20b01E3b7Af4B8825e7",
@@ -33,7 +33,7 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
   "80002": {
     "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
     "staking": "0xaa4dC3b5adCdBA5295b1c057F9D0B24DcBa5982d",
-    "dex": "0x7899C0BceFbd70590fb224098C95db30479Ac428",
+    "dex": "0x7b7c96ECBDE3A0616B954B7f1500Fd66675801bE",
     "vault": "0xcafb4bc2B29200A073475F82b1F96C02d97f82e4",
     "messenger": "0x9715Eba53D5cC87c806019860407cf8e8F409390",
     "pool": "0xd13C1F492aD2835cE4DfB3a09370614FB6452B29",
@@ -43,7 +43,7 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
   "84532": {
     "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
     "staking": "0x37358a65df4cBE81f264F760187815C0C03a81a1",
-    "dex": "0xe25E02f8961C8727BC58a49C7e0f13Ac4063328A",
+    "dex": "0x33521f5e5c0Ab1c855542bD81aD5E09554ae46a4",
     "vault": "0x32f8ff9728911aB63E0254Cc32a9a5EbBFd7795a",
     "messenger": "0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed",
     "pool": "0xC70261Fa49EFfa93924918e1C352A8dC7Bd8E072",
@@ -53,7 +53,7 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
   "421614": {
     "asc": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
     "staking": "0x223405e843841fEde36CEB74134BdA92C6F2d49A",
-    "dex": "0xDdb4312De4fe8e29be58d648D4D52F1f8fd1B7F6",
+    "dex": "0xeE89aC8E052f45567213b107f66E2fa08b7281ED",
     "vault": "0x0389ddA7655A714bbe2049B25e05EfDe53d2c008",
     "messenger": "0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA",
     "pool": "0xfD06EA791Df4878583C16C693A489Cd39Ad93E2C",
@@ -63,7 +63,7 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
   "763373": {
     "asc": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
     "staking": "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481",
-    "dex": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
+    "dex": "0x03545c8d2605589CD76fF72f4660a7e59891a4ee",
     "vault": "0x5AFC7ce1E35E217a2673E1d23FD048C374748782",
     "messenger": "0x94C48241BE8f50F60C94d221a1d2255f46e34E70",
     "pool": "0xbA495e6bC94b163967b5F695BbD4198a46507e75",
@@ -73,7 +73,7 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
   "11155111": {
     "asc": "0xb52eeAa2ad8109802c1CA18eFb10419a009b6481",
     "staking": "0xF41305431604bF115CceBc540c0cc12b0DFC406e",
-    "dex": "0xa80778d9F1cB2c3f0E3160e74cdE694Df71732ab",
+    "dex": "0x8ED09C7DF0682FD48a1a334074535614320167c4",
     "vault": "0x2F8c4e4452c52dC922A29a4aa64D30aCa5034D32",
     "messenger": "0x23563F639A9f7516409fDCF4C8Cf388d5B3A052F",
     "pool": "0x4818c173c405d93A97F9FC7bABd67Ab5DEcff61A",
@@ -83,7 +83,7 @@ export const DEPLOYMENTS: Record<number, Partial<Record<"asc" | "staking" | "dex
   "11155420": {
     "asc": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
     "staking": "0x525B750695dBd6b826628eE61C8F35eaDA209F5E",
-    "dex": "0x5AFC7ce1E35E217a2673E1d23FD048C374748782",
+    "dex": "0x6af853d60d249F0C14EeDd311705D1aa2fAC7747",
     "vault": "0x333D1b7dd954E58C7ca12D88Cea10EAd9e448BdA",
     "messenger": "0xcafb4bc2B29200A073475F82b1F96C02d97f82e4",
     "pool": "0x1EB8a7e7bc13d11bD7d5067774563Ada030370b9",

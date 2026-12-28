@@ -1,7 +1,7 @@
 {
   "ASC": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
   "CCIPRouter": "0x17fCda531D8E43B4e2a2A2492FBcd4507a1685A1",
-  "DEX": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
+  "DEX": "0x03545c8d2605589CD76fF72f4660a7e59891a4ee",
   "Governor": "0xe3a7E59Ff7ae18B7712F96d5FF8A98f3A144F823",
   "LendingAToken": "0x30e5cD1400869a78bE2f3169199854907BF36d24",
   "LendingPool": "0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed",
@@ -82,6 +82,29 @@
       "Messenger": "0xcafb4bc2B29200A073475F82b1F96C02d97f82e4"
     },
     "TokenPoolV1": "0xF9f17780bB7D4Ee68D0488aA6BCB4ac3B1120435",
-    "GovernorPreCcip2": "0x9715Eba53D5cC87c806019860407cf8e8F409390"
+    "GovernorPreCcip2": "0x9715Eba53D5cC87c806019860407cf8e8F409390",
+    "2026-12-28-pre-dex-v2": {
+      "DEX": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4"
+    }
+  },
+  "dexV2Upgrade": {
+    "upgradedAt": "2026-12-28",
+    "previousDex": "0xAD48f505871C9526e6E53C64778bB8D5075A6fB4",
+    "treasury": "0x76c7907bcBf841Be371aF289669D78455cc2D103",
+    "defaultFeePips": 3000,
+    "defaultStableFeePips": 80,
+    "protocolShareBps": 1667,
+    "timelockMode": "single",
+    "timelockTargets": [
+      "0x03545c8d2605589CD76fF72f4660a7e59891a4ee"
+    ],
+    "timelockPayloads": [
+      "0x79ba5097"
+    ],
+    "timelockSalt": "0x16a16fb2d8dc5ea37b8be4725b0f6f4de51a248b02a1dad8c24059a61193463e",
+    "timelockOpId": "0x91cfbea303a96361ce66c0e9566bda4ebc8e5bd3ebf8d002265a44d70ee229ca",
+    "timelockReadyTimestamp": 1798632740,
+    "timelockReadyET": "2026-12-30 07:12:20 EST",
+    "status": "scheduled"
   }
 }

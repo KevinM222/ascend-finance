@@ -1,7 +1,7 @@
 {
   "ASC": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
   "CCIPRouter": "0xD3b06cEbF099CE7DA4AcCf578aaebFDBd6e88a93",
-  "DEX": "0xe25E02f8961C8727BC58a49C7e0f13Ac4063328A",
+  "DEX": "0x33521f5e5c0Ab1c855542bD81aD5E09554ae46a4",
   "Governor": "0x30a373508B079A5Cb12564Babde05d6f2E2f20a4",
   "LendingAToken": "0x10F1A9D11CDf50041f3f8cB7191CBE2f31750ACC",
   "LendingPool": "0x8bAB6d1b75f19e9eD9fCe8b9BD338844fF79aE27",
@@ -30,7 +30,10 @@
       "Staking": "0x76c7907bcBf841Be371aF289669D78455cc2D103"
     },
     "TokenPoolV1": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
-    "GovernorPreCcip2": "0xc0F68772a16D4f839e7168F4db6F171Cdcac905c"
+    "GovernorPreCcip2": "0xc0F68772a16D4f839e7168F4db6F171Cdcac905c",
+    "2026-12-28-pre-dex-v2": {
+      "DEX": "0xe25E02f8961C8727BC58a49C7e0f13Ac4063328A"
+    }
   },
   "ownershipStep1": {
     "status": "accepted",
@@ -83,5 +86,28 @@
     "acceptedAt": "2026-12-27",
     "acceptExecuteTx": "0x1e111cc3465038f3bb66d98cf15e12e4a9683a2c2ab902fc156757179c2a7cfb",
     "deployerRolesRenounced": false
+  },
+  "dexV2Upgrade": {
+    "upgradedAt": "2026-12-28",
+    "previousDex": "0xe25E02f8961C8727BC58a49C7e0f13Ac4063328A",
+    "treasury": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
+    "defaultFeePips": 3000,
+    "defaultStableFeePips": 80,
+    "protocolShareBps": 1667,
+    "timelockMode": "batch",
+    "timelockTargets": [
+      "0x33521f5e5c0Ab1c855542bD81aD5E09554ae46a4",
+      "0x33521f5e5c0Ab1c855542bD81aD5E09554ae46a4"
+    ],
+    "timelockPayloads": [
+      "0x79ba5097",
+      "0x7f75959c000000000000000000000000036cbd53842c5426634e7929541ec2318f3dcf7e000000000000000000000000ba50cd2a20f6da35d788639e581bca8d0b5d4d5f00000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000000000000000000000000000001"
+    ],
+    "timelockSalt": "0x07ee8d0e8be6d4f0304fc8af81790750b1bc7bbdfd7869e4e6497fd42f29895f",
+    "timelockOpId": "0x9092e415e418efc9f541ebc9b00cefe950e758835725c91b0f919a01ea908330",
+    "timelockReadyTimestamp": 1798631993,
+    "timelockReadyET": "2026-12-30 06:59:53 EST",
+    "status": "scheduled",
+    "timelockParamChange": "setPoolConfig(USDC=0x036CbD53842c5426634e7929541eC2318f3dCF7e, VaultAsset=0xba50Cd2A20f6DA35D788639E581bca8d0B5d4D5f, 80 pips [0.008%], isStable=true)"
   }
 }

@@ -3,7 +3,7 @@
 ## What "admin" can and cannot do
 None of the Ascend contracts has a function that lets any admin move user funds. Owners can only:
 - **AscendToken:** add or remove minters until `lockMinters()` (the CCIP pool is the only minter); set the CCIP admin pointer (who may register the token/pool in CCIP).
-- **AscendDEX:** bounded fee params, discount tiers, oracle feeds, max oracle deviation.
+- **AscendDEX:** bounded default/per-pool fee params (`setFeeParams`, `setPoolConfig`, `clearPoolConfig`), `setTreasury`, discount tiers, oracle feeds, max oracle deviation.
 - **AscendStaking:** add reward tokens (max 8).
 - **BurnMintTokenPool (Chainlink):** chain config and rate limits, allowlist, router.
 - **AscendMessenger:** peers, until `lockPeers()`.
@@ -125,3 +125,23 @@ All 9 testnets were migrated from CCIP v1.5.1 `BurnMintTokenPool` to CCIP v2.0.0
 - The pending Dec 27 `acceptOwnership()` batches for DEX and Staking remain untouched (`isOperationPending == true` on all 9 chains).
 - No deployer timelock role (`DEFAULT_ADMIN`, `PROPOSER`, `CANCELLER`) was renounced; tomorrow's Step 1 finish runs with `--no-renounce` until post-migration cleanup and final governance handoff.
 - The new v2.0.0 pools remain deployer-owned until the final governance handoff.
+
+## AscendDEX v2 upgrade (2026-12-28): per-pool fees + treasury routing — timelock ops scheduled
+
+On 2026-12-28, `AscendDEX` was redeployed on all 9 testnets with per-pool fees in pips (`1e6` denominator; default `3,000` = `0.30%`, stable preset `80` = `0.008%` with no staking discount and no protocol cut) and protocol fees routed to a governance-set `treasury` (defaulting to each chain's `TimelockController`, keeping ASC purely utility-only). All 21 deployer-owned pools were migrated to the new DEX contracts.
+
+Each new DEX initiated `transferOwnership(timelock)` and scheduled its 2-day (`172800s`) timelock operation (deployer kept its timelock roles). On Base Sepolia, the batch also schedules a real governance parameter change: `setPoolConfig(USDC, VaultAsset, 80, true)` (0.008% flat stable pool). Ready from **2026-12-30 06:59–07:12 EST**; full log and executor script in `/workspace/ascend-finance-logs/dex-upgrade-2026-12-28.md` and `dex-v2-timelock-finish.py`.
+
+| Chain | New DEX v2 | Timelock op id | Ready (ET) |
+|---|---|---|---|
+| Base Sepolia (84532) | `0x33521f5e5c0Ab1c855542bD81aD5E09554ae46a4` | `0x9092e415e418efc9f541ebc9b00cefe950e758835725c91b0f919a01ea908330` | 2026-12-30 06:59:53 EST |
+| Polygon Amoy (80002) | `0x7b7c96ECBDE3A0616B954B7f1500Fd66675801bE` | `0x6de0b8d88415c16e63efb5cdb4dba0f3e35cc8e3f0030a30e9c33dd99badc6fd` | 2026-12-30 07:01:58 EST |
+| Ethereum Sepolia (11155111) | `0x8ED09C7DF0682FD48a1a334074535614320167c4` | `0xc50c8ad6e550e36a41fea7cb35e02ae5fa04ef2f24ebfa816d0ec8241b719975` | 2026-12-30 07:04:48 EST |
+| Arbitrum Sepolia (421614) | `0xeE89aC8E052f45567213b107f66E2fa08b7281ED` | `0x6036bea625c9325dd98adc1a2355dbae2be36008f417dc7a50842c2bbf31011d` | 2026-12-30 07:05:43 EST |
+| OP Sepolia (11155420) | `0x6af853d60d249F0C14EeDd311705D1aa2fAC7747` | `0xb3ed075f98df6d6eb66f7f806057c18dc1979c34499734a521452e60657c6228` | 2026-12-30 07:07:08 EST |
+| Linea Sepolia (59141) | `0xB394666B8181DedF6347C2E11912D2ED7D575794` | `0xdb91d20122512cacc551117b8eb1983bcbd24c879e9d044f31ba84779ebfc85e` | 2026-12-30 07:08:54 EST |
+| Robinhood Chain Testnet (46630) | `0xa80778d9F1cB2c3f0E3160e74cdE694Df71732ab` | `0xdd3b4122a55e2af858f7004dde2bbd11b21ca67c2d969cb12a8cce50465c7412` | 2026-12-30 07:09:23 EST |
+| Unichain Sepolia (1301) | `0xc0491Cf2dB6f8827b0647FF564Aac4f04aEc2E2c` | `0x39c4c34eacd35b42a230eecafb4bfcc90ce23b1d8f9e5635d42b3e583fe9c392` | 2026-12-30 07:10:36 EST |
+| Ink Sepolia (763373) | `0x03545c8d2605589CD76fF72f4660a7e59891a4ee` | `0x91cfbea303a96361ce66c0e9566bda4ebc8e5bd3ebf8d002265a44d70ee229ca` | 2026-12-30 07:12:20 EST |
+
+Note: existing `AscendGovernor` contracts still hold the pre-upgrade DEX address in their immutable allowlist; redeploy governors via `contracts/script/RedeployGovernor.s.sol` (updated with `setPoolConfig`, `clearPoolConfig`, `setTreasury`) before running governor proposals against the new DEX.

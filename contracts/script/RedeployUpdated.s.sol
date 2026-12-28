@@ -39,7 +39,8 @@ contract RedeployUpdated is Script {
         newStaking = address(staking);
 
         // 3. AscendDEX (L-2, L-6; immutable staking -> new AscendStaking)
-        AscendDEX dex = new AscendDEX(IAscendStaking(newStaking), deployer);
+        address timelock = vm.parseJsonAddress(j, ".Timelock");
+        AscendDEX dex = new AscendDEX(IAscendStaking(newStaking), timelock, deployer);
         newDex = address(dex);
 
         // 4. Configure DEX price feeds

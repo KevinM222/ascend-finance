@@ -50,8 +50,8 @@ contract AscendGovernorLifecycleTest is Test {
         timelock = new TimelockController(TL_DELAY, proposers, executors, deployer);
 
         staking = new AscendStaking(asc, deployer);
-        oldDex = new AscendDEX(IAscendStaking(address(staking)), deployer);
-        dex = new AscendDEX(IAscendStaking(address(staking)), deployer); // "redeployed" DEX
+        oldDex = new AscendDEX(IAscendStaking(address(staking)), address(timelock), deployer);
+        dex = new AscendDEX(IAscendStaking(address(staking)), address(timelock), deployer); // "redeployed" DEX
 
         (address[] memory t, bytes4[] memory s) = _allowlist();
         gov = new AscendGovernor(asc, timelock, t, s, V_DELAY, V_PERIOD);

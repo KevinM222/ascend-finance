@@ -41,7 +41,7 @@ contract OwnershipStep1Test is Test {
         timelock.grantRole(timelock.PROPOSER_ROLE(), governor);
         timelock.grantRole(timelock.CANCELLER_ROLE(), governor);
         staking = new AscendStaking(asc, deployer);
-        dex = new AscendDEX(IAscendStaking(address(staking)), deployer);
+        dex = new AscendDEX(IAscendStaking(address(staking)), address(timelock), deployer);
         vm.stopPrank();
     }
 

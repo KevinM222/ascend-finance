@@ -1,6 +1,7 @@
 import { formatUnits, parseUnits } from "viem";
 
 export const BPS = 10_000n;
+export const FEE_DENOM = 1_000_000n;
 
 /** Safe user-input parsing: returns undefined for empty / malformed / negative input. */
 export function parseAmount(input: string, decimals: number): bigint | undefined {
@@ -35,11 +36,22 @@ export function deadlineFromNow(minutes: number, nowMs: number = Date.now()): bi
   return BigInt(Math.floor(nowMs / 1000) + minutes * 60);
 }
 
-/** Mirror of AscendDEX.getAmountOut (x*y=k with fee in bps). */
-export function getAmountOut(amountIn: bigint, reserveIn: bigint, reserveOut: bigint, feeBps: bigint): bigint {
-  if (amountIn <= 0n || reserveIn <= 0n || reserveOut <= 0n) return 0n;
-  const inWithFee = amountIn * (BPS - feeBps);
-  return (inWithFee * reserveOut) / (reserveIn * BPS + inWithFee);
+/** Mirror of AscendDEX.getAmountOut (x*y=k with fee in pips, 1e6 = 100%). */
+export function getAmountOut(amountIn: bigint, reserveIn: bigint, reserveOut: bigint, feePips: bigint): bigint {
+  if (amountIn <= 0n || reserveIn <= 0n || reserveOut <= 0n || feePips >= FEE_DENOM) return 0n;
+  const inWithFee = amountIn * (FEE_DENOM - feePips);
+  return (inWithFee * reserveOut) / (reserveIn * FEE_DENOM + inWithFee);
+}
+
+/** Format a fee in pips (1e6 = 100%, 3000 = 0.30%, 80 = 0.008%). */
+export function fmtFeePips(feePips: bigint | number | undefined): string {
+  if (feePips === undefined) return "—";
+  const pct = Number(feePips) / 10_000;
+  if (pct === 0) return "0%";
+  const s = pct < 0.01 ? pct.toFixed(4) : pct.toFixed(3);
+  const trimmed = s.replace(/0+$/, "").replace(/\.$/, "");
+  const [, frac = ""] = trimmed.split(".");
+  return frac.length < 2 ? pct.toFixed(2) + "%" : trimmed + "%";
 }
 
 export function shortAddr(a?: string): string {
