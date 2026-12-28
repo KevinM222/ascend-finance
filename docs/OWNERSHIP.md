@@ -31,7 +31,7 @@ End state:
 
 ## Mainnet (requirement, not executed)
 
-Mainnet order (Kevin, 2026-12-28): (1) code freeze and full self-audit; (2) small capped mainnet launch on Base and Polygon, used only by Kevin, with the governance handover rehearsed on a mainnet fork first; (3) external audit of the live deployed contracts and config; (4) fix the findings, then raise caps and open to the public. This replaces the old audit-before-mainnet order.
+Mainnet order (Kevin, 2026-12-28): (1) code freeze and full self-audit; (2) small mainnet launch on Base and Polygon, used only by Kevin, with the governance handover rehearsed on a mainnet fork first; (3) external audit of the live deployed contracts and config; (4) fix the findings, then open to the public. This replaces the old audit-before-mainnet order.
 
 The requirements below still describe the governance end state; they are reached in the order above rather than all before the first mainnet launch.
 Mainnet launch **requires**:
