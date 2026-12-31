@@ -17,7 +17,7 @@ import { fmtUsd, poolDepthUsd } from "@/lib/depth";
 import { usdPriceOf } from "@/components/PoolList";
 import { usePrices } from "@/components/live/hooks";
 import { formatUnits } from "viem";
-import { applySlippage, deadlineFromNow, fmt, parseAmount, trimUnits } from "@/lib/format";
+import { applySlippage, deadlineFromNow, fmt, fmtFeePips, parseAmount, trimUnits } from "@/lib/format";
 import type { SupportedChainId } from "@/lib/chains";
 import { zeroAddress } from "viem";
 import { Card, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
@@ -89,7 +89,17 @@ export default function SwapPage() {
     query: { enabled: !!dex && !!amountIn && !!address && !same },
   });
   const quoteOut = q?.[0];
-  const feeBps = q?.[1];
+  const feePips = q?.[1];
+  const { data: poolCfg } = useReadContract({
+    address: dex,
+    abi: ascendDexAbi,
+    functionName: "poolConfig",
+    args: [tIn.address, tOut.address],
+    chainId,
+    query: { enabled: !!dex && !same },
+  });
+  const baseFeePips = poolCfg?.[0];
+  const isStablePool = poolCfg?.[2] ?? false;
   const minOut = quoteOut !== undefined ? applySlippage(quoteOut, slippageBps) : undefined;
   const { writeContract, data: hash, isPending, error, reset } = useAppWrite();
   const { data: balance } = useReadContract({
@@ -218,7 +228,8 @@ export default function SwapPage() {
                 />
               )}
               <Row label="Price impact" value={amountIn && reserves ? `${(impact / 100).toFixed(2)}%` : "—"} />
-              <Row label="Your fee" value={feeBps !== undefined ? `${(Number(feeBps) / 100).toFixed(2)}%` : "—"} />
+              <Row label="Pool fee" value={baseFeePips !== undefined ? fmtFeePips(baseFeePips) + (isStablePool ? " (stable · flat)" : " (volatile)") : "—"} />
+              <Row label="Your fee" value={feePips !== undefined ? fmtFeePips(feePips) : isStablePool && baseFeePips !== undefined ? fmtFeePips(baseFeePips) : "—"} />
               <Row label={`Minimum received (${slippageBps / 100}% slippage)`} value={minOut !== undefined ? fmt(minOut, tOut.decimals, 6) : "—"} />
               <div className="mt-2 flex items-center gap-2 text-xs text-slate">
                 Slippage

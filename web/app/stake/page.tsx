@@ -6,7 +6,7 @@ import { useAccount, useReadContract, useReadContracts } from "wagmi";
 import { ascendDexAbi, ascendStakingAbi } from "@/lib/abis";
 import { getAddresses } from "@/lib/contracts";
 import { tokensFor } from "@/lib/tokens";
-import { fmt, parseAmount } from "@/lib/format";
+import { fmt, fmtFeePips, parseAmount } from "@/lib/format";
 import { Card, Notice, PageHeader, Row, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { useViewChain } from "@/components/ViewChain";
 import { RequireDeployed, WrongNetwork } from "@/components/Deployed";
@@ -32,7 +32,7 @@ export default function StakePage() {
       { address: a.staking ?? ZERO, abi: ascendStakingAbi, functionName: "discountBalanceOf", args: [u], chainId },
       { address: a.staking ?? ZERO, abi: ascendStakingAbi, functionName: "totalStaked", chainId },
       { address: a.dex ?? ZERO, abi: ascendDexAbi, functionName: "feeFor", args: [u], chainId },
-      { address: a.dex ?? ZERO, abi: ascendDexAbi, functionName: "feeBps", chainId },
+      { address: a.dex ?? ZERO, abi: ascendDexAbi, functionName: "defaultFeePips", chainId },
     ],
     query: { enabled: !!a.staking },
   });
@@ -46,8 +46,7 @@ export default function StakePage() {
     contracts: known.map((t) => ({ address: a.staking ?? ZERO, abi: ascendStakingAbi, functionName: "earned", args: [u, t.address], chainId }) as const),
     query: { enabled: !!a.staking && !!address },
   });
-  // Keep Claim usable if the reads fail (never block a user on an RPC hiccup); disable it only when every balance is known to be 0.
-  const hasClaimable = !earnedLoaded || !earned || earned.some((e) => e.status !== "success" || (e.result as bigint) > 0n);
+  const hasLegacyClaimable = !!address && earnedLoaded && !!earned && earned.some((e) => e.status === "success" && (e.result as bigint) > 0n);
   const stake = useAppWrite();
   const withdraw = useAppWrite();
   const claim = useAppWrite();
@@ -56,7 +55,7 @@ export default function StakePage() {
     <div>
       <PageHeader
         title="Stake ASC"
-        subtitle="Stake your own ASC to unlock swap-fee discounts. Stakers also receive a pro-rata share of protocol-fee distributions when there are any — there is no fixed or promised rate. Withdraw any time."
+        subtitle="Stake your own ASC to unlock swap-fee discounts on volatile pools. Stablecoin pools already use a flat low fee (0.008%) with no discount. The protocol's share of swap fees goes to the ASC treasury wallet. ASC is a pure utility token. Withdraw any time."
       />
       {wrongNetwork ? (
         <WrongNetwork />
@@ -76,7 +75,7 @@ export default function StakePage() {
               <Row label="Wallet ASC" value={fmt(wallet, 18)} />
               <Row label="Staked ASC" value={fmt(staked, 18)} />
               <Row label="Counts toward discount (aged ≥ 24h)" value={fmt(aged, 18)} />
-              <Row label="Your swap fee" value={myFee !== undefined && baseFee !== undefined ? `${(Number(myFee) / 100).toFixed(2)}% (base ${(Number(baseFee) / 100).toFixed(2)}%)` : "—"} />
+              <Row label="Your volatile-pool fee" value={myFee !== undefined && baseFee !== undefined ? `${fmtFeePips(myFee)} (base ${fmtFeePips(baseFee)})` : "—"} />
               <Row label="Total staked (all users)" value={fmt(total, 18, 0)} />
               <div className="mt-4 flex gap-2">
                 <input className={inputCls} inputMode="decimal" placeholder="ASC amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -110,21 +109,27 @@ export default function StakePage() {
               ) : (
                 <p className="text-sm text-slate">No tiers configured.</p>
               )}
-              <h3 className="mt-5 text-sm font-semibold text-sage">Distributions you can claim</h3>
-              {known.map((t, i) => (
-                <Row key={t.address} label={t.symbol} value={earned?.[i]?.status === "success" ? fmt(earned[i].result as bigint, t.decimals, 6) : "—"} />
-              ))}
-              <div className="mt-3">
-                <NeedsWallet>
-                  <button className={btnCls} disabled={claim.isPending || !hasClaimable} onClick={() => claim.writeContract({ address: a.staking!, abi: ascendStakingAbi, functionName: "getReward", chainId })}>
-                    {hasClaimable ? "Claim" : "Nothing to claim yet"}
-                  </button>
-                  <TxStatus hash={claim.data} error={claim.error} chainId={chainId} onRetry={claim.reset} />
-                </NeedsWallet>
-              </div>
               <div className="mt-4">
-                <Notice>Distributions come only from actual protocol swap fees streamed over 7 days. They can be zero, vary week to week, and are a usage feature — not an investment product.</Notice>
+                <Notice>Staking ASC lowers your swap fee on volatile pools (default 0.30%). Stable-to-stable pools use a flat 0.008% fee with no staking discount or protocol cut. The protocol's share of swap fees from volatile pools goes to the ASC treasury wallet.</Notice>
               </div>
+              {hasLegacyClaimable && (
+                <div className="mt-4">
+                  <h3 className="text-sm font-semibold text-sage">Legacy claimable balance</h3>
+                  {known.map((t, i) =>
+                    earned?.[i]?.status === "success" && (earned[i].result as bigint) > 0n ? (
+                      <Row key={t.address} label={t.symbol} value={fmt(earned[i].result as bigint, t.decimals, 6)} />
+                    ) : null
+                  )}
+                  <div className="mt-2">
+                    <NeedsWallet>
+                      <button className={btnCls} disabled={claim.isPending} onClick={() => claim.writeContract({ address: a.staking!, abi: ascendStakingAbi, functionName: "getReward", chainId })}>
+                        Claim
+                      </button>
+                      <TxStatus hash={claim.data} error={claim.error} chainId={chainId} onRetry={claim.reset} />
+                    </NeedsWallet>
+                  </div>
+                </div>
+              )}
             </Card>
           </div>
         </RequireDeployed>

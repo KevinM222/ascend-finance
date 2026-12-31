@@ -2007,6 +2007,11 @@ export const ascendDexAbi = [
         "internalType": "contract IAscendStaking"
       },
       {
+        "name": "treasury_",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
         "name": "owner_",
         "type": "address",
         "internalType": "address"
@@ -2029,7 +2034,33 @@ export const ascendDexAbi = [
   },
   {
     "type": "function",
-    "name": "MAX_FEE_BPS",
+    "name": "DEFAULT_STABLE_FEE_PIPS",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "FEE_DENOM",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "MAX_FEE_PIPS",
     "inputs": [],
     "outputs": [
       {
@@ -2178,6 +2209,56 @@ export const ascendDexAbi = [
   },
   {
     "type": "function",
+    "name": "clearPoolConfig",
+    "inputs": [
+      {
+        "name": "tokenA",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "tokenB",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "defaultFeePips",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "discountBpsFor",
+    "inputs": [
+      {
+        "name": "trader",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "discount",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "distributeFees",
     "inputs": [
       {
@@ -2191,8 +2272,14 @@ export const ascendDexAbi = [
   },
   {
     "type": "function",
-    "name": "feeBps",
-    "inputs": [],
+    "name": "feeFor",
+    "inputs": [
+      {
+        "name": "trader",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
     "outputs": [
       {
         "name": "",
@@ -2204,8 +2291,18 @@ export const ascendDexAbi = [
   },
   {
     "type": "function",
-    "name": "feeFor",
+    "name": "feeForPool",
     "inputs": [
+      {
+        "name": "tokenA",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "tokenB",
+        "type": "address",
+        "internalType": "address"
+      },
       {
         "name": "trader",
         "type": "address",
@@ -2241,7 +2338,7 @@ export const ascendDexAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "fee",
+        "name": "feePips",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -2319,6 +2416,93 @@ export const ascendDexAbi = [
         "name": "",
         "type": "address",
         "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "poolConfig",
+    "inputs": [
+      {
+        "name": "tokenA",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "tokenB",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "feePips",
+        "type": "uint24",
+        "internalType": "uint24"
+      },
+      {
+        "name": "customFeeSet",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "isStable",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "poolConfigs",
+    "inputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "feePips",
+        "type": "uint24",
+        "internalType": "uint24"
+      },
+      {
+        "name": "customFeeSet",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "isStable",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "poolFeePips",
+    "inputs": [
+      {
+        "name": "tokenA",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "tokenB",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
     "stateMutability": "view"
@@ -2459,7 +2643,7 @@ export const ascendDexAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "fee",
+        "name": "feePips",
         "type": "uint256",
         "internalType": "uint256"
       }
@@ -2532,7 +2716,7 @@ export const ascendDexAbi = [
     "name": "setFeeParams",
     "inputs": [
       {
-        "name": "feeBps_",
+        "name": "defaultFeePips_",
         "type": "uint256",
         "internalType": "uint256"
       },
@@ -2553,6 +2737,34 @@ export const ascendDexAbi = [
         "name": "bps",
         "type": "uint256",
         "internalType": "uint256"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setPoolConfig",
+    "inputs": [
+      {
+        "name": "tokenA",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "tokenB",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "feePips_",
+        "type": "uint24",
+        "internalType": "uint24"
+      },
+      {
+        "name": "isStable_",
+        "type": "bool",
+        "internalType": "bool"
       }
     ],
     "outputs": [],
@@ -2596,6 +2808,19 @@ export const ascendDexAbi = [
             "internalType": "uint256"
           }
         ]
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "setTreasury",
+    "inputs": [
+      {
+        "name": "newTreasury",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "outputs": [],
@@ -2750,11 +2975,24 @@ export const ascendDexAbi = [
     "stateMutability": "nonpayable"
   },
   {
+    "type": "function",
+    "name": "treasury",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
     "type": "event",
     "name": "FeeParamsSet",
     "inputs": [
       {
-        "name": "feeBps",
+        "name": "defaultFeePips",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -2774,6 +3012,12 @@ export const ascendDexAbi = [
     "inputs": [
       {
         "name": "token",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "treasury",
         "type": "address",
         "indexed": true,
         "internalType": "address"
@@ -2926,6 +3170,44 @@ export const ascendDexAbi = [
   },
   {
     "type": "event",
+    "name": "PoolConfigCleared",
+    "inputs": [
+      {
+        "name": "poolId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "PoolConfigSet",
+    "inputs": [
+      {
+        "name": "poolId",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "feePips",
+        "type": "uint24",
+        "indexed": false,
+        "internalType": "uint24"
+      },
+      {
+        "name": "isStable",
+        "type": "bool",
+        "indexed": false,
+        "internalType": "bool"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "PoolCreated",
     "inputs": [
       {
@@ -3003,7 +3285,7 @@ export const ascendDexAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "feeBpsApplied",
+        "name": "feePipsApplied",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
@@ -3026,6 +3308,19 @@ export const ascendDexAbi = [
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "TreasurySet",
+    "inputs": [
+      {
+        "name": "treasury",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
       }
     ],
     "anonymous": false
@@ -4347,6 +4642,45 @@ export const ascendMessengerAbi = [
   },
   {
     "type": "function",
+    "name": "getCCVsAndFinalityConfig",
+    "inputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "requiredCCVs",
+        "type": "address[]",
+        "internalType": "address[]"
+      },
+      {
+        "name": "optionalCCVs",
+        "type": "address[]",
+        "internalType": "address[]"
+      },
+      {
+        "name": "optionalThreshold",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
+        "name": "allowedFinalityConfig",
+        "type": "bytes4",
+        "internalType": "bytes4"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "getRouter",
     "inputs": [],
     "outputs": [
@@ -4541,7 +4875,7 @@ export const ascendMessengerAbi = [
         "internalType": "bool"
       }
     ],
-    "stateMutability": "view"
+    "stateMutability": "pure"
   },
   {
     "type": "function",

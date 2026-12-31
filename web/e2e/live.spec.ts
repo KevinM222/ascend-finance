@@ -76,6 +76,26 @@ test("live Base Sepolia: WETH / USDC shows pool-vs-Chainlink drift", async ({ li
   await expect(row).toContainText(/[+-]\d+\.\d\d%/, { timeout: 30_000 });
 });
 
+for (const c of [
+  { id: 1301 as const, name: "Unichain Sepolia" },
+  { id: 763373 as const, name: "Ink Sepolia" },
+]) {
+  test(`live ${c.name}: WETH / USDC shows pool-vs-Chainlink drift and ASC / USDC quotes`, async ({ live: page }) => {
+    await page.goto("/swap");
+    await connect(page, c.id);
+    const main = page.locator("main");
+    await main.getByLabel("Token in").selectOption({ label: "WETH" });
+    await main.getByLabel("Token out").selectOption({ label: "USDC" });
+    const row = main.getByText("Pool vs Chainlink price").locator("..");
+    await expect(row).toContainText(/[+-]\d+\.\d\d%/, { timeout: 30_000 });
+    await main.getByLabel("Token in").selectOption({ label: "USDC" });
+    await main.getByLabel("Token out").selectOption({ label: "ASC" });
+    await main.getByPlaceholder("0.0").first().fill("0.01");
+    await expect(main.getByTestId("no-pool")).toHaveCount(0);
+    await expect(main.getByPlaceholder("—")).not.toHaveValue("", { timeout: 30_000 });
+  });
+}
+
 test("live Networks: feature matrix covers all nine testnets with pools and faucets", async ({ live: page }) => {
   await page.goto("/networks");
   await expect(page.getByTestId("feature-matrix").locator("tbody tr")).toHaveCount(9);
@@ -160,7 +180,7 @@ empty("live /portfolio: empty wallet shows the empty state and the get-started c
   const list = page.getByTestId("get-started");
   await expect(list.getByTestId("step-connect")).toHaveAttribute("data-done", "true");
   await expect(list.getByTestId("step-gas")).toHaveAttribute("data-done", "false");
-  await expect(list.getByTestId("gas-faucets").locator("a")).toHaveCount(7);
+  await expect(list.getByTestId("gas-faucets").locator("a")).toHaveCount(9);
   await page.getByTestId("get-started-dismiss").click();
   await expect(page.getByTestId("get-started")).toHaveCount(0);
   await page.reload();
@@ -254,7 +274,7 @@ test("live /dashboard: cross-chain status strip lists every network, totals 10M 
   // Every configured network appears (read from the Networks matrix so newly added chains are covered automatically).
   await expect(cells.first()).toBeVisible();
   const n = await cells.count();
-  expect(n).toBeGreaterThanOrEqual(7);
+  expect(n).toBe(9);
   for (let i = 0; i < n; i++) {
     const cell = cells.nth(i);
     await expect(cell).not.toHaveAttribute("data-drift", "loading", { timeout: 60_000 });

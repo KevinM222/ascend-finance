@@ -77,14 +77,15 @@ export default function BridgePage() {
     chainId,
     query: { enabled: !!address },
   });
-  const { data: bucket } = useReadContract({
+  const { data: rateState } = useReadContract({
     address: pool,
     abi: tokenPoolAbi,
-    functionName: "getCurrentOutboundRateLimiterState",
-    args: [dst.ccipSelector],
+    functionName: "getCurrentRateLimiterState",
+    args: [dst.ccipSelector, false],
     chainId,
     query: { enabled: !!pool },
   });
+  const bucket = rateState?.[0];
   const {
     data: fee,
     error: feeError,

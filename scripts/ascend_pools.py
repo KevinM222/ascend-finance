@@ -142,7 +142,7 @@ def balance_native(rpc):
     return int(cast("balance", ME, rpc=rpc))
 
 
-def swap_amount(ra, rb, dec_a, dec_b, o_ab, fee_bps):
+def swap_amount(ra, rb, dec_a, dec_b, o_ab, fee_pips):
     """o_ab = oracle price of A in B (whole tokens). Returns (token_in 'A'|'B', gross amount in)."""
     pa = (rb / 10**dec_b) / (ra / 10**dec_a)  # B per A in pool
     t = o_ab * 10**dec_b / 10**dec_a  # target raw rB/rA
@@ -153,7 +153,7 @@ def swap_amount(ra, rb, dec_a, dec_b, o_ab, fee_bps):
     else:
         rb2 = math.isqrt(int(k * t))
         eff = rb2 - rb; side = "B"
-    return side, int(eff * 10000 / (10000 - fee_bps)) + 1, pa
+    return side, int(eff * 1_000_000 / (1_000_000 - fee_pips)) + 1, pa
 
 
 def rebalance_chain(name, threshold_bps, dry, max_pool_frac=0.25):
@@ -173,7 +173,6 @@ def rebalance_chain(name, threshold_bps, dry, max_pool_frac=0.25):
     if len(feeds) < 2:
         log("INFO", name, "no two feed-priced tokens: nothing to guard (ASC pairs are unguarded by design)")
         return {"checked": 0, "fixed": 0, "problems": 0}
-    fee_bps = u(dex, "feeFor(address)(uint256)", [ME], rpc)
     stats = {"checked": 0, "fixed": 0, "problems": 0}
     ft = list(feeds)
     for i in range(len(ft)):
@@ -196,7 +195,8 @@ def rebalance_chain(name, threshold_bps, dry, max_pool_frac=0.25):
                 drift = (pool_p / o - 1) * 10000
                 if abs(drift) <= threshold_bps:
                     log("OK", name, f"{pair}: drift {drift:+.0f} bps", pool=f"{pool_p:.6g}", oracle=f"{o:.6g}"); continue
-                side, amt, _ = swap_amount(ra, rb, da, db, o, fee_bps)
+                fee_pips = u(dex, "feeForPool(address,address,address)(uint256)", [a, b, ME], rpc)
+                side, amt, _ = swap_amount(ra, rb, da, db, o, fee_pips)
                 tin, tout, rin = (a, b, ra) if side == "A" else (b, a, rb)
                 sin = sa if side == "A" else sb
                 din = da if side == "A" else db
@@ -209,7 +209,7 @@ def rebalance_chain(name, threshold_bps, dry, max_pool_frac=0.25):
                     if wrap > 0:
                         send(name, rpc, tin, "deposit()", [], value=wrap)
                         bal += wrap
-                        log("INFO", name, f"wrapped {wrap/1e18:.6f} native", chain=name)
+                        log("INFO", name, f"wrapped {wrap/1e18:.6f} native")
                 use = min(amt, bal)
                 if use < max(amt // 20, 1):
                     log("WARN", name, f"{pair}: drift {drift:+.0f} bps but deployer lacks {sin} (need {amt/10**din:.6g}, have {bal/10**din:.6g})")

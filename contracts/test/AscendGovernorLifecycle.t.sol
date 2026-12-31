@@ -50,8 +50,8 @@ contract AscendGovernorLifecycleTest is Test {
         timelock = new TimelockController(TL_DELAY, proposers, executors, deployer);
 
         staking = new AscendStaking(asc, deployer);
-        oldDex = new AscendDEX(IAscendStaking(address(staking)), deployer);
-        dex = new AscendDEX(IAscendStaking(address(staking)), deployer); // "redeployed" DEX
+        oldDex = new AscendDEX(IAscendStaking(address(staking)), address(timelock), deployer);
+        dex = new AscendDEX(IAscendStaking(address(staking)), address(timelock), deployer); // "redeployed" DEX
 
         (address[] memory t, bytes4[] memory s) = _allowlist();
         gov = new AscendGovernor(asc, timelock, t, s, V_DELAY, V_PERIOD);
@@ -123,6 +123,21 @@ contract AscendGovernorLifecycleTest is Test {
         assertTrue(gov.isAllowedCall(address(dex), AscendDEX.setMaxOracleDeviation.selector));
         assertTrue(gov.isAllowedCall(address(staking), AscendStaking.addRewardToken.selector));
         assertFalse(gov.isAllowedCall(address(oldDex), AscendDEX.setMaxOracleDeviation.selector));
+    }
+
+    /// @dev DEX v2 (2026-12-28): the redeployed governor must allow the new per-pool fee and treasury
+    ///      setters on the current DEX, and nothing on the superseded DEX.
+    function test_Wiring_DexV2Allowlist() public view {
+        assertTrue(gov.isAllowedCall(address(dex), AscendDEX.setFeeParams.selector));
+        assertTrue(gov.isAllowedCall(address(dex), AscendDEX.setPoolConfig.selector));
+        assertTrue(gov.isAllowedCall(address(dex), AscendDEX.clearPoolConfig.selector));
+        assertTrue(gov.isAllowedCall(address(dex), AscendDEX.setTreasury.selector));
+        assertTrue(gov.isAllowedCall(address(dex), AscendDEX.setTiers.selector));
+        assertTrue(gov.isAllowedCall(address(dex), AscendDEX.setPriceFeed.selector));
+        assertTrue(gov.isAllowedCall(address(dex), bytes4(keccak256("acceptOwnership()"))));
+        assertFalse(gov.isAllowedCall(address(oldDex), AscendDEX.setPoolConfig.selector));
+        assertFalse(gov.isAllowedCall(address(oldDex), AscendDEX.setTreasury.selector));
+        assertFalse(gov.isAllowedCall(address(dex), AscendDEX.swapExactIn.selector));
     }
 
     function test_DefaultVotingParams_WhenZeroPassed() public {

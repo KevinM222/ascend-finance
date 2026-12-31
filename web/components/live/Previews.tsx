@@ -73,7 +73,7 @@ export function SwapPreview({ chainId }: { chainId: SupportedChainId }) {
       </div>
       <div className="mt-3">
         <Row label={`${tokens[1].symbol} price (Chainlink)`} value={usd(tokens[1].usd)} />
-        <Row label="Swap fee" value={`${pct(LAUNCH_PARAMS.swapFeeBps)} · ${pct(feeForStake(1e9).feeBps)} with max stake`} />
+        <Row label="Swap fee" value={`${pct(LAUNCH_PARAMS.swapFeeBps)} volatile · 0.008% stable`} />
         <Row label="Price guard" value={`±${pct(LAUNCH_PARAMS.oracleGuardBps)} of Chainlink`} />
       </div>
     </div>

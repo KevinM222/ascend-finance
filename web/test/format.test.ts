@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applySlippage, deadlineFromNow, fmt, getAmountOut, parseAmount } from "@/lib/format";
+import { applySlippage, deadlineFromNow, fmt, fmtFeePips, getAmountOut, parseAmount } from "@/lib/format";
 
 describe("format helpers", () => {
   it("parses user amounts safely", () => {
@@ -27,9 +27,18 @@ describe("format helpers", () => {
   });
 
   it("getAmountOut mirrors AscendDEX (1 WETH into 1000 WETH / 2M USDC pool at 0.30%)", () => {
-    const out = getAmountOut(10n ** 18n, 1000n * 10n ** 18n, 2_000_000n * 10n ** 6n, 30n);
+    const out = getAmountOut(10n ** 18n, 1000n * 10n ** 18n, 2_000_000n * 10n ** 6n, 3_000n);
     // matches the Solidity unit test expectation (~1994 USDC)
     expect(Number(out) / 1e6).toBeCloseTo(1992.0, 0);
-    expect(getAmountOut(0n, 1n, 1n, 30n)).toBe(0n);
+    expect(getAmountOut(0n, 1n, 1n, 3_000n)).toBe(0n);
+expect(getAmountOut(10n ** 18n, 1000n * 10n ** 18n, 2_000_000n * 10n ** 6n, 1_000_000n)).toBe(0n);
+  });
+  it("fmtFeePips formats volatile, discounted, and 0.008% stable fees", () => {
+    expect(fmtFeePips(3_000n)).toBe("0.30%");
+    expect(fmtFeePips(2_250n)).toBe("0.225%");
+    expect(fmtFeePips(1_500n)).toBe("0.15%");
+    expect(fmtFeePips(80n)).toBe("0.008%");
+    expect(fmtFeePips(0n)).toBe("0%");
+    expect(fmtFeePips(undefined)).toBe("—");
   });
 });

@@ -1,41 +1,24 @@
-/** Minimal CCIP TokenPool (v1.5) read ABI: rate-limit buckets toward a remote chain and configured lanes. */
+/** Minimal CCIP v2.0.0 TokenPool read ABI: rate-limit buckets toward a remote chain and configured lanes. */
+const tokenBucketComponents = [
+  { name: "tokens", type: "uint128" },
+  { name: "lastUpdated", type: "uint32" },
+  { name: "isEnabled", type: "bool" },
+  { name: "capacity", type: "uint128" },
+  { name: "rate", type: "uint128" },
+] as const;
+
 export const tokenPoolAbi = [
   {
     type: "function",
-    name: "getCurrentOutboundRateLimiterState",
+    name: "getCurrentRateLimiterState",
     stateMutability: "view",
-    inputs: [{ name: "remoteChainSelector", type: "uint64" }],
-    outputs: [
-      {
-        name: "",
-        type: "tuple",
-        components: [
-          { name: "tokens", type: "uint128" },
-          { name: "lastUpdated", type: "uint32" },
-          { name: "isEnabled", type: "bool" },
-          { name: "capacity", type: "uint128" },
-          { name: "rate", type: "uint128" },
-        ],
-      },
+    inputs: [
+      { name: "remoteChainSelector", type: "uint64" },
+      { name: "fastFinality", type: "bool" },
     ],
-  },
-  {
-    type: "function",
-    name: "getCurrentInboundRateLimiterState",
-    stateMutability: "view",
-    inputs: [{ name: "remoteChainSelector", type: "uint64" }],
     outputs: [
-      {
-        name: "",
-        type: "tuple",
-        components: [
-          { name: "tokens", type: "uint128" },
-          { name: "lastUpdated", type: "uint32" },
-          { name: "isEnabled", type: "bool" },
-          { name: "capacity", type: "uint128" },
-          { name: "rate", type: "uint128" },
-        ],
-      },
+      { name: "outboundRateLimiterState", type: "tuple", components: tokenBucketComponents },
+      { name: "inboundRateLimiterState", type: "tuple", components: tokenBucketComponents },
     ],
   },
   {

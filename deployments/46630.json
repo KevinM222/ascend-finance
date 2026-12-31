@@ -1,15 +1,15 @@
 {
   "ASC": "0xB5Af70a3939B3a963ad467373c4995614D2cc110",
   "CCIPRouter": "0x30D197C6F5bE050D5525dD94d01760FaCdB67e7C",
-  "DEX": "0x8Fe9A2E8e34b45ba43196295E89096973D831a53",
-  "Governor": "0x40aD190b609375508e116278fd4105901BbDfEA4",
+  "DEX": "0xa80778d9F1cB2c3f0E3160e74cdE694Df71732ab",
+  "Governor": "0x23F8395bDab03F81f9e193dF05D89d48D2808d05",
   "LendingAToken": "0x0000000000000000000000000000000000000000",
   "LendingPool": "0x0000000000000000000000000000000000000000",
   "Messenger": "0x0000000000000000000000000000000000000000",
   "NativeUsdOracle": "0x0000000000000000000000000000000000000000",
   "Staking": "0x194910C512C97E7CEfc6db9Fa2F6B4c17B3Ba64C",
   "Timelock": "0xde3f53180EAbeE181D0c4F76580dEaCb59950869",
-  "TokenPool": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
+  "TokenPool": "0x5AFC7ce1E35E217a2673E1d23FD048C374748782",
   "USDC": "0x0000000000000000000000000000000000000000",
   "UsdcUsdOracle": "0x0000000000000000000000000000000000000000",
   "Vault": "0x0000000000000000000000000000000000000000",
@@ -28,6 +28,141 @@
     "2026-12-23-pre-pr14": {
       "DEX": "0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9",
       "Staking": "0xBAab823dC2171214A38ECBE1e1cbA9F0C8b5aC90"
+    },
+    "TokenPoolV1": "0x0D01377509093498BAd59894886E7D87eE1f22C3",
+    "GovernorPreCcip2": "0x40aD190b609375508e116278fd4105901BbDfEA4",
+    "2026-12-28-pre-dex-v2": {
+      "DEX": "0x8Fe9A2E8e34b45ba43196295E89096973D831a53"
+    },
+    "2026-12-28-pre-dex-v2-governor": {
+      "Governor": "0xaa4dC3b5adCdBA5295b1c057F9D0B24DcBa5982d"
     }
+  },
+  "ownershipStep1": {
+    "status": "accepted",
+    "startedAt": "2026-12-25",
+    "note": "Ownable2Step acceptance executed: the timelock ran the scheduled acceptOwnership batch on 2026-12-27. DEX and Staking owner() are the timelock; pendingOwner is 0. The deployer still holds DEFAULT_ADMIN, PROPOSER and CANCELLER on the timelock (executed with --no-renounce; renouncing is Kevin's decision).",
+    "timelock": "0xde3f53180EAbeE181D0c4F76580dEaCb59950869",
+    "dexOwnerNow": "0xde3f53180EAbeE181D0c4F76580dEaCb59950869",
+    "dexPendingOwner": "0x0000000000000000000000000000000000000000",
+    "stakingOwnerNow": "0xde3f53180EAbeE181D0c4F76580dEaCb59950869",
+    "stakingPendingOwner": "0x0000000000000000000000000000000000000000",
+    "acceptBatchTargets": [
+      "0x8Fe9A2E8e34b45ba43196295E89096973D831a53",
+      "0x194910C512C97E7CEfc6db9Fa2F6B4c17B3Ba64C"
+    ],
+    "acceptOperationId": "0xf73d8a1548e13d49da1b39ecc1d7f5a77db87d719ce27dfe1f8e1883362bf30f",
+    "acceptSalt": "0x1f6ba64a632b9ac009d4d739d6bbb8b89510f27fdd61fe505883c3cd7d3d78cc",
+    "acceptReadyTimestamp": 1798403362,
+    "acceptReadyET": "2026-12-27 15:29:22 EST",
+    "txs": [
+      {
+        "label": "DEX.transferOwnership(timelock)",
+        "tx": "0x9b252fc2387ead96bdbea5a378fdce81a39e320ef6e3694d45093f9faab03c94",
+        "block": 169092393,
+        "gasUsed": 47871,
+        "feeWei": "478710047871"
+      },
+      {
+        "label": "Staking.transferOwnership(timelock)",
+        "tx": "0xdf583fdbce9b324379fc8fd69049e1c5cbdfa8c8b6ec87b9d3becfb94ab83e77",
+        "block": 169092403,
+        "gasUsed": 47837,
+        "feeWei": "478370047837"
+      },
+      {
+        "label": "timelock.scheduleBatch(acceptOwnership)",
+        "tx": "0x02142609bfd0e7af2c44eedbb19730c7725a93231f00e3219714d32e6fba667f",
+        "block": 169092412,
+        "gasUsed": 64661,
+        "feeWei": "646610064661"
+      },
+      {
+        "label": "timelock.executeBatch(acceptOwnership)",
+        "tx": "0x857cf2a200187deadd6ceccebff60dce07a560f8a20369b2025930595b13f539",
+        "block": 169673525,
+        "gasUsed": 63453,
+        "feeWei": "634530063453"
+      }
+    ],
+    "gasFeeWei": "1603690160369",
+    "acceptedAt": "2026-12-27",
+    "acceptExecuteTx": "0x857cf2a200187deadd6ceccebff60dce07a560f8a20369b2025930595b13f539",
+    "deployerRolesRenounced": false
+  },
+  "dexV2Upgrade": {
+    "upgradedAt": "2026-12-28",
+    "previousDex": "0x8Fe9A2E8e34b45ba43196295E89096973D831a53",
+    "treasury": "0x2F9B8F092999bEFafb20c9a577156b16dE805C1B",
+    "defaultFeePips": 3000,
+    "defaultStableFeePips": 80,
+    "protocolShareBps": 1667,
+    "timelockMode": "single",
+    "timelockTargets": [
+      "0xa80778d9F1cB2c3f0E3160e74cdE694Df71732ab"
+    ],
+    "timelockPayloads": [
+      "0x79ba5097"
+    ],
+    "timelockSalt": "0x4ae8d8933d0a45841c8c1458428e9f0095f3cb67b79a277abf6b9ae639bee619",
+    "timelockOpId": "0xdd3b4122a55e2af858f7004dde2bbd11b21ca67c2d969cb12a8cce50465c7412",
+    "timelockReadyTimestamp": 1798632563,
+    "timelockReadyET": "2026-12-30 07:09:23 EST",
+    "status": "executed",
+    "executedAtET": "2026-12-30 21:00:12 EST",
+    "executionTx": "0x522b94ef668e562f3a468fbd81245be40c62132b2a5915935446e99c38a7168a",
+    "gasUsed": 45274,
+    "owner": "0xde3f53180EAbeE181D0c4F76580dEaCb59950869",
+    "pendingOwner": "0x0000000000000000000000000000000000000000",
+    "deployerRolesRenounced": false,
+    "treasuryPrevious": "0xde3f53180EAbeE181D0c4F76580dEaCb59950869"
+  },
+  "governorDexV2Redeploy": {
+    "redeployedAt": "2026-12-28",
+    "previousGovernor": "0xaa4dC3b5adCdBA5295b1c057F9D0B24DcBa5982d",
+    "governor": "0x23F8395bDab03F81f9e193dF05D89d48D2808d05",
+    "deployTx": "0xa3c5d38822d730ee6c7751c8d2eb91dfe97286f8d9a667a4627eb6b6de0d8876",
+    "deployBlock": 169866204,
+    "timelock": "0xde3f53180EAbeE181D0c4F76580dEaCb59950869",
+    "allowlistedDex": "0xa80778d9F1cB2c3f0E3160e74cdE694Df71732ab",
+    "votingDelay": 86400,
+    "votingPeriod": 432000,
+    "proposalThresholdASC": 10000,
+    "quorumPercent": 4,
+    "clock": "timestamp",
+    "roleTxs": [
+      {
+        "label": "timelock.grantRole(bytes32,address)",
+        "tx": "0xc79557382de288883adbe524c9747736f0426ba96ac1351cf3a5cffe58df97f5",
+        "status": 1
+      },
+      {
+        "label": "timelock.grantRole(bytes32,address)",
+        "tx": "0x042038d7ce4f259fe24af9d692f2a2196dd2d67b4f0b336e6e29cb5c58f57262",
+        "status": 1
+      },
+      {
+        "label": "timelock.revokeRole(PROPOSER,oldGov)",
+        "tx": "0x0d73f374a611abc566862f98c3ae04838ca48d0c3173ad08fc9817dc4c835bd1",
+        "status": 1
+      },
+      {
+        "label": "timelock.revokeRole(CANCELLER,oldGov)",
+        "tx": "0xd6f1a608dce60b306ffa4f633a82842ddf4e42fcc8bf5c0ba8bf0df05f2e711a",
+        "status": 1
+      }
+    ],
+    "note": "Governor redeployed with the DEX v2 allowlist (new DEX: setFeeParams, setPoolConfig, clearPoolConfig, setTreasury, setTiers, setPriceFeed, setMaxOracleDeviation, acceptOwnership; Staking: addRewardToken, acceptOwnership; CCIP pool: setRateLimitConfig, acceptOwnership). New governor granted PROPOSER+CANCELLER; revoked from the previous governor. Deployer timelock roles not renounced."
+  },
+  "dexTreasuryUpdate": {
+    "updatedAt": "2026-12-28",
+    "treasury": "0x2F9B8F092999bEFafb20c9a577156b16dE805C1B",
+    "previousTreasury": "0xde3f53180EAbeE181D0c4F76580dEaCb59950869",
+    "tx": "0x9e2fcae1839c0436bbd84c7b4aaf4ed6ca454eeb472ee6e06039fc6565c1527f",
+    "block": 169948384,
+    "status": 1,
+    "ownerAtUpdate": "0xd034068854612f7e98ea839df62B73ef5D464998",
+    "protocolShareBps": 1667,
+    "note": "Kevin's dedicated ASC treasury wallet (EVM, all chains). Protocol cut accrues in protocolFees[token] and is sent to treasury by the permissionless distributeFees(token). Scheduled Dec 30 timelock ops only call acceptOwnership (plus setPoolConfig on Base) and do not change treasury."
   }
 }

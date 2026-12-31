@@ -25,8 +25,8 @@ interface IMessengerAdmin {
 }
 
 interface IPoolAdmin {
-    function getRateLimitAdmin() external view returns (address);
-    function setRateLimitAdmin(address) external;
+    function getDynamicConfig() external view returns (address router, address rateLimitAdmin, address feeAdmin);
+    function setDynamicConfig(address router, address rateLimitAdmin, address feeAdmin) external;
 }
 
 interface IGovernorTimelock {
@@ -133,8 +133,9 @@ library HandoffOps {
         IMessengerAdmin(a.messenger).lockPeers();
         // CCIP admin pointer lives in ASC and is only settable by the owner: move it BEFORE ownership leaves.
         IAscendTokenAdmin(a.asc).setCCIPAdmin(address(tl));
-        // A deployer-held pool rate-limit admin would survive the ownership transfer: clear it.
-        if (IPoolAdmin(a.pool).getRateLimitAdmin() != address(0)) IPoolAdmin(a.pool).setRateLimitAdmin(address(0));
+        // Deployer-held pool rate-limit or fee admins would survive the ownership transfer: clear both.
+        (address poolRouter, address rla, address fa) = IPoolAdmin(a.pool).getDynamicConfig();
+        if (rla != address(0) || fa != address(0)) IPoolAdmin(a.pool).setDynamicConfig(poolRouter, address(0), address(0));
         IOwnable2Step(a.asc).transferOwnership(address(tl));
         IOwnable2Step(a.dex).transferOwnership(address(tl));
         IOwnable2Step(a.staking).transferOwnership(address(tl));
@@ -175,8 +176,9 @@ library HandoffOps {
         require(IAscendTokenAdmin(a.asc).getCCIPAdmin() == tl, "ccip admin");
         if (minersMustBeLocked) require(IAscendTokenAdmin(a.asc).mintersLocked(), "minters not locked");
         require(IMessengerAdmin(a.messenger).peersLocked(), "peers not locked");
-        address rla = IPoolAdmin(a.pool).getRateLimitAdmin();
+        (, address rla, address fa) = IPoolAdmin(a.pool).getDynamicConfig();
         require(rla == address(0) || rla == tl || rla == a.safe, "pool rate-limit admin");
+        require(fa == address(0) || fa == tl || fa == a.safe, "pool fee admin");
         require(IGovernorTimelock(a.governor).timelock() == tl, "governor timelock");
         require(!a.timelock.hasRole(a.timelock.DEFAULT_ADMIN_ROLE(), deployer), "deployer still admin");
         require(!a.timelock.hasRole(a.timelock.PROPOSER_ROLE(), deployer), "deployer still proposer");
@@ -293,7 +295,9 @@ contract HandoffPreview is HandoffBase {
         console2.log("Registry.pendingAdmin(ASC) ", pending);
         console2.log("Registry.tokenPool(ASC)    ", pool);
         console2.log("AscendToken.ccipAdmin      ", IAscendTokenAdmin(a.asc).getCCIPAdmin(), "-> timelock");
-        console2.log("Pool.rateLimitAdmin        ", IPoolAdmin(a.pool).getRateLimitAdmin(), "-> cleared (address(0))");
+        (, address curRla, address curFa) = IPoolAdmin(a.pool).getDynamicConfig();
+        console2.log("Pool.rateLimitAdmin        ", curRla, "-> cleared (address(0))");
+        console2.log("Pool.feeAdmin              ", curFa, "-> cleared (address(0))");
         console2.log("AscendToken.isMinter(pool) ", IAscendTokenAdmin(a.asc).isMinter(a.pool));
         console2.log("AscendToken.mintersLocked  ", IAscendTokenAdmin(a.asc).mintersLocked(), "-> true (irreversible)");
         console2.log("Messenger.peersLocked      ", IMessengerAdmin(a.messenger).peersLocked(), "-> true (irreversible)");

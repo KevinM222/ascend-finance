@@ -94,11 +94,11 @@ contract DEXHandler is Test {
     }
 
     function setFees(uint256 fee, uint256 share) external {
-        fee = bound(fee, 0, 300);
+        fee = bound(fee, 0, 30_000);
         share = bound(share, 0, 9_000);
         vm.prank(gov);
         try dex.setFeeParams(fee, share) {
-            if (fee > dex.MAX_FEE_BPS() || share > dex.MAX_PROTOCOL_SHARE_BPS()) ghostOutOfBoundsParamAccepted++;
+            if (fee > dex.MAX_FEE_PIPS() || share > dex.MAX_PROTOCOL_SHARE_BPS()) ghostOutOfBoundsParamAccepted++;
         } catch {}
     }
 
@@ -124,7 +124,7 @@ contract DEXInvariantTest is Test {
         weth = new MockERC20("Wrapped Ether", "WETH", 18);
         usdc = new MockERC20("USD Coin", "USDC", 6);
         staking = new AscendStaking(asc, gov);
-        dex = new AscendDEX(IAscendStaking(address(staking)), gov);
+        dex = new AscendDEX(IAscendStaking(address(staking)), gov, gov);
         ethFeed = new MockV3Aggregator(8, 2000e8);
         MockV3Aggregator usdcFeed = new MockV3Aggregator(8, 1e8);
         vm.startPrank(gov);
@@ -153,9 +153,9 @@ contract DEXInvariantTest is Test {
     }
 
     function invariant_FeeParamsWithinBounds() public view {
-        assertLe(dex.feeBps(), dex.MAX_FEE_BPS());
+        assertLe(dex.defaultFeePips(), dex.MAX_FEE_PIPS());
         assertLe(dex.protocolShareBps(), dex.MAX_PROTOCOL_SHARE_BPS());
-        assertLe(dex.feeFor(h.trader()), dex.feeBps());
+        assertLe(dex.feeFor(h.trader()), dex.defaultFeePips());
         assertEq(h.ghostOutOfBoundsParamAccepted(), 0);
     }
 

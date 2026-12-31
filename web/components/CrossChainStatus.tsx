@@ -56,12 +56,7 @@ function useChainStatus(chainId: SupportedChainId) {
   });
   const laneQ = useReadContracts({
     allowFailure: true,
-    contracts: pool ? lanes.map((id) => ({ address: pool, abi: tokenPoolAbi, functionName: "getCurrentOutboundRateLimiterState", args: [CHAIN_META[id].ccipSelector], chainId }) as const) : [],
-    query: { enabled: !!pool, ...q },
-  });
-  const inQ = useReadContracts({
-    allowFailure: true,
-    contracts: pool ? lanes.map((id) => ({ address: pool, abi: tokenPoolAbi, functionName: "getCurrentInboundRateLimiterState", args: [CHAIN_META[id].ccipSelector], chainId }) as const) : [],
+    contracts: pool ? lanes.map((id) => ({ address: pool, abi: tokenPoolAbi, functionName: "getCurrentRateLimiterState", args: [CHAIN_META[id].ccipSelector, false], chainId }) as const) : [],
     query: { enabled: !!pool, ...q },
   });
   const supQ = useReadContract({
@@ -105,12 +100,13 @@ function useChainStatus(chainId: SupportedChainId) {
   // lanes
   let lane: LaneHealth;
   if (!pool || lanes.length === 0) lane = laneHealth(pool ? [] : undefined, { loading: false, failed: !pool });
-  else if (laneQ.isLoading || inQ.isLoading || supQ.isLoading) lane = laneHealth(undefined, { loading: true, failed: false });
+  else if (laneQ.isLoading || supQ.isLoading) lane = laneHealth(undefined, { loading: true, failed: false });
   else {
     const supported = supQ.data as readonly bigint[] | undefined;
     const states: LaneState[] = lanes.map((id, k) => {
-      const out = ok<Bucket>(laneQ.data?.[k] as Res);
-      const inb = ok<Bucket>(inQ.data?.[k] as Res);
+      const pair = ok<readonly [Bucket, Bucket]>(laneQ.data?.[k] as Res);
+      const out = pair?.[0];
+      const inb = pair?.[1];
       return {
         to: id,
         configured: supported ? supported.some((x) => x === CHAIN_META[id].ccipSelector) : undefined,

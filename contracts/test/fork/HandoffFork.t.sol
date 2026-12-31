@@ -198,11 +198,11 @@ contract HandoffForkTest is Test {
         TimelockController tl = a.timelock;
         vm.startPrank(deployer);
         vm.expectRevert();
-        AscendDEX(a.dex).setFeeParams(25, 1_000);
+        AscendDEX(a.dex).setFeeParams(2_500, 1_000);
         vm.expectRevert();
         IAscendTokenAdmin(a.asc).setCCIPAdmin(deployer);
         vm.expectRevert();
-        tl.schedule(a.dex, 0, abi.encodeCall(AscendDEX.setFeeParams, (25, 1_000)), bytes32(0), bytes32("x"), delay);
+        tl.schedule(a.dex, 0, abi.encodeCall(AscendDEX.setFeeParams, (2_500, 1_000)), bytes32(0), bytes32("x"), delay);
         bytes32 proposerRole = tl.PROPOSER_ROLE();
         vm.expectRevert();
         tl.grantRole(proposerRole, deployer);
@@ -213,7 +213,7 @@ contract HandoffForkTest is Test {
     function _safeDrivesTimelock(HandoffAddrs memory a, address safe, uint256[3] memory ks, uint256 delay) internal {
         TimelockController tl = a.timelock;
         // ---- the Safe (2-of-3) drives a parameter change through the timelock
-        bytes memory change = abi.encodeCall(AscendDEX.setFeeParams, (25, 1_000));
+        bytes memory change = abi.encodeCall(AscendDEX.setFeeParams, (2_500, 1_000));
         bytes memory schedule = abi.encodeCall(tl.schedule, (a.dex, 0, change, bytes32(0), bytes32("rehearsal"), delay));
 
         uint256[] memory one = new uint256[](1);
@@ -231,11 +231,11 @@ contract HandoffForkTest is Test {
         tl.execute(a.dex, 0, change, bytes32(0), bytes32("rehearsal"));
         vm.warp(block.timestamp + delay + 1);
         tl.execute(a.dex, 0, change, bytes32(0), bytes32("rehearsal")); // anyone can execute
-        assertEq(AscendDEX(a.dex).feeBps(), 25);
+        assertEq(AscendDEX(a.dex).defaultFeePips(), 2_500);
         assertEq(AscendDEX(a.dex).protocolShareBps(), 1_000);
 
         // ---- the Safe can also cancel a bad proposal
-        bytes memory bad = abi.encodeCall(AscendDEX.setFeeParams, (100, 5_000));
+        bytes memory bad = abi.encodeCall(AscendDEX.setFeeParams, (10_000, 5_000));
         bytes memory scheduleBad = abi.encodeCall(tl.schedule, (a.dex, 0, bad, bytes32(0), bytes32("bad"), delay));
         assertTrue(_safeExec(safe, address(tl), scheduleBad, two));
         bytes32 badId = tl.hashOperation(a.dex, 0, bad, bytes32(0), bytes32("bad"));

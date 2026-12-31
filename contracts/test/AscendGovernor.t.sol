@@ -19,7 +19,7 @@ contract AscendGovernorTest is Test {
         vm.warp(1_700_000_000);
         asc = new AscendToken(address(this), voter, 1_000_000e18);
         timelock = new TimelockController(2 days, new address[](0), new address[](0), address(this));
-        dex = new AscendDEX(IAscendStaking(address(0)), address(timelock));
+        dex = new AscendDEX(IAscendStaking(address(0)), address(timelock), address(timelock));
 
         address[] memory targets = new address[](2);
         bytes4[] memory sels = new bytes4[](2);
@@ -42,7 +42,7 @@ contract AscendGovernorTest is Test {
         uint256[] memory v = new uint256[](1);
         bytes[] memory c = new bytes[](1);
         t[0] = address(dex);
-        c[0] = abi.encodeCall(AscendDEX.setFeeParams, (25, 1_000));
+        c[0] = abi.encodeCall(AscendDEX.setFeeParams, (2_500, 1_000));
         string memory desc = "Lower swap fee to 0.25%";
 
         vm.prank(voter);
@@ -55,7 +55,7 @@ contract AscendGovernorTest is Test {
         gov.queue(t, v, c, keccak256(bytes(desc)));
         vm.warp(block.timestamp + 2 days + 1);
         gov.execute(t, v, c, keccak256(bytes(desc)));
-        assertEq(dex.feeBps(), 25);
+        assertEq(dex.defaultFeePips(), 2_500);
         assertEq(dex.protocolShareBps(), 1_000);
     }
 
@@ -78,7 +78,7 @@ contract AscendGovernorTest is Test {
         bytes[] memory c = new bytes[](1);
         t[0] = address(dex);
         v[0] = 1;
-        c[0] = abi.encodeCall(AscendDEX.setFeeParams, (25, 1_000));
+        c[0] = abi.encodeCall(AscendDEX.setFeeParams, (2_500, 1_000));
         vm.prank(voter);
         vm.expectRevert(AscendGovernor.ValueNotAllowed.selector);
         gov.propose(t, v, c, "value");
@@ -87,6 +87,6 @@ contract AscendGovernorTest is Test {
     function test_BoundsStillEnforcedThroughGovernance() public {
         vm.prank(address(timelock));
         vm.expectRevert(AscendDEX.ParamOutOfBounds.selector);
-        dex.setFeeParams(500, 0);
+        dex.setFeeParams(50_000, 0);
     }
 }
