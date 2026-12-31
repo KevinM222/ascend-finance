@@ -130,7 +130,7 @@ All 9 testnets were migrated from CCIP v1.5.1 `BurnMintTokenPool` to CCIP v2.0.0
 - No deployer timelock role (`DEFAULT_ADMIN`, `PROPOSER`, `CANCELLER`) was renounced; tomorrow's Step 1 finish runs with `--no-renounce` until post-migration cleanup and final governance handoff.
 - The new v2.0.0 pools remain deployer-owned until the final governance handoff.
 
-## AscendDEX v2 upgrade (2026-12-28): per-pool fees + treasury routing — timelock ops scheduled
+## AscendDEX v2 upgrade (2026-12-28): per-pool fees + treasury routing — timelock ops executed
 
 On 2026-12-28, `AscendDEX` was redeployed on all 9 testnets with per-pool fees in pips (`1e6` denominator; default `3,000` = `0.30%`, stable preset `80` = `0.008%` with no staking discount and no protocol cut) and protocol fees routed to a governance-set `treasury` (defaulting to each chain's `TimelockController`, keeping ASC purely utility-only). All 21 deployer-owned pools were migrated to the new DEX contracts.
 
@@ -152,7 +152,7 @@ Each new DEX initiated `transferOwnership(timelock)` and scheduled its 2-day (`1
 
 The CCIP 2.0 governors still pointed at the pre-upgrade DEX, so `AscendGovernor` was redeployed on all 9 testnets via `contracts/script/RedeployGovernor.s.sol` on the same timelocks. The new allowlist covers the DEX v2 address (`setFeeParams`, `setPoolConfig`, `clearPoolConfig`, `setTreasury`, `setTiers`, `setPriceFeed`, `setMaxOracleDeviation`, `acceptOwnership`) plus the unchanged Staking (`addRewardToken`, `acceptOwnership`) and CCIP pool (`setRateLimitConfig`, `acceptOwnership`) entries. Voting delay 86400 s, period 432000 s, threshold 10k ASC, quorum 4%, timestamp clock.
 
-Each new governor was granted PROPOSER and CANCELLER; both were revoked from the previous governor. The deployer keeps DEFAULT_ADMIN, PROPOSER and CANCELLER (renouncing remains Kevin's decision). The scheduled Dec 30 DEX v2 operations were not touched and remain pending.
+Each new governor was granted PROPOSER and CANCELLER; both were revoked from the previous governor. The deployer keeps DEFAULT_ADMIN, PROPOSER and CANCELLER (renouncing remains Kevin's decision). The scheduled Dec 30 DEX v2 operations were not touched during that redeploy and were executed on 2026-12-30 (see below).
 
 | Chain | New governor (PROPOSER + CANCELLER) | Previous governor (roles revoked) |
 |---|---|---|
@@ -170,7 +170,7 @@ Previous governors are archived under `previous."2026-12-28-pre-dex-v2-governor"
 
 ### Protocol cut routed to Kevin's ASC treasury wallet (2026-12-28)
 
-Kevin decided the DEX v2 protocol cut goes to his dedicated ASC treasury wallet `0x2f9b8f092999befafb20c9a577156b16de805c1b` (same address on every EVM chain) instead of the timelock. While the deployer was still `owner()` of each DEX v2 (the timelock `acceptOwnership` ops execute on Dec 30), the deployer called `setTreasury(0x2f9b8f09…5c1b)` on all 9 testnets. `treasury()` reads back as that wallet on all 9. `protocolShareBps` is unchanged at 1667; stable pools take no protocol cut.
+Kevin decided the DEX v2 protocol cut goes to his dedicated ASC treasury wallet `0x2f9b8f092999befafb20c9a577156b16de805c1b` (same address on every EVM chain) instead of the timelock. While the deployer was still `owner()` of each DEX v2 (before the timelock `acceptOwnership` ops executed on Dec 30), the deployer called `setTreasury(0x2f9b8f09…5c1b)` on all 9 testnets. `treasury()` reads back as that wallet on all 9. `protocolShareBps` is unchanged at 1667; stable pools take no protocol cut.
 
 The cut is **pulled, not pushed**: each volatile swap accrues the protocol cut in `protocolFees[tokenIn]` inside the DEX, and anyone can call the permissionless `distributeFees(token)`, which transfers the accrued amount to the current `treasury`.
 
@@ -189,3 +189,35 @@ The deployer keeps its timelock admin roles until mainnet; see D-28 for the main
 | Robinhood Chain Testnet (46630) | `0xa80778d9F1cB2c3f0E3160e74cdE694Df71732ab` | `0x9e2fcae1839c0436bbd84c7b4aaf4ed6ca454eeb472ee6e06039fc6565c1527f` |
 | Unichain Sepolia (1301) | `0xc0491Cf2dB6f8827b0647FF564Aac4f04aEc2E2c` | `0x322ecf71dce3db89be1bc77dcfd1dcc4eaa7615671d18abd028dda52bc55f7cd` |
 | Ink Sepolia (763373) | `0x03545c8d2605589CD76fF72f4660a7e59891a4ee` | `0xf5f70b218ef0fd4ce2f6a50964bff94c1ebf12e448d6ce76babbac657574f455` |
+
+## AscendDEX v2 timelock execution (2026-12-30)
+
+At Kevin's request, the scheduled DEX v2 timelock operations were executed on all 9 testnets on 2026-12-30 at about 21:00 EST. The earlier scheduled run had not executed them. All 9 operations were ready, none had previously executed, and all dry runs passed. Amoy used Alchemy with a 30 gwei priority fee.
+
+Verified on every chain: the timelock operation is done, DEX v2 `owner()` is that chain's timelock, `pendingOwner()` is the zero address, and `treasury()` remains Kevin's ASC treasury wallet `0x2F9B8F092999bEFafb20c9a577156b16dE805C1B`. On Base Sepolia, `poolConfig(USDC, VaultAsset)` now returns `80` pips (0.008%), custom fee set, and stable mode. Future owner-only DEX changes go through the 2-day timelock.
+
+No deployer timelock roles were renounced. The deployer still holds DEFAULT_ADMIN, PROPOSER and CANCELLER on all 9 chains.
+
+| Chain | Executed (ET) | Execution tx | Owner (timelock) |
+|---|---|---|---|
+| Base Sepolia (84532) | 2026-12-30 20:59:12 EST | `0x31177e8413636518ba082f08c7a69ca4640d0ca42adbb47119aa9b7416265bed` | `0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9` |
+| Polygon Amoy (80002) | 2026-12-30 20:59:15 EST | `0x02559f9e94ee66aefebb3cfc9326816140021501ac931144fb10d3d5102d67e4` | `0x42669F42205a65F48000B887A70fd202f69f2b6B` |
+| Ethereum Sepolia (11155111) | 2026-12-30 20:59:13 EST | `0x7dc16d4ff7a5601936122e3bc71a24b3d722a5d1af3a7ed6fab70a83743de99d` | `0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed` |
+| Arbitrum Sepolia (421614) | 2026-12-30 20:59:50 EST | `0xa183cd7f1b3c785f110e74cdc69c26a097d3d9f295e68a0fbc6c325481744f6e` | `0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9` |
+| OP Sepolia (11155420) | 2026-12-30 20:59:51 EST | `0x378c859fceb59988a8a4afe032d82d3e65e64836ffea9f45fb955d9f8a73b3f6` | `0x76c7907bcBf841Be371aF289669D78455cc2D103` |
+| Linea Sepolia (59141) | 2026-12-30 20:59:53 EST | `0x25bc894d096c7e1b30121b1d1883e172f60c78cf060f0a499f72c8f3cd999c12` | `0x0ec2bdc79Fc3Ec8eA7FBfDC4fD8e6509790352C9` |
+| Robinhood Chain Testnet (46630) | 2026-12-30 21:00:12 EST | `0x522b94ef668e562f3a468fbd81245be40c62132b2a5915935446e99c38a7168a` | `0xde3f53180EAbeE181D0c4F76580dEaCb59950869` |
+| Unichain Sepolia (1301) | 2026-12-30 21:00:24 EST | `0x9f4ae14290e3e6e02d3f4620a6540ea154ed18c03ef712821f4970bc04e5fbc6` | `0x76c7907bcBf841Be371aF289669D78455cc2D103` |
+| Ink Sepolia (763373) | 2026-12-30 21:00:29 EST | `0xeee1fbbc38879209b6f65ce30728a46d061d01b5625c45706ab4199ca071f6a2` | `0x76c7907bcBf841Be371aF289669D78455cc2D103` |
+
+Health check after execution: 145 checks, 136 PASS, 0 WARN, 9 FAIL.
+
+- **FAIL:** base      drift  USDC/WETH: pool vs oracle +460 bps (warn > 150, fail > 300); beyond the 3% guard: run scripts/rebalance-pools
+- **FAIL:** base      drift  WETH/USDC: pool vs oracle -440 bps (warn > 150, fail > 300); beyond the 3% guard: run scripts/rebalance-pools
+- **FAIL:** amoy      drift  USDC/WPOL: pool vs oracle +486 bps (warn > 150, fail > 300); beyond the 3% guard: run scripts/rebalance-pools
+- **FAIL:** sepolia   drift  USDC/WETH: pool vs oracle +413 bps (warn > 150, fail > 300); beyond the 3% guard: run scripts/rebalance-pools
+- **FAIL:** arbitrum  drift  USDC/WETH: pool vs oracle +443 bps (warn > 150, fail > 300); beyond the 3% guard: run scripts/rebalance-pools
+- **FAIL:** op        drift  USDC/WETH: pool vs oracle +450 bps (warn > 150, fail > 300); beyond the 3% guard: run scripts/rebalance-pools
+- **FAIL:** linea     drift  USDC/WETH: pool vs oracle +448 bps (warn > 150, fail > 300); beyond the 3% guard: run scripts/rebalance-pools
+- **FAIL:** unichain  drift  USDC/WETH: pool vs oracle +368 bps (warn > 150, fail > 300); beyond the 3% guard: run scripts/rebalance-pools
+- **FAIL:** ink       drift  USDC/WETH: pool vs oracle +733 bps (warn > 150, fail > 300); beyond the 3% guard: run scripts/rebalance-pools

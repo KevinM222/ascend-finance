@@ -108,7 +108,13 @@
     "timelockOpId": "0xc50c8ad6e550e36a41fea7cb35e02ae5fa04ef2f24ebfa816d0ec8241b719975",
     "timelockReadyTimestamp": 1798632288,
     "timelockReadyET": "2026-12-30 07:04:48 EST",
-    "status": "scheduled",
+    "status": "executed",
+    "executedAtET": "2026-12-30 20:59:13 EST",
+    "executionTx": "0x7dc16d4ff7a5601936122e3bc71a24b3d722a5d1af3a7ed6fab70a83743de99d",
+    "gasUsed": 54470,
+    "owner": "0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed",
+    "pendingOwner": "0x0000000000000000000000000000000000000000",
+    "deployerRolesRenounced": false,
     "treasuryPrevious": "0xe3d1F47eeDAa4C107baC24cBf0a14af14A0FE5ed"
   },
   "governorDexV2Redeploy": {
